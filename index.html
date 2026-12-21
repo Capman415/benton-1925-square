@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1c2418" />
+    <title>Benton, Illinois — 1925 Public Square</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="3D view of the 1925 Benton Public Square"></canvas>
+
+      <div id="loading" class="loading">
+        <div class="loading-card">
+          <p class="eyebrow">Franklin County, Illinois</p>
+          <h1>Benton Public Square</h1>
+          <p class="year">September 1925</p>
+          <p class="loading-status" id="loading-status">Laying brick streets…</p>
+        </div>
+      </div>
+
+      <header id="hud-top" class="hud-top hidden">
+        <div class="brand">
+          <span class="brand-kicker">Historical time machine</span>
+          <strong>Benton, Illinois — 1925 Public Square</strong>
+        </div>
+        <div class="hud-actions">
+          <button type="button" id="btn-mode" class="hud-btn">Overview</button>
+          <button type="button" id="btn-tod" class="hud-btn">Daylight</button>
+          <button type="button" id="btn-evidence" class="hud-btn">Evidence</button>
+          <button type="button" id="btn-lock" class="hud-btn">Look: drag</button>
+          <button type="button" id="btn-help" class="hud-btn">Help</button>
+        </div>
+      </header>
+
+      <nav id="landmarks" class="landmarks hidden" aria-label="Quick-jump landmarks"></nav>
+
+      <aside id="minimap-wrap" class="minimap-wrap hidden">
+        <canvas id="minimap" width="220" height="220" aria-label="Minimap of the Public Square"></canvas>
+        <p class="minimap-caption">Public Square · 1925</p>
+      </aside>
+
+      <div id="touch-pad" class="touch-pad hidden" aria-hidden="true">
+        <button type="button" data-dir="forward">▲</button>
+        <div class="touch-row">
+          <button type="button" data-dir="left">◀</button>
+          <button type="button" data-dir="back">▼</button>
+          <button type="button" data-dir="right">▶</button>
+        </div>
+      </div>
+
+      <div id="hint" class="hint hidden">WASD or arrows to walk · drag to look · click a building or neighbor</div>
+
+      <aside id="inspect" class="drawer hidden" aria-live="polite"></aside>
+      <section id="dialogue" class="dialogue hidden" aria-live="polite"></section>
+      <section id="help" class="modal hidden" role="dialog" aria-labelledby="help-title"></section>
+      <div id="npc-prompt" class="npc-prompt hidden"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

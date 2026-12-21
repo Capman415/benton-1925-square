@@ -1,0 +1,21 @@
+{
+  "name": "benton-1925-public-square",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Walkable 3D recreation of Benton, Illinois Public Square in September 1925",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "build:pages": "tsc && GITHUB_PAGES=1 vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  }
+}
