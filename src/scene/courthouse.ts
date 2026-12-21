@@ -205,11 +205,13 @@ function addEntrance(
 
   const recess = new THREE.Mesh(new THREE.BoxGeometry(8.6, 10.8, 0.6), doorMat);
   recess.position.set(0, 6.2, 0.38);
+  recess.userData.courthouseDoor = true;
   eg.add(recess);
 
   for (const dx of [-1.95, 1.95]) {
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4), glassMat);
     pane.position.set(dx, 6.4, 0.72);
+    pane.userData.courthouseDoor = true;
     eg.add(pane);
   }
   const transom = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 2.0), glassMat);

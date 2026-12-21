@@ -11,7 +11,9 @@ export class PlayerRig {
   yaw = Math.PI;
   pitch = -0.04;
   x = 0;
+  y = 0;
   z = 78;
+  moveResolver: ((x: number, y: number, z: number, nx: number, nz: number) => { x: number; y: number; z: number }) | null = null;
   locked = false;
   private keys = new Set<string>();
   private dragging = false;
@@ -48,11 +50,17 @@ export class PlayerRig {
   }
 
   jumpTo(x: number, z: number, yaw: number): void {
+    this.jumpTo3D(x, 0, z, yaw, -0.02);
+  }
+
+  jumpTo3D(x: number, y: number, z: number, yaw: number, pitch = -0.02): void {
+    this.mode = 'walk';
+    this.orbit.enabled = false;
     this.x = x;
+    this.y = y;
     this.z = z;
     this.yaw = yaw;
-    this.pitch = 0.08;
-    if (this.mode !== 'walk') this.setMode('walk');
+    this.pitch = pitch;
     this.applyWalkCamera();
   }
 
@@ -93,18 +101,30 @@ export class PlayerRig {
       const cos = Math.cos(this.yaw);
       const dx = (-mx * cos + mz * sin) * speed * dt;
       const dz = (mx * sin + mz * cos) * speed * dt;
-      const next = resolveMove(this.x, this.z, this.x + dx, this.z + dz);
-      this.x = next.x;
-      this.z = next.z;
+      const speedScale = this.moveResolver ? 0.55 : 1.0;
+      const sdx = dx * speedScale;
+      const sdz = dz * speedScale;
+      if (this.moveResolver) {
+        const next = this.moveResolver(this.x, this.y, this.z, this.x + sdx, this.z + sdz);
+        this.x = next.x;
+        this.y = next.y;
+        this.z = next.z;
+      } else {
+        const next = resolveMove(this.x, this.z, this.x + sdx, this.z + sdz);
+        this.x = next.x;
+        this.y = 0;
+        this.z = next.z;
+      }
     }
     this.applyWalkCamera();
   }
 
   private applyWalkCamera(): void {
-    this.camera.position.set(this.x, 5.6, this.z);
+    const eyeY = this.y + 5.6;
+    this.camera.position.set(this.x, eyeY, this.z);
     const look = new THREE.Vector3(
       this.x + Math.sin(this.yaw) * Math.cos(this.pitch),
-      5.6 + Math.sin(this.pitch),
+      eyeY + Math.sin(this.pitch),
       this.z + Math.cos(this.yaw) * Math.cos(this.pitch),
     );
     this.camera.lookAt(look);

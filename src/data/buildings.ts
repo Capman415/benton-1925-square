@@ -60,7 +60,7 @@ export const BUILDINGS: BuildingSpec[] = [
     awning: false,
     canopy: false,
     brick: 0xd8c4a4,
-    notes: 'Main entrance face is not named on the postcard; the south steps are an informed placement. Interior plans are not in the 1925 Sanborn sheet. Streetscape: Prospects of Franklin County, Illinois (1912) records that “the public square and the principal thoroughfares have recently been paved at a cost of $80,000.00,” and that plans were ready for “a complete chain of concrete sidewalks”; the Sept 1925 Sanborn index lists “Paving 15-miles” and “Public lights: electric,” and labels the streets around the square 50 ft (probably a right-of-way width, not a sidewalk width). The c.1916 postcard shows ornamental three-globe lamp posts at the courthouse entrance, recreated here. The rectangular brick-paver roadway follows the 1912 South Main Street paving photo, but no source names the paving material on the square itself. Exact sidewalk widths, the lawn-walk width, the 1925 lamp style around the square (the fluted globe-top lamps are period-accurate infill), and any 1925 traffic signs remain unverified; city council minutes and paving/sidewalk ordinances at the Benton City Clerk’s office would settle them.',
+    notes: 'Main entrance face is not named on the postcard; the south steps are an informed placement. Interior evidence: Directly documented from the 1874–75 building (145: A Documentary, 2020) are the 1st-floor main hallway & wooden Court Docket counter, the Records Vault lined with olive-green metal cubby shelving, the sweeping spiral walnut staircase (rendered in 1925 natural dark varnished walnut rather than its later slate-blue paint), and the tall paired arched courtroom windows with wide wooden blinds (preserved above the 1970s drop ceiling). The 2nd-floor two-story 1925 courtroom furnishings (judge’s bench, jury box, witness box, counsel tables, bar railing, and spectator pews) are reconstructed from Poor White Trash (2000) and period Illinois county courthouses. Streetscape: Prospects of Franklin County, Illinois (1912) records that “the public square and the principal thoroughfares have recently been paved at a cost of $80,000.00,” and that plans were ready for “a complete chain of concrete sidewalks”; the Sept 1925 Sanborn index lists “Paving 15-miles” and “Public lights: electric,” and labels the streets around the square 50 ft (probably a right-of-way width, not a sidewalk width). The c.1916 postcard shows ornamental three-globe lamp posts at the courthouse entrance, recreated here. The rectangular brick-paver roadway follows the 1912 South Main Street paving photo, but no source names the paving material on the square itself. Exact sidewalk widths, the lawn-walk width, the 1925 lamp style around the square (the fluted globe-top lamps are period-accurate infill), and any 1925 traffic signs remain unverified; city council minutes and paving/sidewalk ordinances at the Benton City Clerk’s office would settle them.',
     photoRef: assetUrl('refs/courthouse-1916.jpg'),
   },
 
@@ -134,7 +134,7 @@ export const BUILDINGS: BuildingSpec[] = [
   }),
   north({
     id: 'n101', address: '101 Public Square', title: 'Abney Drug Co.', x0: 161.7, x1: 186.2,
-    stories: 2, height: 28, material: 'brick', occupancy: 'Drugs',
+    stories: 2, height: 30, material: 'brick', occupancy: 'Drugs',
     business: 'Abney Drug Co.',
     businessNote: '1925 and 1927 Scarab: Abney Drug Co., N. E. Cor. Square, Phone 715. Lovan and Williams Barber Shop also advertised the NE corner.',
     evidence: 'B', sign: 'ABNEY DRUG CO.', awning: true, canopy: false, brick: 0x7e3c30,
@@ -199,16 +199,16 @@ export const BUILDINGS: BuildingSpec[] = [
     id: 'w506', address: '506 Public Square', title: '506 West Side', z0: -40.8, z1: -17.8,
     stories: 2, height: 28, material: 'brick', occupancy: 'S; small frame addition at SE corner',
     business: 'West-side storefront', businessNote: 'Corner on W. Main. Occupant unknown.',
-    evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0x964838,
-    notes: '2 stories, 28 ft, corner on W. Main.',
+    evidence: 'A', sign: 'STORE', awning: true, canopy: false, brick: 0x6f3126,
+    notes: '2 stories, 28 ft, corner on W. Main. Archival “Looking down West Main from Benton Square” photo confirms dark brick, projecting 2nd-floor bay window, dark canvas awning, and 3-light crossbar sidewalk lamps.',
   }),
   west({
     id: 'w601', address: '601–602 Public Square', title: '601–602 West Side', z0: 32.4, z1: 92.0,
     stories: 2, height: 28, material: 'brick', occupancy: 'S; 2-rows iron posts, lot 46',
     business: 'Hart block store',
     businessNote: 'West side south of W. Main historically the Hart block. 1923: Dr. Hart’s Drug Store, “New Building, W. Side Square.”',
-    evidence: 'C', sign: 'HART BLOCK', awning: true, canopy: false, brick: 0x7e3e30,
-    notes: 'Wide 60 ft store with two rows of iron posts.', depth: 82,
+    evidence: 'A', sign: 'HART BLOCK', awning: true, canopy: false, brick: 0x6f3126,
+    notes: 'Wide 60 ft store with two rows of iron posts. Archival West Main photo confirms dark brick corner massing, projecting 2nd-floor bay windows, dark awnings, and glazed storefront transoms.', depth: 82,
   }),
   west({
     id: 'w603', address: '603 Public Square', title: '603 West Side', z0: 92.0, z1: 112.2,

@@ -152,6 +152,81 @@ function addSwoffordBalcony(
   }
 }
 
+/**
+ * Adds a projecting 3-sided second-floor canted bay window modeled on the archival
+ * "Looking down West Main from Benton Square" photograph (w506 & w601 corners).
+ */
+function addBayWindow(
+  parent: THREE.Group,
+  wallMat: THREE.Material,
+  trimMat: THREE.Material,
+  woodMat: THREE.Material,
+  winMat: THREE.Material,
+  x: number,
+  y: number,
+  bayW: number,
+  bayH: number,
+  proj: number,
+  buildingId: string,
+  windows: THREE.Mesh[],
+): void {
+  const bg = new THREE.Group();
+  bg.position.set(x, y, 0);
+
+  // Molded corbelled base & projecting cornice cap
+  const base = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.5, 0.75, proj + 0.4), trimMat);
+  base.position.set(0, -bayH / 2 - 0.35, proj / 2);
+  base.castShadow = true;
+  bg.add(base);
+  const subBase = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.8, 0.65, proj * 0.68), woodMat);
+  subBase.position.set(0, -bayH / 2 - 0.95, proj * 0.34);
+  bg.add(subBase);
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.9, 0.8, proj + 0.65), trimMat);
+  cap.position.set(0, bayH / 2 + 0.42, proj / 2 + 0.12);
+  cap.castShadow = true;
+  bg.add(cap);
+
+  // Main projecting bay body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(bayW, bayH, proj), wallMat);
+  body.position.set(0, 0, proj / 2);
+  body.castShadow = true;
+  body.userData.buildingId = buildingId;
+  bg.add(body);
+
+  // Dark wood corner mullions framing the bay
+  for (const mx of [-bayW / 2, bayW / 2]) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.42, bayH + 0.1, 0.42), woodMat);
+    mull.position.set(mx, 0, proj);
+    bg.add(mull);
+  }
+
+  // Front double window panes
+  const frontPaneW = bayW * 0.38;
+  for (const fx of [-bayW * 0.23, bayW * 0.23]) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(frontPaneW + 0.26, bayH - 1.1, 0.22), woodMat);
+    frame.position.set(fx, 0, proj - 0.04);
+    bg.add(frame);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(frontPaneW, bayH - 1.4), winMat);
+    pane.position.set(fx, 0, proj + 0.09);
+    pane.userData.buildingId = buildingId;
+    bg.add(pane);
+    windows.push(pane);
+  }
+
+  // Side windows on left & right faces of the projecting bay
+  for (const side of [-1, 1]) {
+    const sPane = new THREE.Mesh(new THREE.PlaneGeometry(proj * 0.62, bayH - 1.5), winMat);
+    sPane.rotation.y = side * (Math.PI / 2);
+    sPane.position.set(side * (bayW / 2 + 0.05), 0, proj * 0.52);
+    sPane.userData.buildingId = buildingId;
+    bg.add(sPane);
+    windows.push(sPane);
+  }
+
+  parent.add(bg);
+}
+
 export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBuilding {
   if (spec.id === 'bank') {
     return buildFirstNationalBank(spec, bank);
@@ -174,7 +249,9 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
 
   // Photo-authentic brick palette refinement
   const isSwofford = spec.id === 'e1203' || spec.id === 'e1104';
-  const brickColor = isSwofford ? 0xa34b36 : spec.brick;
+  const isWestMainCorner = spec.id === 'w506' || spec.id === 'w601';
+  const isNeCorner = spec.id === 'n101';
+  const brickColor = isSwofford ? 0xa34b36 : isWestMainCorner ? 0x6f3126 : spec.brick;
 
   const wallMat = new THREE.MeshStandardMaterial({
     map: bank.brickFor(brickColor),
@@ -250,7 +327,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   });
 
   // 2) Architectural Roofline: Varied authentic Benton Square cornices & stepped parapets
-  const corniceStyle = hash % 3;
+  const corniceStyle = isWestMainCorner ? 0 : isNeCorner ? 2 : hash % 3;
   // Main projecting cornice shelf
   const cornice = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 1.3, 1.5), trimMat);
   cornice.position.set(0, h + 0.35, 0.55);
@@ -427,9 +504,11 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   if (spec.awning || spec.canopy) {
     const awnTextures = [bank.awningRed, bank.awningGreen, bank.awningTan, bank.awningDark];
     const awnTex =
-      spec.side === 'south'
-        ? bank.awningGreen
-        : awnTextures[hash % awnTextures.length];
+      isWestMainCorner
+        ? bank.awningDark
+        : spec.side === 'south'
+          ? bank.awningGreen
+          : awnTextures[hash % awnTextures.length];
     const awnMat = new THREE.MeshStandardMaterial({
       map: awnTex,
       roughness: 0.78,
@@ -457,6 +536,106 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       rod.position.set(rx, storeH + 1.8, depth * 0.45);
       rod.rotation.x = -0.9;
       facade.add(rod);
+    }
+  }
+
+  // 7) West Main Corner Archival Polish (w506 & w601): projecting 2nd-floor bay windows + West Main return facade
+  if (isWestMainCorner) {
+    const bayY = storeH + (h - storeH) * 0.54;
+    const bayH = Math.min(8.6, (h - storeH) * 0.62);
+    // Projecting 2nd-floor bay window(s) on the Public Square front (+X)
+    if (spec.id === 'w506') {
+      addBayWindow(facade, wallMat, trimMat, woodMat, winMat, 0, bayY, 9.2, bayH, 2.8, spec.id, windows);
+    } else {
+      // w601 (Hart Block) has a wide 60 ft front: place two prominent bay windows near the West Main corner & center
+      addBayWindow(facade, wallMat, trimMat, woodMat, winMat, width / 2 - 11.5, bayY, 9.6, bayH, 2.8, spec.id, windows);
+      addBayWindow(facade, wallMat, trimMat, woodMat, winMat, -width / 2 + 16, bayY, 9.6, bayH, 2.8, spec.id, windows);
+    }
+
+    // Wrap-around side facade facing West Main Street (+Z for w506, -Z for w601)
+    const sideDir = spec.id === 'w506' ? 1 : -1;
+    const sideZ = sideDir === 1 ? spec.z1 : spec.z0;
+    const sideFacade = new THREE.Group();
+    sideFacade.position.set(cx, 0, sideZ);
+    sideFacade.rotation.y = sideDir === 1 ? 0 : Math.PI;
+    group.add(sideFacade);
+
+    // Side cornice & decorative dentils along West Main
+    const sCorn = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 1.25, 1.4), trimMat);
+    sCorn.position.set(0, h + 0.35, 0.5);
+    sideFacade.add(sCorn);
+    const sDentils = Math.max(6, Math.floor(w / 3.2));
+    for (let i = 0; i <= sDentils; i++) {
+      const dx = -w / 2 + 1.2 + ((w - 2.4) * i) / sDentils;
+      const br = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.15, 0.85), trimMat);
+      br.position.set(dx, h - 0.65, 0.38);
+      sideFacade.add(br);
+    }
+
+    // Side storefront bay near the square corner + dark awning
+    const cornerOffset = sideDir === 1 ? w / 2 - 14 : -w / 2 + 14;
+    const sFrame = new THREE.Mesh(new THREE.BoxGeometry(22, storeH - 0.8, 0.35), woodMat);
+    sFrame.position.set(cornerOffset, storeH / 2 - 0.1, 0.08);
+    sideFacade.add(sFrame);
+    const sGlass = new THREE.Mesh(new THREE.PlaneGeometry(21, storeH - 1.2), storeMat);
+    sGlass.position.set(cornerOffset, storeH / 2 - 0.1, 0.28);
+    sGlass.userData.buildingId = spec.id;
+    sideFacade.add(sGlass);
+    storefronts.push(sGlass);
+
+    const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningDark, roughness: 0.78, side: THREE.DoubleSide });
+    const sAwn = new THREE.Mesh(new THREE.BoxGeometry(23, 0.22, 5.2), sAwnMat);
+    sAwn.position.set(cornerOffset, storeH + 0.15, 2.75);
+    sAwn.rotation.x = 0.36;
+    sideFacade.add(sAwn);
+    const sVal = new THREE.Mesh(new THREE.BoxGeometry(23, 1.0, 0.16), sAwnMat);
+    sVal.position.set(cornerOffset, storeH - 1.3, 5.25);
+    sideFacade.add(sVal);
+
+    // Projecting 2nd-floor bay window along the West Main side elevation + flanking windows
+    addBayWindow(sideFacade, wallMat, trimMat, woodMat, winMat, cornerOffset, bayY, 9.6, bayH, 2.8, spec.id, windows);
+    const backWinX = sideDir === 1 ? -w / 2 + 14 : w / 2 - 14;
+    for (const off of [-6, 6]) {
+      const p = addUpperWindow(sideFacade, winMat, trimMat, ironMat, backWinX + off, bayY, 3.8, 6.8, true, spec.id);
+      windows.push(p);
+    }
+  }
+
+  // 8) NE Corner Building Massing Polish (n101 — Abney Drug Co.): corner wrap, tall upper windows & flat parapet cornice
+  if (isNeCorner) {
+    const westWrap = new THREE.Group();
+    westWrap.position.set(spec.x0, 0, cz);
+    westWrap.rotation.y = -Math.PI / 2;
+    group.add(westWrap);
+
+    // Wrapping flat parapet cornice with stone coping
+    const wCorn = new THREE.Mesh(new THREE.BoxGeometry(d + 0.6, 1.3, 1.45), trimMat);
+    wCorn.position.set(0, h + 0.35, 0.5);
+    westWrap.add(wCorn);
+    const wPara = new THREE.Mesh(new THREE.BoxGeometry(d, 1.8, 0.9), wallMat);
+    wPara.position.set(0, h + 1.5, 0.1);
+    westWrap.add(wPara);
+    const wCoping = new THREE.Mesh(new THREE.BoxGeometry(d + 0.5, 0.5, 1.25), trimMat);
+    wCoping.position.set(0, h + 2.55, 0.2);
+    westWrap.add(wCoping);
+
+    // Wrapping corner storefront display glass on west return (near south corner, +x in westWrap local coords)
+    const cOff = d / 2 - 15;
+    const wLintel = new THREE.Mesh(new THREE.BoxGeometry(28, 1.1, 0.9), ironMat);
+    wLintel.position.set(cOff, storeH + 0.35, 0.32);
+    westWrap.add(wLintel);
+    const wGlass = new THREE.Mesh(new THREE.PlaneGeometry(24, storeH - 1.2), storeMat);
+    wGlass.position.set(cOff, storeH / 2 - 0.1, 0.28);
+    wGlass.userData.buildingId = spec.id;
+    westWrap.add(wGlass);
+    storefronts.push(wGlass);
+
+    // Tall 2nd-floor windows along the west side elevation
+    const wCols = 5;
+    for (let i = 0; i < wCols; i++) {
+      const wx = -d / 2 + 10 + (i * (d - 18)) / (wCols - 1);
+      const wp = addUpperWindow(westWrap, winMat, trimMat, ironMat, wx, storeH + 7.6, 3.8, 7.6, false, spec.id);
+      windows.push(wp);
     }
   }
 

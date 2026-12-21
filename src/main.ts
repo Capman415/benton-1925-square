@@ -1,6 +1,11 @@
 import './style.css';
 import * as THREE from 'three';
 import { World } from './scene/world';
+import {
+  CourthouseInterior,
+  INTERIOR_VIEWS,
+  type InteriorViewId,
+} from './scene/courthouseInterior';
 import { PlayerRig } from './controls/player';
 import { Hud } from './ui/hud';
 import { LANDMARKS } from './data/landmarks';
@@ -20,6 +25,7 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 1200);
 const world = new World();
+const interior = new CourthouseInterior();
 const hud = new Hud();
 const player = new PlayerRig(camera, canvas);
 const dialogue = new LocalHistoricalDialogue();
@@ -28,17 +34,78 @@ const pointer = new THREE.Vector2();
 
 hud.setLoading('Raising the courthouse…');
 world.build(renderer);
+interior.build();
 hud.mountLandmarks();
 hud.bindChrome();
 
+let inInterior = false;
+let savedExterior = { x: 0, z: 58, yaw: Math.PI, pitch: -0.02 };
+
+function jumpInteriorView(viewId: InteriorViewId): void {
+  const v = INTERIOR_VIEWS.find((iv) => iv.id === viewId) ?? INTERIOR_VIEWS[0];
+  player.jumpTo3D(v.x, v.y, v.z, v.yaw, v.pitch);
+}
+
+function enterCourthouse(viewId: InteriorViewId = 'hallway'): void {
+  if (!inInterior) {
+    savedExterior = { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch };
+  }
+  inInterior = true;
+  hud.closeDialogue();
+  hud.closeInspect();
+  player.moveResolver = (x, y, z, nx, nz) => interior.resolveMove(x, y, z, nx, nz);
+  hud.setInteriorMode(true);
+  jumpInteriorView(viewId);
+}
+
+function exitCourthouse(): void {
+  if (!inInterior) return;
+  inInterior = false;
+  hud.closeInspect();
+  player.moveResolver = null;
+  hud.setInteriorMode(false);
+  player.jumpTo3D(savedExterior.x, 0, savedExterior.z, savedExterior.yaw, savedExterior.pitch);
+  hud.setModeLabel(false);
+}
+
+function nearCourthouseEntrance(): boolean {
+  const nearSouth = Math.abs(player.x) < 15 && player.z > 35 && player.z < 55;
+  const nearNorth = Math.abs(player.x) < 15 && player.z < -35 && player.z > -55;
+  return nearSouth || nearNorth;
+}
+
+function nearInteriorExit(): boolean {
+  return player.y < 3 && Math.abs(player.x) < 9 && player.z > 18;
+}
+
 hud.onLandmark = (id) => {
+  if (inInterior) exitCourthouse();
   const mark = LANDMARKS.find((l) => l.id === id);
   if (!mark) return;
   player.jumpTo(mark.x, mark.z, mark.yaw);
   hud.setModeLabel(false);
 };
 
+hud.onInteriorView = (id) => {
+  if (!inInterior) enterCourthouse(id);
+  else jumpInteriorView(id);
+};
+
+hud.onToggleInterior = () => {
+  if (inInterior) exitCourthouse();
+  else enterCourthouse('hallway');
+};
+
+hud.onOpenCourthouseNotes = () => {
+  const spec = buildingById('courthouse');
+  if (spec) hud.openInspect(spec);
+};
+
+document.getElementById('btn-interior')?.addEventListener('click', () => {
+  hud.onToggleInterior();
+});
 document.getElementById('btn-mode')?.addEventListener('click', () => {
+  if (inInterior) return;
   const next = player.mode === 'walk' ? 'orbit' : 'walk';
   player.setMode(next);
   hud.setModeLabel(next === 'orbit');
@@ -56,6 +123,16 @@ document.getElementById('btn-lock')?.addEventListener('click', () => {
   player.toggleLock();
 });
 document.getElementById('btn-help')?.addEventListener('click', () => hud.toggleHelp());
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyE') {
+    if (!inInterior && nearCourthouseEntrance()) {
+      enterCourthouse('hallway');
+    } else if (inInterior && nearInteriorExit()) {
+      exitCourthouse();
+    }
+  }
+});
 
 const pad = document.getElementById('touch-pad');
 pad?.querySelectorAll('button').forEach((btn) => {
@@ -80,10 +157,30 @@ canvas.addEventListener('pointerup', (e) => {
   pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
   pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+
+  if (inInterior) {
+    const hits = raycaster.intersectObjects(interior.pickables, true);
+    for (const hit of hits) {
+      let obj: THREE.Object3D | null = hit.object;
+      while (obj) {
+        if (obj.userData.exitCourthouse) {
+          exitCourthouse();
+          return;
+        }
+        obj = obj.parent;
+      }
+    }
+    return;
+  }
+
   const hits = raycaster.intersectObjects(world.pickables, true);
   for (const hit of hits) {
     let obj: THREE.Object3D | null = hit.object;
     while (obj) {
+      if (obj.userData.courthouseDoor) {
+        enterCourthouse('hallway');
+        return;
+      }
       if (obj.userData.npcId) {
         const npc = NPCS.find((n) => n.id === obj?.userData.npcId);
         if (npc) hud.openDialogue(npc, dialogue);
@@ -115,12 +212,28 @@ function frame(): void {
   const dt = Math.min(timer.getDelta(), 0.05);
   const t = timer.getElapsed();
   player.update(dt);
-  world.update(t, player.x, player.z);
   hud.setLockLabel(player.locked);
-  hud.drawMinimap(player.mode === 'walk' ? player.x : camera.position.x, player.mode === 'walk' ? player.z : camera.position.z, player.yaw);
-  const near = world.npcs.find((n) => Math.hypot(n.spec.x - player.x, n.spec.z - player.z) < 16);
-  hud.setPrompt(near && player.mode === 'walk' ? `Click to speak with ${near.spec.name}` : null);
-  renderer.render(world.scene, camera);
+
+  if (inInterior) {
+    hud.setPrompt(nearInteriorExit() ? 'Press E or click doors to exit to Public Square' : null);
+    renderer.render(interior.scene, camera);
+  } else {
+    world.update(t, player.x, player.z);
+    hud.drawMinimap(
+      player.mode === 'walk' ? player.x : camera.position.x,
+      player.mode === 'walk' ? player.z : camera.position.z,
+      player.yaw,
+    );
+    const nearNpc = world.npcs.find((n) => Math.hypot(n.spec.x - player.x, n.spec.z - player.z) < 16);
+    if (player.mode === 'walk' && nearCourthouseEntrance()) {
+      hud.setPrompt('Press E or click doors to enter Franklin County Courthouse');
+    } else if (player.mode === 'walk' && nearNpc) {
+      hud.setPrompt(`Click to speak with ${nearNpc.spec.name}`);
+    } else {
+      hud.setPrompt(null);
+    }
+    renderer.render(world.scene, camera);
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -132,6 +245,8 @@ declare global {
       jump: (id: string) => void;
       overview: () => void;
       jumpPos: (x: number, z: number, yaw: number) => void;
+      enterCourthouse: (view?: InteriorViewId) => void;
+      exitCourthouse: () => void;
     };
   }
 }
@@ -143,11 +258,15 @@ window.__benton = {
   },
   jump: (id) => hud.onLandmark(id),
   overview: () => {
+    if (inInterior) exitCourthouse();
     player.setMode('orbit');
     hud.setModeLabel(true);
   },
   jumpPos: (x, z, yaw) => {
+    if (inInterior) exitCourthouse();
     player.jumpTo(x, z, yaw);
     hud.setModeLabel(false);
   },
+  enterCourthouse: (view = 'hallway') => enterCourthouse(view),
+  exitCourthouse: () => exitCourthouse(),
 };

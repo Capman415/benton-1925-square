@@ -1,6 +1,7 @@
 import { assetUrl } from '../assetUrl';
 import { BUILDINGS } from '../data/buildings';
 import { LANDMARKS } from '../data/landmarks';
+import { INTERIOR_VIEWS, type InteriorViewId } from '../scene/courthouseInterior';
 import { evidenceLabel, type BuildingSpec } from '../data/layout';
 import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
@@ -13,6 +14,9 @@ export class Hud {
   private minimap = document.getElementById('minimap') as HTMLCanvasElement;
   private promptEl = document.getElementById('npc-prompt')!;
   onLandmark: (id: string) => void = () => undefined;
+  onInteriorView: (id: InteriorViewId) => void = () => undefined;
+  onToggleInterior: () => void = () => undefined;
+  onOpenCourthouseNotes: () => void = () => undefined;
   onCloseDialogue: () => void = () => undefined;
 
   mountLandmarks(): void {
@@ -21,7 +25,11 @@ export class Hud {
     ).join('');
     this.landmarksEl.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest('button');
-      if (btn?.dataset.landmark) this.onLandmark(btn.dataset.landmark);
+      if (!btn) return;
+      if (btn.dataset.landmark) this.onLandmark(btn.dataset.landmark);
+      if (btn.dataset.interiorView) this.onInteriorView(btn.dataset.interiorView as InteriorViewId);
+      if (btn.dataset.interiorAction === 'notes') this.onOpenCourthouseNotes();
+      if (btn.dataset.interiorAction === 'exit') this.onToggleInterior();
     });
     this.minimap.addEventListener('click', (e) => {
       const rect = this.minimap.getBoundingClientRect();
@@ -58,6 +66,42 @@ export class Hud {
   setLoading(text: string): void {
     const el = document.getElementById('loading-status');
     if (el) el.textContent = text;
+  }
+
+  setInteriorMode(inside: boolean): void {
+    const btn = document.getElementById('btn-interior');
+    if (btn) {
+      btn.textContent = inside ? 'Exit to Square' : 'Enter Courthouse';
+      btn.classList.toggle('active', inside);
+    }
+    const modeBtn = document.getElementById('btn-mode');
+    const todBtn = document.getElementById('btn-tod');
+    const evBtn = document.getElementById('btn-evidence');
+    modeBtn?.classList.toggle('hidden', inside);
+    todBtn?.classList.toggle('hidden', inside);
+    evBtn?.classList.toggle('hidden', inside);
+    document.getElementById('minimap-wrap')?.classList.toggle('hidden', inside);
+
+    const hint = document.getElementById('hint');
+    if (hint) {
+      hint.textContent = inside
+        ? 'WASD or arrows to walk (climb the spiral stairs!) · drag to look · press E near doors to exit'
+        : 'WASD or arrows to walk · drag to look · click Courthouse doors or a building/neighbor';
+    }
+
+    if (inside) {
+      this.landmarksEl.innerHTML = [
+        ...INTERIOR_VIEWS.map(
+          (v) => `<button type="button" data-interior-view="${v.id}">${v.label}</button>`,
+        ),
+        '<button type="button" data-interior-action="notes">Courthouse Notes</button>',
+        '<button type="button" data-interior-action="exit">Exit to Square</button>',
+      ].join('');
+    } else {
+      this.landmarksEl.innerHTML = LANDMARKS.map(
+        (l) => `<button type="button" data-landmark="${l.id}">${l.label}</button>`,
+      ).join('');
+    }
   }
 
   setModeLabel(orbit: boolean): void {
@@ -100,6 +144,7 @@ export class Hud {
       </dl>
       <p>${spec.businessNote}</p>
       <p class="note">${spec.notes}</p>
+      ${spec.id === 'courthouse' ? '<button type="button" class="hud-btn" data-enter-courthouse="1" style="margin-top:0.6rem;width:100%">Enter 1925 Courthouse Interior</button>' : ''}
     `;
     this.inspectEl.classList.remove('hidden');
   }
@@ -223,7 +268,12 @@ export class Hud {
 
   bindChrome(): void {
     this.inspectEl.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).dataset.close === 'inspect') this.closeInspect();
+      const el = e.target as HTMLElement;
+      if (el.dataset.close === 'inspect') this.closeInspect();
+      if (el.dataset.enterCourthouse === '1') {
+        this.closeInspect();
+        this.onToggleInterior();
+      }
     });
     this.helpEl.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).dataset.close === 'help') this.toggleHelp(false);

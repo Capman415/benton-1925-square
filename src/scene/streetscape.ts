@@ -285,6 +285,143 @@ function addThreeGlobeLamp(
   group.add(lamp);
 }
 
+/**
+ * 3-light horizontal-crossbar cast-iron streetlamp matching the archival West Main photo
+ * and the 1928 Birger trial Historypin photo: tall fluted dark-iron post, large top white
+ * milk-glass globe, and a horizontal crossbar holding two smaller downward-hanging bell globes.
+ */
+function addCrossbarLamp(
+  group: THREE.Group,
+  mats: LampMats,
+  globes: THREE.Mesh[],
+  lights: THREE.PointLight[],
+  x: number,
+  z: number,
+  baseY: number,
+  rotY = 0,
+): void {
+  const lamp = new THREE.Group();
+  lamp.position.set(x, baseY, z);
+  lamp.rotation.y = rotY;
+  const { iron } = mats;
+  // Stepped pedestal & fluted shaft
+  cyl(lamp, iron, 0.76, 0.86, 0.28, 0, 8);
+  cyl(lamp, iron, 0.6, 0.72, 0.55, 0.28, 8);
+  cyl(lamp, iron, 0.44, 0.56, 1.55, 0.83, 12);
+  cyl(lamp, iron, 0.52, 0.52, 0.18, 2.38, 12);
+  cyl(lamp, iron, 0.34, 0.42, 0.45, 2.56, 12);
+  cyl(lamp, iron, 0.2, 0.3, 7.6, 3.01, 16);
+  // Crossbar hub & neck
+  cyl(lamp, iron, 0.36, 0.32, 0.62, 10.61, 12);
+  cyl(lamp, iron, 0.22, 0.28, 0.75, 11.23, 10);
+  cyl(lamp, iron, 0.48, 0.22, 0.3, 11.98, 12);
+  // Large central top white globe
+  const topGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.88, 16, 12), mats.globe);
+  topGlobe.scale.set(1, 1.08, 1);
+  topGlobe.position.y = 13.05;
+  lamp.add(topGlobe);
+  const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), iron);
+  topCap.position.y = 14.02;
+  lamp.add(topCap);
+  globes.push(topGlobe);
+
+  // Horizontal cast-iron crossbar + two downward-hanging bell globes
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.1, 10), iron);
+  bar.rotation.z = Math.PI / 2;
+  bar.position.y = 10.95;
+  bar.castShadow = true;
+  lamp.add(bar);
+  for (const s of [-1, 1]) {
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.1, 0.1), iron);
+    brace.position.set(s * 0.65, 10.45, 0);
+    brace.rotation.z = s * 0.62;
+    lamp.add(brace);
+    // End cap + downward bell shade holder
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 0.32, 10), iron);
+    cap.position.set(s * 1.98, 10.72, 0);
+    lamp.add(cap);
+    // Downward-hanging bell globe
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), mats.globe);
+    bell.scale.set(0.95, 1.22, 0.95);
+    bell.position.set(s * 1.98, 10.02, 0);
+    lamp.add(bell);
+    globes.push(bell);
+  }
+  const light = new THREE.PointLight(0xffd9a0, 0, 58, 1.6);
+  light.position.y = 11.8;
+  lamp.add(light);
+  lights.push(light);
+  group.add(lamp);
+}
+
+/**
+ * 5-globe cluster cast-iron boulevard post verified in the 1928 Birger trial Historypin
+ * photo: central large top milk-glass globe surrounded by 4 curved iron arms holding
+ * matching side globes at the four main courthouse lawn / square corners.
+ */
+function addFiveGlobeLamp(
+  group: THREE.Group,
+  mats: LampMats,
+  globes: THREE.Mesh[],
+  lights: THREE.PointLight[],
+  x: number,
+  z: number,
+  baseY: number,
+): void {
+  const lamp = new THREE.Group();
+  lamp.position.set(x, baseY, z);
+  const { iron } = mats;
+  cyl(lamp, iron, 0.88, 0.98, 0.32, 0, 8);
+  cyl(lamp, iron, 0.7, 0.82, 0.6, 0.32, 8);
+  cyl(lamp, iron, 0.52, 0.66, 1.75, 0.92, 12);
+  cyl(lamp, iron, 0.6, 0.6, 0.22, 2.67, 12);
+  cyl(lamp, iron, 0.38, 0.48, 0.48, 2.89, 12);
+  cyl(lamp, iron, 0.23, 0.34, 7.6, 3.37, 16);
+  cyl(lamp, iron, 0.38, 0.34, 0.75, 10.97, 12);
+  cyl(lamp, iron, 0.24, 0.32, 0.95, 11.72, 10);
+  cyl(lamp, iron, 0.52, 0.24, 0.34, 12.67, 12);
+
+  // Large central top globe
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.96, 16, 12), mats.globe);
+  top.scale.set(1, 1.06, 1);
+  top.position.y = 13.82;
+  lamp.add(top);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), iron);
+  finial.position.y = 14.84;
+  lamp.add(finial);
+  globes.push(top);
+
+  // 4 symmetrical curved arms at 0, 90, 180, 270 deg
+  for (let i = 0; i < 4; i++) {
+    const ang = (i * Math.PI) / 2 + Math.PI / 4;
+    const armGroup = new THREE.Group();
+    armGroup.rotation.y = ang;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.22, 11.15, 0),
+      new THREE.Vector3(1.18, 10.98, 0),
+      new THREE.Vector3(1.98, 11.3, 0),
+      new THREE.Vector3(2.22, 11.95, 0),
+    ]);
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.095, 7, false), iron);
+    arm.castShadow = true;
+    armGroup.add(arm);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.18, 0.28, 10), iron);
+    cup.position.set(2.22, 12.08, 0);
+    armGroup.add(cup);
+    const g = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 10), mats.globe);
+    g.position.set(2.22, 12.8, 0);
+    armGroup.add(g);
+    globes.push(g);
+    lamp.add(armGroup);
+  }
+
+  const light = new THREE.PointLight(0xffd9a0, 0, 68, 1.55);
+  light.position.y = 13.4;
+  lamp.add(light);
+  lights.push(light);
+  group.add(lamp);
+}
+
 function addCar(group: THREE.Group, x: number, z: number, rot: number, color: number): void {
   const car = new THREE.Group();
   const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.25 });
@@ -526,37 +663,59 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     }
   }
 
-  // Fluted globe-top lamps around the lawn perimeter walk and storefront sidewalks.
-  const lawnLamps: Array<[number, number]> = [
-    [-18, 48], [18, 48], [-18, -42], [18, -42],
-    [lW + LW / 2, lN + LW / 2], [lE - LW / 2, lN + LW / 2],
-    [lW + LW / 2, lS - LW / 2], [lE - LW / 2, lS - LW / 2],
+  // 5-globe cluster boulevard standards at the four main courthouse lawn / square corners
+  // (verified in the 1928 Birger trial Historypin photo).
+  const cornerFiveGlobes: Array<[number, number]> = [
+    [lW + LW / 2, lN + LW / 2],
+    [lE - LW / 2, lN + LW / 2],
+    [lW + LW / 2, lS - LW / 2],
+    [lE - LW / 2, lS - LW / 2],
   ];
-  for (const [x, z] of lawnLamps) {
-    const onWalk = Math.abs(x) > 100;
-    addGlobeLamp(group, lampMats, lampGlobes, lampLights, x, z, onWalk ? LAWN_WALK_TOP : LAWN_Y);
+  for (const [x, z] of cornerFiveGlobes) {
+    addFiveGlobeLamp(group, lampMats, lampGlobes, lampLights, x, z, LAWN_WALK_TOP);
   }
 
+  // Secondary inner-lawn globe lamps
+  for (const [x, z] of [[-18, 48], [18, 48], [-18, -42], [18, -42]] as const) {
+    addGlobeLamp(group, lampMats, lampGlobes, lampLights, x, z, LAWN_Y);
+  }
+
+  // 3-light horizontal-crossbar cast-iron streetlamps along the square sidewalks and West Main corners
+  // (verified in the archival "Looking down West Main from Benton Square" and 1928 Birger photos).
   const nLampZ = nWalkS - 2.6;
   const sLampZ = sWalkN + 2.6;
   const wLampX = wWalkE - 2.6;
   const eLampX = eWalkW + 2.6;
-  const walkLamps: Array<[number, number]> = [
-    [-148, -20], [-148, 40], [148, -20], [148, 40],
-    [0, -140], [0, 154], [-148, -140], [148, -140],
-    [188, 164], [220, 164],
-  ].map(([x, z]) => {
-    let nx = x;
-    let nz = z;
-    if (x === -148 && z > nWalkS && z < sWalkN) nx = wLampX;
-    if (x === 148 && z > nWalkS && z < sWalkN) nx = eLampX;
-    if (z === -140) nz = nLampZ;
-    if (z === 154) nz = sLampZ;
-    if (x === -148 && z === -140) nx = wLampX;
-    if (x === 148 && z === -140) nx = eLampX;
-    return [nx, nz] as [number, number];
-  });
-  for (const [x, z] of walkLamps) addGlobeLamp(group, lampMats, lampGlobes, lampLights, x, z, WALK_TOP);
+  const crossbarLamps: Array<[number, number, number]> = [
+    // West Side & West Main corners (crossbar aligned along the street curb)
+    [wLampX, LAYOUT.wMainNorth - 2.5, Math.PI / 2],
+    [wLampX, LAYOUT.wMainSouth + 2.5, Math.PI / 2],
+    [wLampX - 24, LAYOUT.wMainNorth - 2.0, 0],
+    [wLampX - 24, LAYOUT.wMainSouth + 2.0, 0],
+    [wLampX, -88, Math.PI / 2],
+    [wLampX, 95, Math.PI / 2],
+    // East Side & East Main corners
+    [eLampX, LAYOUT.eMainNorth - 2.5, Math.PI / 2],
+    [eLampX, LAYOUT.eMainSouth + 2.5, Math.PI / 2],
+    [eLampX, -88, Math.PI / 2],
+    [eLampX, 95, Math.PI / 2],
+    // North & South Sides
+    [-82, nLampZ, 0],
+    [22, nLampZ, 0],
+    [110, nLampZ, 0],
+    [-82, sLampZ, 0],
+    [52, sLampZ, 0],
+    // Square outer corners & Capitol approach
+    [wLampX, nLampZ, Math.PI / 4],
+    [eLampX, nLampZ, -Math.PI / 4],
+    [wLampX, sLampZ, -Math.PI / 4],
+    [eLampX, sLampZ, Math.PI / 4],
+    [188, 164, 0],
+    [220, 164, 0],
+  ];
+  for (const [x, z, rot] of crossbarLamps) {
+    addCrossbarLamp(group, lampMats, lampGlobes, lampLights, x, z, WALK_TOP, rot);
+  }
 
   addHydrant(group, wLampX - 1, nLampZ + 1, WALK_TOP);
   addHydrant(group, eLampX + 1, nLampZ + 1, WALK_TOP);
