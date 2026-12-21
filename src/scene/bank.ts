@@ -1,0 +1,273 @@
+import * as THREE from 'three';
+import type { BuildingSpec } from '../data/layout';
+import { signTexture, type TextureBank } from './textures';
+import type { BuiltBuilding } from './commercial';
+
+/**
+ * Photo-matched 1919 6-story First National Bank Building (North Side, x = -2.6..74.5, z = -226.1..-154.1).
+ * Modeled directly from Google Street View of the surviving red-brick & pale limestone Neoclassical bank tower,
+ * retaining 1925 "FIRST NATIONAL BANK" signage.
+ */
+export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): BuiltBuilding {
+  const group = new THREE.Group();
+  group.name = 'building-bank';
+  group.userData.buildingId = spec.id;
+
+  const w = spec.x1 - spec.x0; // ~77.1 ft
+  const d = spec.z1 - spec.z0; // ~72 ft
+  const h = spec.height;       // 78 ft
+  const cx = (spec.x0 + spec.x1) / 2;
+  const cz = (spec.z0 + spec.z1) / 2;
+  const zFront = spec.z1;
+  const xWest = spec.x0;
+
+  const brickMat = new THREE.MeshStandardMaterial({
+    map: bank.brickFor(0xa85038),
+    bumpMap: bank.brickBump,
+    bumpScale: 0.2,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
+  const limestone = new THREE.MeshStandardMaterial({
+    map: bank.limestone,
+    bumpMap: bank.limestoneBump,
+    bumpScale: 0.14,
+    roughness: 0.68,
+    metalness: 0.03,
+  });
+  const darkBronze = new THREE.MeshStandardMaterial({
+    color: 0x26221e,
+    roughness: 0.5,
+    metalness: 0.4,
+  });
+  const roofMat = new THREE.MeshStandardMaterial({
+    map: bank.roof,
+    roughness: 0.85,
+  });
+  const winMat = new THREE.MeshStandardMaterial({
+    map: bank.windowDay,
+    roughness: 0.3,
+  });
+  const storeMat = new THREE.MeshStandardMaterial({
+    map: bank.storeDay,
+    roughness: 0.32,
+  });
+
+  const windows: THREE.Mesh[] = [];
+  const storefronts: THREE.Mesh[] = [];
+
+  // 1) Tall pale limestone Neoclassical 1st-floor base (y = 0..16.2)
+  const baseH = 16.2;
+  const baseBody = new THREE.Mesh(new THREE.BoxGeometry(w, baseH, d), limestone);
+  baseBody.position.set(cx, baseH / 2, cz);
+  baseBody.castShadow = true;
+  baseBody.receiveShadow = true;
+  baseBody.userData.buildingId = spec.id;
+  group.add(baseBody);
+
+  // 2) Red-orange brick upper shaft (Floors 2..6, y = 16.2..76.5)
+  const shaftH = h - baseH - 1.5;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, shaftH, d - 0.6), brickMat);
+  shaft.position.set(cx, baseH + shaftH / 2, cz);
+  shaft.castShadow = true;
+  shaft.receiveShadow = true;
+  shaft.userData.buildingId = spec.id;
+  group.add(shaft);
+
+  // Dark flat roof deck recessed cleanly inside the limestone parapet coping
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 2.6, 0.6, d - 2.6), roofMat);
+  roof.position.set(cx, h + 1.35, cz);
+  group.add(roof);
+
+  // 3) Bold projecting limestone entablature / belt course above Floor 1
+  const entab = new THREE.Mesh(new THREE.BoxGeometry(w + 2.0, 2.1, d + 2.0), limestone);
+  entab.position.set(cx, baseH + 0.6, cz);
+  entab.castShadow = true;
+  group.add(entab);
+
+  // Horizontal limestone stringcourse between Floor 5 and Floor 6 (matching Street View!)
+  const stringCourse = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 1.35, d + 1.2), limestone);
+  stringCourse.position.set(cx, 63.4, cz);
+  group.add(stringCourse);
+
+  // 4) Projecting classical limestone roof cornice + modillion dentils + parapet
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 3.4, 2.2, d + 3.4), limestone);
+  cornice.position.set(cx, h - 0.4, cz);
+  cornice.castShadow = true;
+  group.add(cornice);
+
+  // Hollow 4-sided limestone parapet coping around roof perimeter
+  const pThick = 1.6;
+  const pH = 2.2;
+  for (const pz of [spec.z0 + pThick / 2, spec.z1 - pThick / 2]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, pH, pThick), limestone);
+    wall.position.set(cx, h + 1.4, pz);
+    group.add(wall);
+  }
+  for (const px of [spec.x0 + pThick / 2, spec.x1 - pThick / 2]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(pThick, pH, d + 0.8), limestone);
+    wall.position.set(px, h + 1.4, cz);
+    group.add(wall);
+  }
+
+  // Modillion brackets under south & west roof cornice
+  for (let i = 0; i <= 16; i++) {
+    const bx = spec.x0 + 1.5 + ((w - 3) * i) / 16;
+    const mod = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 1.6), limestone);
+    mod.position.set(bx, h - 1.8, zFront + 0.8);
+    group.add(mod);
+  }
+  for (let i = 0; i <= 14; i++) {
+    const bz = spec.z0 + 2 + ((d - 4) * i) / 14;
+    const mod = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 0.9), limestone);
+    mod.position.set(xWest - 0.8, h - 1.8, bz);
+    group.add(mod);
+  }
+
+  // 5) Ground floor Neoclassical pilasters & 4 grand bays on South Front
+  const bayCount = 4;
+  const bayW = (w - 8) / bayCount;
+  for (let i = 0; i <= bayCount; i++) {
+    const px = spec.x0 + 4 + i * bayW;
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(2.8, baseH - 0.6, 1.4), limestone);
+    pil.position.set(px, baseH / 2, zFront + 0.4);
+    group.add(pil);
+    // Pilaster capital
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.1, 1.8), limestone);
+    cap.position.set(px, baseH - 1.0, zFront + 0.5);
+    group.add(cap);
+  }
+
+  for (let b = 0; b < bayCount; b++) {
+    const bx = spec.x0 + 4 + (b + 0.5) * bayW;
+    if (b === 1) {
+      // Main recessed bronze/wood bank entrance (Bay 2, left-of-center as in Street View)
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(bayW - 4.2, 13.0, 0.9), darkBronze);
+      frame.position.set(bx, 6.5, zFront + 0.15);
+      group.add(frame);
+      const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 6.0, 10.6), storeMat);
+      doorGlass.position.set(bx, 6.2, zFront + 0.64);
+      doorGlass.userData.buildingId = spec.id;
+      group.add(doorGlass);
+      storefronts.push(doorGlass);
+    } else {
+      // Tall recessed bank windows over limestone bulkhead
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(bayW - 3.6, 10.4, 0.8), darkBronze);
+      frame.position.set(bx, 8.2, zFront + 0.15);
+      group.add(frame);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 4.8, 9.4), storeMat);
+      glass.position.set(bx, 8.2, zFront + 0.6);
+      glass.userData.buildingId = spec.id;
+      group.add(glass);
+      storefronts.push(glass);
+    }
+  }
+
+  // 1925 "FIRST NATIONAL BANK" carved/gold-leaf frieze sign above ground floor
+  const signMat = new THREE.MeshStandardMaterial({
+    map: signTexture('FIRST NATIONAL BANK', '#2b241d', '#f2e0aa'),
+    roughness: 0.45,
+  });
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(38, 2.3), signMat);
+  sign.position.set(cx, baseH + 0.65, zFront + 1.06);
+  group.add(sign);
+
+  // Helper to add a paired window bay on South or West facade
+  const addPairedBay = (
+    axis: 'south' | 'west',
+    pos: number,
+    y: number,
+    isFloor2: boolean,
+  ) => {
+    const bg = new THREE.Group();
+    if (axis === 'south') {
+      bg.position.set(pos, y, zFront - 0.15);
+    } else {
+      bg.position.set(xWest + 0.15, y, pos);
+      bg.rotation.y = -Math.PI / 2;
+    }
+
+    const pw = 4.9;
+    const ph = isFloor2 ? 8.2 : 7.6;
+    const gap = 0.7;
+    const totalW = pw * 2 + gap;
+
+    // Dark recessed window box
+    const reveal = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.6, ph + 0.5, 0.5), darkBronze);
+    reveal.position.z = 0.1;
+    bg.add(reveal);
+
+    for (const sx of [-(pw + gap) / 2, (pw + gap) / 2]) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), winMat);
+      pane.position.set(sx, 0, 0.38);
+      pane.userData.buildingId = spec.id;
+      bg.add(pane);
+      windows.push(pane);
+    }
+
+    // Center limestone/wood mullion
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(gap, ph + 0.2, 0.55), limestone);
+    mullion.position.set(0, 0, 0.22);
+    bg.add(mullion);
+
+    // Limestone sill
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.5, 0.65, 0.9), limestone);
+    sill.position.set(0, -ph / 2 - 0.3, 0.38);
+    bg.add(sill);
+
+    if (isFloor2) {
+      // Floor 2 prominent limestone classical surround & cornice cap (matching Street View!)
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(totalW + 2.4, 1.2, 1.2), limestone);
+      cap.position.set(0, ph / 2 + 0.65, 0.48);
+      bg.add(cap);
+      for (const sideX of [-(totalW / 2 + 0.65), totalW / 2 + 0.65]) {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.95, ph + 1.2, 0.85), limestone);
+        jamb.position.set(sideX, 0, 0.34);
+        bg.add(jamb);
+      }
+    } else {
+      // Crisp limestone lintel
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.2, 0.75, 0.7), limestone);
+      lintel.position.set(0, ph / 2 + 0.4, 0.34);
+      bg.add(lintel);
+    }
+
+    group.add(bg);
+  };
+
+  // Floors 2..6 paired windows on South Front (4 bays x 5 upper floors)
+  const floorYs = [22.8, 34.0, 45.2, 56.4, 69.8];
+  for (let f = 0; f < floorYs.length; f++) {
+    for (let b = 0; b < bayCount; b++) {
+      const bx = spec.x0 + 4 + (b + 0.5) * bayW;
+      addPairedBay('south', bx, floorYs[f], f === 0);
+    }
+  }
+
+  // Exposed West Side (facing North Main St): ground floor limestone windows + 4 paired bays on Floors 2..6
+  const westBayCount = 4;
+  const westBayW = (d - 10) / westBayCount;
+  for (let b = 0; b < westBayCount; b++) {
+    const bz = spec.z0 + 5 + (b + 0.5) * westBayW;
+    const gFrame = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9.6, westBayW - 4.2), darkBronze);
+    gFrame.position.set(xWest - 0.15, 8.2, bz);
+    group.add(gFrame);
+    const gGlass = new THREE.Mesh(new THREE.PlaneGeometry(westBayW - 5.2, 8.8), storeMat);
+    gGlass.position.set(xWest - 0.6, 8.2, bz);
+    gGlass.rotation.y = -Math.PI / 2;
+    group.add(gGlass);
+    storefronts.push(gGlass);
+
+    for (let f = 0; f < floorYs.length; f++) {
+      addPairedBay('west', bz, floorYs[f], f === 0);
+    }
+  }
+
+  return {
+    spec,
+    group,
+    windows,
+    storefronts,
+    wallMats: [brickMat, limestone],
+  };
+}

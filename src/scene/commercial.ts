@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
-import type { TextureBank } from './textures';
-import { signTexture } from './textures';
+import { signTexture, type TextureBank } from './textures';
+import { buildFirstNationalBank } from './bank';
 
 export interface BuiltBuilding {
   spec: BuildingSpec;
@@ -11,168 +11,480 @@ export interface BuiltBuilding {
   wallMats: THREE.MeshStandardMaterial[];
 }
 
-interface Front {
+interface FrontFace {
   axis: 'x' | 'z';
+  coord: number;
   dir: 1 | -1;
-  pos: number;
   along0: number;
   along1: number;
 }
 
-function frontOf(spec: BuildingSpec): Front {
-  if (spec.side === 'north') {
-    return { axis: 'z', dir: 1, pos: spec.z1, along0: spec.x0, along1: spec.x1 };
+function frontFor(spec: BuildingSpec): FrontFace {
+  switch (spec.side) {
+    case 'north':
+      return { axis: 'z', coord: spec.z1, dir: 1, along0: spec.x0, along1: spec.x1 };
+    case 'south':
+    case 'capitol':
+      return { axis: 'z', coord: spec.z0, dir: -1, along0: spec.x0, along1: spec.x1 };
+    case 'west':
+      return { axis: 'x', coord: spec.x1, dir: 1, along0: spec.z0, along1: spec.z1 };
+    case 'east':
+    default:
+      return { axis: 'x', coord: spec.x0, dir: -1, along0: spec.z0, along1: spec.z1 };
   }
-  if (spec.side === 'south' || spec.side === 'capitol') {
-    return { axis: 'z', dir: -1, pos: spec.z0, along0: spec.x0, along1: spec.x1 };
-  }
-  if (spec.side === 'west') {
-    return { axis: 'x', dir: 1, pos: spec.x1, along0: spec.z0, along1: spec.z1 };
-  }
-  return { axis: 'x', dir: -1, pos: spec.x0, along0: spec.z0, along1: spec.z1 };
 }
 
-function placeOnFront(front: Front, along: number, y: number, inset: number): THREE.Vector3 {
-  if (front.axis === 'z') return new THREE.Vector3(along, y, front.pos + front.dir * inset);
-  return new THREE.Vector3(front.pos + front.dir * inset, y, along);
+function placeOnFront(front: FrontFace, along: number, y: number, out: number): THREE.Vector3 {
+  if (front.axis === 'z') {
+    return new THREE.Vector3(along, y, front.coord + front.dir * out);
+  }
+  return new THREE.Vector3(front.coord + front.dir * out, y, along);
 }
 
-function rotFor(front: Front): number {
-  if (front.axis === 'z') return front.dir > 0 ? 0 : Math.PI;
-  return front.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+function frontRotY(front: FrontFace): number {
+  if (front.axis === 'z') return front.dir === 1 ? 0 : Math.PI;
+  return front.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+}
+
+function idHash(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
+/** Adds a 3D recessed upper-story window with stone sill and either arched or classical stone lintel. */
+function addUpperWindow(
+  parent: THREE.Group,
+  winMat: THREE.Material,
+  stoneMat: THREE.Material,
+  frameMat: THREE.Material,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  arched: boolean,
+  buildingId: string,
+): THREE.Mesh {
+  const wg = new THREE.Group();
+  wg.position.set(x, y, 0);
+
+  const reveal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, h + 0.35, 0.38), frameMat);
+  reveal.position.z = 0.06;
+  wg.add(reveal);
+
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), winMat);
+  pane.position.z = 0.28;
+  pane.userData.buildingId = buildingId;
+  wg.add(pane);
+
+  // Projecting limestone sill
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.9, 0.45, 0.72), stoneMat);
+  sill.position.set(0, -h / 2 - 0.2, 0.26);
+  wg.add(sill);
+
+  if (arched) {
+    // Segmental-arched brick/stone hood + keystone
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(w + 0.85, 0.65, 0.56), stoneMat);
+    hood.position.set(0, h / 2 + 0.28, 0.24);
+    wg.add(hood);
+    const key = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.68), stoneMat);
+    key.position.set(0, h / 2 + 0.36, 0.28);
+    wg.add(key);
+  } else {
+    // Crisp classical limestone lintel
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.85, 0.62, 0.58), stoneMat);
+    lintel.position.set(0, h / 2 + 0.3, 0.24);
+    wg.add(lintel);
+  }
+
+  parent.add(wg);
+  return pane;
+}
+
+/** Adds a wrought-iron 2nd-floor balcony modeled on the real Swofford 1883 building on the East Side. */
+function addSwoffordBalcony(
+  facade: THREE.Group,
+  ironMat: THREE.Material,
+  xCenter: number,
+  yFloor: number,
+  balW: number,
+): void {
+  const depth = 3.6;
+  const railH = 3.1;
+
+  // Balcony deck slab
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.38, depth), ironMat);
+  deck.position.set(xCenter, yFloor, depth / 2);
+  deck.castShadow = true;
+  facade.add(deck);
+
+  // Diagonal iron support brackets under deck
+  for (const bx of [xCenter - balW * 0.4, xCenter, xCenter + balW * 0.4]) {
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 3.6), ironMat);
+    br.position.set(bx, yFloor - 1.2, depth * 0.42);
+    br.rotation.x = 0.68;
+    facade.add(br);
+  }
+
+  // Top & bottom front rail bars
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.16, 0.16), ironMat);
+  topRail.position.set(xCenter, yFloor + railH, depth - 0.1);
+  facade.add(topRail);
+
+  const midRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.1, 0.1), ironMat);
+  midRail.position.set(xCenter, yFloor + railH * 0.5, depth - 0.1);
+  facade.add(midRail);
+
+  // Side rails
+  for (const sx of [xCenter - balW / 2, xCenter + balW / 2]) {
+    const sr = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, depth), ironMat);
+    sr.position.set(sx, yFloor + railH, depth / 2);
+    facade.add(sr);
+  }
+
+  // Vertical balusters
+  const count = Math.max(6, Math.floor(balW / 1.1));
+  for (let i = 0; i <= count; i++) {
+    const bx = xCenter - balW / 2 + (balW * i) / count;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, railH, 0.1), ironMat);
+    post.position.set(bx, yFloor + railH / 2, depth - 0.1);
+    facade.add(post);
+  }
 }
 
 export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBuilding {
+  if (spec.id === 'bank') {
+    return buildFirstNationalBank(spec, bank);
+  }
+
   const group = new THREE.Group();
+  group.name = `building-${spec.id}`;
   group.userData.buildingId = spec.id;
+
   const w = spec.x1 - spec.x0;
   const d = spec.z1 - spec.z0;
   const h = spec.height;
   const cx = (spec.x0 + spec.x1) / 2;
   const cz = (spec.z0 + spec.z1) / 2;
 
-  const wallMat = new THREE.MeshStandardMaterial({
-    map: spec.material === 'frame' ? bank.brickFor(0xb08958) : bank.brickFor(spec.brick),
-    roughness: 0.88,
-    metalness: 0.03,
-    color: spec.material === 'fireproof' ? 0xddd0c8 : 0xffffff,
-  });
-  const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
-  walls.position.set(cx, h / 2, cz);
-  walls.castShadow = true;
-  walls.receiveShadow = true;
-  walls.userData.buildingId = spec.id;
-  group.add(walls);
+  const hash = idHash(spec.id);
+  const front = frontFor(spec);
+  const rot = frontRotY(front);
+  const width = Math.abs(front.along1 - front.along0);
 
-  const roofMat = new THREE.MeshStandardMaterial({ map: bank.roof, roughness: 0.8 });
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 1.1, d + 0.8), roofMat);
-  roof.position.set(cx, h + 0.4, cz);
-  roof.castShadow = true;
+  // Photo-authentic brick palette refinement
+  const isSwofford = spec.id === 'e1203' || spec.id === 'e1104';
+  const brickColor = isSwofford ? 0xa34b36 : spec.brick;
+
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: bank.brickFor(brickColor),
+    bumpMap: bank.brickBump,
+    bumpScale: 0.2,
+    roughness: spec.material === 'fireproof' ? 0.68 : 0.85,
+    metalness: 0.02,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({
+    map: bank.limestone,
+    bumpMap: bank.limestoneBump,
+    bumpScale: 0.12,
+    roughness: 0.72,
+  });
+  const ironMat = new THREE.MeshStandardMaterial({
+    color: 0x24211e,
+    roughness: 0.48,
+    metalness: 0.52,
+  });
+  const woodMat = new THREE.MeshStandardMaterial({
+    color: 0x3b281c,
+    roughness: 0.65,
+  });
+  const roofMat = new THREE.MeshStandardMaterial({
+    map: bank.roof,
+    roughness: 0.84,
+  });
+
+  // 1) Main building mass
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+  body.position.set(cx, h / 2, cz);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  body.userData.buildingId = spec.id;
+  group.add(body);
+
+  // Dark flat tar/slate roof deck recessed inside perimeter coping walls
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w - 2.2, 0.5, d - 2.2), roofMat);
+  roof.position.set(cx, h + 0.25, cz);
   group.add(roof);
 
-  const trim = new THREE.MeshStandardMaterial({
-    map: bank.limestone,
-    color: spec.material === 'fireproof' ? 0xe8e0d2 : 0xd8c8b0,
-    roughness: 0.7,
-  });
-  const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 1.3, d + 1.2), trim);
-  cornice.position.set(cx, h - 0.4, cz);
-  group.add(cornice);
-
-  if (spec.material === 'fireproof') {
-    const floors = Math.max(2, Math.round(spec.stories));
-    for (let i = 1; i < floors; i++) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.7, d + 0.4), trim);
-      band.position.set(cx, (h / floors) * i, cz);
-      group.add(band);
-    }
+  // Hollow 4-sided perimeter parapet coping
+  const pt = 1.2;
+  for (const pz of [spec.z0 + pt / 2, spec.z1 - pt / 2]) {
+    const pw = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 1.35, pt), trimMat);
+    pw.position.set(cx, h + 0.45, pz);
+    group.add(pw);
+  }
+  for (const px of [spec.x0 + pt / 2, spec.x1 - pt / 2]) {
+    const pw = new THREE.Mesh(new THREE.BoxGeometry(pt, 1.35, d + 0.2), trimMat);
+    pw.position.set(px, h + 0.45, cz);
+    group.add(pw);
   }
 
-  const front = frontOf(spec);
-  const width = front.along1 - front.along0;
+  // Local facade group centered on the front face (+Z points outward from building front!)
+  const facade = new THREE.Group();
+  facade.position.copy(placeOnFront(front, (front.along0 + front.along1) / 2, 0, 0));
+  facade.rotation.y = rot;
+  group.add(facade);
+
   const windows: THREE.Mesh[] = [];
   const storefronts: THREE.Mesh[] = [];
-  const rot = rotFor(front);
 
-  const storeH = Math.min(13, Math.max(10, h * 0.38));
-  const storeBays = Math.max(1, Math.round(width / 14));
-  const storeMat = new THREE.MeshStandardMaterial({ map: bank.storeDay, roughness: 0.4 });
-  for (let b = 0; b < storeBays; b++) {
-    const along = front.along0 + ((b + 0.5) * width) / storeBays;
-    const bayW = Math.max(6, width / storeBays - 1.2);
-    const store = new THREE.Mesh(new THREE.PlaneGeometry(bayW, storeH), storeMat.clone());
-    store.position.copy(placeOnFront(front, along, storeH / 2 + 0.35, 0.16));
-    store.rotation.y = rot;
-    store.userData.buildingId = spec.id;
-    group.add(store);
-    storefronts.push(store);
+  // Shared window & storefront materials per building
+  const useArched = hash % 3 !== 0 || isSwofford;
+  const winMat = new THREE.MeshStandardMaterial({
+    map: useArched ? bank.archDay : bank.windowDay,
+    roughness: 0.3,
+  });
+  const storeMat = new THREE.MeshStandardMaterial({
+    map: bank.storeDay,
+    roughness: 0.32,
+  });
+
+  // 2) Architectural Roofline: Varied authentic Benton Square cornices & stepped parapets
+  const corniceStyle = hash % 3;
+  // Main projecting cornice shelf
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 1.3, 1.5), trimMat);
+  cornice.position.set(0, h + 0.35, 0.55);
+  cornice.castShadow = true;
+  facade.add(cornice);
+
+  if (corniceStyle === 0 || spec.stories >= 3) {
+    // Corbeled dentil-brick / bracketed Victorian Italianate cornice (East Side Street View!)
+    const dentilCount = Math.max(5, Math.floor(width / 2.2));
+    for (let i = 0; i <= dentilCount; i++) {
+      const dx = -width / 2 + 1.0 + ((width - 2.0) * i) / dentilCount;
+      const br = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.25, 0.95), trimMat);
+      br.position.set(dx, h - 0.7, 0.42);
+      facade.add(br);
+    }
+    const frieze = new THREE.Mesh(new THREE.BoxGeometry(width + 0.2, 1.8, 0.4), wallMat);
+    frieze.position.set(0, h - 1.2, 0.16);
+    facade.add(frieze);
+  } else if (corniceStyle === 1) {
+    // Stepped / crenellated Victorian brick parapet with stone coping (West Side Street View!)
+    const centerW = Math.min(width * 0.42, 18);
+    const stepUp = new THREE.Mesh(new THREE.BoxGeometry(centerW, 2.4, 1.1), wallMat);
+    stepUp.position.set(0, h + 1.8, 0.15);
+    facade.add(stepUp);
+    const stepCap = new THREE.Mesh(new THREE.BoxGeometry(centerW + 0.8, 0.65, 1.45), trimMat);
+    stepCap.position.set(0, h + 3.15, 0.25);
+    facade.add(stepCap);
+    // Corner parapet piers
+    for (const sx of [-width / 2 + 1.1, width / 2 - 1.1]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 1.2), trimMat);
+      pier.position.set(sx, h + 1.5, 0.2);
+      facade.add(pier);
+    }
+  } else {
+    // Classical brick parapet with central stone date plaque
+    const para = new THREE.Mesh(new THREE.BoxGeometry(width, 1.8, 0.9), wallMat);
+    para.position.set(0, h + 1.5, 0.1);
+    facade.add(para);
+    const coping = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.5, 1.25), trimMat);
+    coping.position.set(0, h + 2.55, 0.2);
+    facade.add(coping);
+    const dateStone = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.5, 0.45), trimMat);
+    dateStone.position.set(0, h - 1.8, 0.22);
+    facade.add(dateStone);
   }
 
-  const floors = Math.max(1, Math.round(spec.stories));
-  if (floors > 1) {
-    const bays = Math.max(1, Math.round(width / 9));
-    const winMat = new THREE.MeshStandardMaterial({ map: bank.windowDay, roughness: 0.35 });
-    const floorH = (h - storeH - 3.2) / Math.max(1, floors - 1);
-    for (let f = 1; f < floors; f++) {
-      const y = storeH + 2.4 + (f - 0.5) * floorH;
-      for (let b = 0; b < bays; b++) {
-        const along = front.along0 + ((b + 0.5) * width) / bays;
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(4.2, Math.min(6.4, floorH - 1.4)), winMat.clone());
-        win.position.copy(placeOnFront(front, along, y, 0.18));
-        win.rotation.y = rot;
-        win.userData.buildingId = spec.id;
-        group.add(win);
-        windows.push(win);
+  // Edge vertical brick pilasters framing the facade
+  for (const sx of [-width / 2 + 0.9, width / 2 - 0.9]) {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(1.7, h, 0.6), wallMat);
+    pil.position.set(sx, h / 2, 0.18);
+    facade.add(pil);
+  }
+
+  // 3) Ground-Floor 3D Storefront (recessed glazed bays + cast-iron piers + lintel beam)
+  const storeH = Math.min(12.2, h - 1.8);
+  const bayCount = Math.max(1, Math.min(4, Math.floor(width / 17)));
+  const innerW = width - 3.6;
+  const bayW = innerW / bayCount;
+
+  // Cast-iron / stone storefront lintel beam separating ground floor from upper stories
+  const lintelBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.3, 1.15, 0.95), ironMat);
+  lintelBeam.position.set(0, storeH + 0.35, 0.32);
+  facade.add(lintelBeam);
+
+  // Cast-iron intermediate piers between storefront bays
+  for (let b = 0; b <= bayCount; b++) {
+    const px = -innerW / 2 + b * bayW;
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(1.05, storeH, 0.72), ironMat);
+    pier.position.set(px, storeH / 2, 0.24);
+    facade.add(pier);
+  }
+
+  for (let b = 0; b < bayCount; b++) {
+    const bx = -innerW / 2 + (b + 0.5) * bayW;
+    const glassW = Math.max(4.5, bayW - 1.6);
+
+    // Dark framing box
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.4, storeH - 0.8, 0.35), woodMat);
+    frame.position.set(bx, storeH / 2 - 0.1, 0.08);
+    facade.add(frame);
+
+    // Display glass + transom + kickplate texture
+    const sf = new THREE.Mesh(new THREE.PlaneGeometry(glassW, storeH - 1.2), storeMat);
+    sf.position.set(bx, storeH / 2 - 0.1, 0.28);
+    sf.userData.buildingId = spec.id;
+    facade.add(sf);
+    storefronts.push(sf);
+  }
+
+  // 4) Upper-Story Recessed Windows, Belt Courses & Swofford Wrought-Iron Balcony
+  const upperFloors = Math.max(0, Math.round(spec.stories) - 1);
+  if (upperFloors > 0) {
+    const startY = storeH + 4.8;
+    const topY = h - 4.2;
+    const stepY = upperFloors > 1 ? (topY - startY) / (upperFloors - 1) : 0;
+
+    // Horizontal stone belt course on 3-story blocks (Hudson Hotel, Ward Building)
+    if (upperFloors >= 2) {
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.7, 0.7), trimMat);
+      belt.position.set(0, storeH + 1.2 + (topY - storeH) * 0.48, 0.26);
+      facade.add(belt);
+    }
+
+    const cols = Math.max(2, Math.min(8, Math.floor((width - 4) / 7.2)));
+    const span = width - 7.0;
+    const winW = Math.min(4.2, (span / cols) * 0.64);
+    const winH = Math.min(7.2, Math.max(5.2, (h - storeH - 5) / upperFloors * 0.62));
+
+    for (let f = 0; f < upperFloors; f++) {
+      const y = upperFloors === 1 ? (isSwofford ? storeH + 6.4 : (startY + topY) / 2) : startY + f * stepY;
+      for (let c = 0; c < cols; c++) {
+        const x = cols === 1 ? 0 : -span / 2 + (span * c) / (cols - 1);
+        const pane = addUpperWindow(
+          facade,
+          winMat,
+          trimMat,
+          ironMat,
+          x,
+          y,
+          winW,
+          winH,
+          useArched,
+          spec.id,
+        );
+        windows.push(pane);
       }
+    }
+
+    // Swofford 1883 signature wrought-iron 2nd-floor balcony & wall lettering!
+    if (isSwofford && width >= 18) {
+      const balW = Math.min(width * 0.52, 18.5);
+      addSwoffordBalcony(facade, ironMat, width * 0.18, storeH + 1.4, balW);
+      const swSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.min(width * 0.42, 13), 2.1),
+        new THREE.MeshStandardMaterial({
+          map: signTexture('SWOFFORD  1883', '#8c3f2c', '#e6d8bd'),
+          roughness: 0.7,
+        }),
+      );
+      swSign.position.set(-width * 0.22, h - 2.3, 0.28);
+      facade.add(swSign);
     }
   }
 
-  if (spec.sign) {
-    const signMat = new THREE.MeshStandardMaterial({
-      map: signTexture(spec.sign, spec.material === 'fireproof' ? '#1a1612' : '#2a1c14'),
-      roughness: 0.55,
-    });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(width - 1.2, 34), 3.1), signMat);
-    sign.position.copy(placeOnFront(front, (front.along0 + front.along1) / 2, storeH + 2.2, 0.24));
-    sign.rotation.y = rot;
-    group.add(sign);
+  // 5) Crisp 1925 Framed Painted Fascia Signboard
+  if (spec.sign && spec.id !== 'capitol' && !isSwofford) {
+    const signPalettes: Array<[string, string]> = [
+      ['#1f1a16', '#f2e0a8'],
+      ['#1c2a22', '#f0e2ba'],
+      ['#2c1b18', '#f5e6bf'],
+      ['#1c2330', '#f0e2ba'],
+    ];
+    const [bg, fg] = signPalettes[hash % signPalettes.length];
+    const signW = Math.min(width - 2.4, 30);
+    const signH = 2.8;
+    const signY = storeH + 2.35;
+
+    const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.45, 0.45), woodMat);
+    signFrame.position.set(0, signY, 0.2);
+    facade.add(signFrame);
+
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(signW, signH),
+      new THREE.MeshStandardMaterial({
+        map: signTexture(spec.sign, bg, fg),
+        roughness: 0.5,
+      }),
+    );
+    sign.position.set(0, signY, 0.45);
+    facade.add(sign);
   }
 
+  // 6) 3D Slanted Canvas Awning / Canopy with front valence & iron tie-rods
   if (spec.awning || spec.canopy) {
+    const awnTextures = [bank.awningRed, bank.awningGreen, bank.awningTan, bank.awningDark];
+    const awnTex =
+      spec.side === 'south'
+        ? bank.awningGreen
+        : awnTextures[hash % awnTextures.length];
     const awnMat = new THREE.MeshStandardMaterial({
-      map: spec.side === 'south' ? bank.awningGreen : bank.awningRed,
-      roughness: 0.75,
+      map: awnTex,
+      roughness: 0.78,
       side: THREE.DoubleSide,
     });
-    const depth = spec.canopy ? 9 : 5.5;
-    const awn = new THREE.Mesh(new THREE.BoxGeometry(
-      front.axis === 'z' ? width - 0.6 : depth,
-      0.25,
-      front.axis === 'z' ? depth : width - 0.6,
-    ), awnMat);
-    const mid = placeOnFront(front, (front.along0 + front.along1) / 2, storeH + 0.3, depth / 2);
-    awn.position.copy(mid);
-    awn.rotation.x = front.axis === 'z' ? front.dir * 0.12 : 0;
-    awn.rotation.z = front.axis === 'x' ? -front.dir * 0.12 : 0;
-    group.add(awn);
+    const awnW = width - 1.4;
+    const depth = spec.canopy ? 8.2 : 5.4;
+    const slope = spec.canopy ? 0.14 : 0.36;
+
+    const slopeMesh = new THREE.Mesh(new THREE.BoxGeometry(awnW, 0.22, depth), awnMat);
+    slopeMesh.position.set(0, storeH + 0.15, depth / 2 + 0.15);
+    slopeMesh.rotation.x = slope;
+    slopeMesh.castShadow = true;
+    facade.add(slopeMesh);
+
+    // Front hanging valence flap
+    const dropY = storeH + 0.15 - Math.sin(slope) * (depth / 2) - 0.55;
+    const valence = new THREE.Mesh(new THREE.BoxGeometry(awnW, 1.05, 0.16), awnMat);
+    valence.position.set(0, dropY, depth + 0.1);
+    facade.add(valence);
+
+    // Thin diagonal iron tie-rods supporting the awning
+    for (const rx of [-awnW * 0.42, awnW * 0.42]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, depth * 0.9, 5), ironMat);
+      rod.position.set(rx, storeH + 1.8, depth * 0.45);
+      rod.rotation.x = -0.9;
+      facade.add(rod);
+    }
   }
 
   return { spec, group, windows, storefronts, wallMats: [wallMat] };
 }
 
 export function setBuildingNight(built: BuiltBuilding, night: boolean, bank: TextureBank): void {
+  const seenWin = new Set<THREE.MeshStandardMaterial>();
   for (const w of built.windows) {
     const mat = w.material as THREE.MeshStandardMaterial;
-    mat.map = night ? bank.windowNight : bank.windowDay;
+    if (seenWin.has(mat)) continue;
+    seenWin.add(mat);
+    const isArch = mat.map === bank.archDay || mat.map === bank.archNight;
+    mat.map = isArch
+      ? (night ? bank.archNight : bank.archDay)
+      : (night ? bank.windowNight : bank.windowDay);
     mat.emissive = new THREE.Color(night ? 0x664411 : 0x000000);
-    mat.emissiveIntensity = night ? 0.45 : 0;
+    mat.emissiveIntensity = night ? 0.48 : 0;
     mat.needsUpdate = true;
   }
+  const seenStore = new Set<THREE.MeshStandardMaterial>();
   for (const s of built.storefronts) {
     const mat = s.material as THREE.MeshStandardMaterial;
+    if (seenStore.has(mat)) continue;
+    seenStore.add(mat);
     mat.map = night ? bank.storeNight : bank.storeDay;
     mat.emissive = new THREE.Color(night ? 0x553308 : 0x000000);
-    mat.emissiveIntensity = night ? 0.4 : 0;
+    mat.emissiveIntensity = night ? 0.42 : 0;
     mat.needsUpdate = true;
   }
 }

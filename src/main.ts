@@ -131,6 +131,7 @@ declare global {
       setTime: (tod: 'day' | 'golden' | 'evening') => void;
       jump: (id: string) => void;
       overview: () => void;
+      jumpPos: (x: number, z: number, yaw: number) => void;
     };
   }
 }
@@ -144,5 +145,9 @@ window.__benton = {
   overview: () => {
     player.setMode('orbit');
     hud.setModeLabel(true);
+  },
+  jumpPos: (x, z, yaw) => {
+    player.jumpTo(x, z, yaw);
+    hud.setModeLabel(false);
   },
 };

@@ -1,17 +1,22 @@
 import * as THREE from 'three';
 
-function canvas(size = 256): [HTMLCanvasElement, CanvasRenderingContext2D] {
+function canvas(w = 512, h = w): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
   return [c, ctx];
 }
 
-function toTexture(c: HTMLCanvasElement, repeatX = 1, repeatY = 1): THREE.CanvasTexture {
+function toTexture(
+  c: HTMLCanvasElement,
+  repeatX = 1,
+  repeatY = 1,
+  isColor = true,
+): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
@@ -20,87 +25,193 @@ function toTexture(c: HTMLCanvasElement, repeatX = 1, repeatY = 1): THREE.Canvas
   return tex;
 }
 
-function hex(n: number): string {
-  return `#${n.toString(16).padStart(6, '0')}`;
+function clamp(v: number): number {
+  return Math.min(255, Math.max(0, Math.round(v)));
 }
 
-function shade(n: number, amt: number): string {
-  const r = Math.min(255, Math.max(0, ((n >> 16) & 255) + amt));
-  const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + amt));
-  const b = Math.min(255, Math.max(0, (n & 255) + amt));
+function shade(n: number, dr: number, dg = dr, db = dr): string {
+  const r = clamp(((n >> 16) & 255) + dr);
+  const g = clamp(((n >> 8) & 255) + dg);
+  const b = clamp((n & 255) + db);
   return `rgb(${r},${g},${b})`;
 }
 
-export function brickTexture(base: number, repeat = 4): THREE.CanvasTexture {
-  const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#cbb8a0';
-  ctx.fillRect(0, 0, 256, 256);
-  const bw = 32;
-  const bh = 14;
-  for (let row = 0; row < 20; row++) {
-    const offset = row % 2 === 0 ? 0 : bw / 2;
-    for (let col = -1; col < 10; col++) {
+function hash2(a: number, b: number): number {
+  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+export function brickTexture(base: number, repeat = 3): THREE.CanvasTexture {
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  // Warm weathered lime mortar
+  ctx.fillStyle = '#c4b6a2';
+  ctx.fillRect(0, 0, S, S);
+
+  const cols = 12;
+  const rows = 28;
+  const bw = S / cols;
+  const bh = S / rows;
+
+  for (let row = 0; row < rows; row++) {
+    const offset = row % 2 === 0 ? 0 : bw * 0.5;
+    for (let col = -1; col <= cols; col++) {
       const x = col * bw + offset;
       const y = row * bh;
-      const jitter = ((row * 17 + col * 13) % 18) - 9;
-      ctx.fillStyle = shade(base, jitter);
-      ctx.fillRect(x + 1, y + 1, bw - 2, bh - 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      ctx.fillRect(x + 2, y + 2, bw - 6, 3);
+      const h = hash2(row, col + 17);
+      const h2 = hash2(row * 3 + 5, col * 7);
+      // Occasional darker kiln-fired brick
+      const kiln = h > 0.88 ? -26 : h < 0.1 ? 14 : 0;
+      const dr = (h - 0.5) * 26 + kiln;
+      const dg = (h2 - 0.5) * 18 + kiln * 0.8;
+      const db = (h - 0.5) * 14 + kiln * 0.6;
+      ctx.fillStyle = shade(base, dr, dg, db);
+      ctx.fillRect(x + 1.4, y + 1.4, bw - 2.8, bh - 2.8);
+
+      // Subtle top highlight & bottom shadow edge per brick
+      ctx.fillStyle = 'rgba(255,248,236,0.08)';
+      ctx.fillRect(x + 2, y + 1.6, bw - 4, 2.2);
+      ctx.fillStyle = 'rgba(25,15,10,0.12)';
+      ctx.fillRect(x + 2, y + bh - 3.2, bw - 4, 1.8);
     }
   }
-  return toTexture(c, repeat, repeat);
+
+  // Subtle surface grain / weathering speckles
+  for (let i = 0; i < 1600; i++) {
+    const x = hash2(i, 1) * S;
+    const y = hash2(i, 2) * S;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(30,20,14,0.06)' : 'rgba(240,230,210,0.05)';
+    ctx.fillRect(x, y, 2.5, 2.5);
+  }
+  return toTexture(c, repeat, repeat, true);
+}
+
+export function brickBumpTexture(repeat = 3): THREE.CanvasTexture {
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  ctx.fillStyle = '#404040'; // recessed mortar
+  ctx.fillRect(0, 0, S, S);
+  const cols = 12;
+  const rows = 28;
+  const bw = S / cols;
+  const bh = S / rows;
+  for (let row = 0; row < rows; row++) {
+    const offset = row % 2 === 0 ? 0 : bw * 0.5;
+    for (let col = -1; col <= cols; col++) {
+      const x = col * bw + offset;
+      const y = row * bh;
+      const v = Math.round(185 + (hash2(row, col) - 0.5) * 35);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(x + 1.6, y + 1.6, bw - 3.2, bh - 3.2);
+    }
+  }
+  return toTexture(c, repeat, repeat, false);
 }
 
 export function limestoneTexture(): THREE.CanvasTexture {
-  const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#d9d0c0';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i++) {
-    const x = (i * 47) % 256;
-    const y = (i * 91) % 256;
-    ctx.fillStyle = `rgba(120,110,90,${0.04 + (i % 5) * 0.015})`;
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  ctx.fillStyle = '#dcd3c2';
+  ctx.fillRect(0, 0, S, S);
+
+  // Ashlar stone courses
+  const rows = 8;
+  const rh = S / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh;
+    const cols = r % 2 === 0 ? 4 : 5;
+    const cw = S / cols;
+    for (let col = 0; col < cols; col++) {
+      const x = col * cw;
+      const delta = (hash2(r, col) - 0.5) * 16;
+      ctx.fillStyle = shade(0xdcd3c2, delta, delta * 0.95, delta * 0.85);
+      ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+      ctx.strokeStyle = 'rgba(110,100,84,0.22)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x + 0.75, y + 0.75, cw - 1.5, rh - 1.5);
+    }
+  }
+  // Fine limestone mineral speckles
+  for (let i = 0; i < 2400; i++) {
+    const x = hash2(i, 11) * S;
+    const y = hash2(i, 13) * S;
+    ctx.fillStyle =
+      i % 3 === 0 ? 'rgba(95,86,72,0.08)' : 'rgba(255,252,244,0.08)';
     ctx.fillRect(x, y, 2, 2);
   }
-  ctx.strokeStyle = 'rgba(90,80,70,0.18)';
-  for (let y = 0; y < 256; y += 32) {
+  return toTexture(c, 2, 2, true);
+}
+
+export function limestoneBumpTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  ctx.fillStyle = '#c8c8c8';
+  ctx.fillRect(0, 0, S, S);
+  const rows = 8;
+  const rh = S / rows;
+  ctx.strokeStyle = '#505050';
+  ctx.lineWidth = 3;
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh;
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.lineTo(256, y);
+    ctx.lineTo(S, y);
     ctx.stroke();
+    const cols = r % 2 === 0 ? 4 : 5;
+    const cw = S / cols;
+    for (let col = 0; col < cols; col++) {
+      ctx.beginPath();
+      ctx.moveTo(col * cw, y);
+      ctx.lineTo(col * cw, y + rh);
+      ctx.stroke();
+    }
   }
-  return toTexture(c, 2, 2);
+  return toTexture(c, 2, 2, false);
 }
 
 export function roofTexture(): THREE.CanvasTexture {
-  const [c, ctx] = canvas(128);
-  ctx.fillStyle = '#4a4038';
-  ctx.fillRect(0, 0, 128, 128);
-  for (let y = 0; y < 128; y += 8) {
-    ctx.fillStyle = y % 16 === 0 ? '#3e362f' : '#554940';
-    ctx.fillRect(0, y, 128, 7);
+  // Charcoal slate shingles matching 2018 & 1916 courthouse roof
+  const S = 256;
+  const [c, ctx] = canvas(S);
+  ctx.fillStyle = '#2d3035';
+  ctx.fillRect(0, 0, S, S);
+  const rows = 16;
+  const cols = 10;
+  const rh = S / rows;
+  const cw = S / cols;
+  for (let r = 0; r < rows; r++) {
+    const offset = r % 2 === 0 ? 0 : cw * 0.5;
+    for (let col = -1; col <= cols; col++) {
+      const x = col * cw + offset;
+      const y = r * rh;
+      const v = Math.round(46 + (hash2(r, col) - 0.5) * 18);
+      ctx.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
+      ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(x, y + rh - 2, cw, 2);
+    }
   }
-  return toTexture(c, 4, 4);
+  return toTexture(c, 5, 5, true);
 }
 
 export function grassTexture(): THREE.CanvasTexture {
   const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#4f7a38';
+  ctx.fillStyle = '#4e7837';
   ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 1800; i++) {
-    const x = (i * 73) % 256;
-    const y = (i * 37) % 256;
-    ctx.fillStyle = i % 3 === 0 ? '#5d8a42' : i % 3 === 1 ? '#3f682c' : '#6a9448';
+  for (let i = 0; i < 2400; i++) {
+    const x = hash2(i, 3) * 256;
+    const y = hash2(i, 4) * 256;
+    ctx.fillStyle = i % 3 === 0 ? '#5c8a41' : i % 3 === 1 ? '#3e662b' : '#6a9448';
     ctx.fillRect(x, y, 2, 3);
   }
-  return toTexture(c, 18, 18);
+  return toTexture(c, 18, 18, true);
 }
 
 export function sidewalkTexture(): THREE.CanvasTexture {
   const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#c5c0b4';
+  ctx.fillStyle = '#c8c2b5';
   ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = '#a8a294';
+  ctx.strokeStyle = '#9f9889';
   ctx.lineWidth = 2;
   for (let i = 0; i <= 256; i += 64) {
     ctx.beginPath();
@@ -112,179 +223,367 @@ export function sidewalkTexture(): THREE.CanvasTexture {
     ctx.lineTo(256, i);
     ctx.stroke();
   }
-  for (let i = 0; i < 400; i++) {
-    ctx.fillStyle = `rgba(90,86,78,${0.05 + (i % 4) * 0.02})`;
+  for (let i = 0; i < 600; i++) {
+    ctx.fillStyle = `rgba(90,86,78,${0.04 + (i % 4) * 0.02})`;
     ctx.fillRect((i * 29) % 256, (i * 53) % 256, 2, 2);
   }
-  return toTexture(c, 8, 8);
+  return toTexture(c, 8, 8, true);
 }
 
 export function pavingTexture(): THREE.CanvasTexture {
   const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#6a5344';
+  ctx.fillStyle = '#685143';
   ctx.fillRect(0, 0, 256, 256);
   const bw = 18;
   const bh = 8;
   for (let row = 0; row < 36; row++) {
     const offset = row % 2 === 0 ? 0 : bw / 2;
     for (let col = -1; col < 16; col++) {
-      const jitter = ((row * 11 + col * 7) % 16) - 8;
-      ctx.fillStyle = shade(0x8a4a38, jitter);
+      const jitter = (hash2(row, col) - 0.5) * 20;
+      ctx.fillStyle = shade(0x75594a, jitter);
       ctx.fillRect(col * bw + offset + 1, row * bh + 1, bw - 2, bh - 2);
     }
   }
-  return toTexture(c, 22, 22);
+  return toTexture(c, 22, 22, true);
 }
 
-export function windowTexture(lit: boolean, arched: boolean, panes = 2): THREE.CanvasTexture {
-  const [c, ctx] = canvas(128);
-  ctx.fillStyle = '#3a2a22';
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#d8cfc0';
+export function windowTexture(
+  night: boolean,
+  arched = false,
+  panesX = 2,
+  frameColor = '#e9e2d2',
+): THREE.CanvasTexture {
+  const [c, ctx] = canvas(256, 384);
+  ctx.clearRect(0, 0, 256, 384);
+
+  // Outer shadow frame
+  ctx.fillStyle = '#25211d';
+  ctx.fillRect(0, 0, 256, 384);
+
+  const drawGlass = () => {
+    const grad = ctx.createLinearGradient(0, 0, 0, 384);
+    if (night) {
+      grad.addColorStop(0, '#f3c268');
+      grad.addColorStop(0.55, '#d9993c');
+      grad.addColorStop(1, '#9c6322');
+    } else {
+      grad.addColorStop(0, '#304356');
+      grad.addColorStop(0.45, '#202e3b');
+      grad.addColorStop(1, '#151d25');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(14, 14, 228, 356);
+
+    // Subtle interior shade in upper third during day
+    if (!night) {
+      ctx.fillStyle = 'rgba(218,210,192,0.16)';
+      ctx.fillRect(14, 14, 228, 92);
+      // Sky reflection diagonal sheen
+      ctx.fillStyle = 'rgba(180,212,240,0.14)';
+      ctx.beginPath();
+      ctx.moveTo(22, 14);
+      ctx.lineTo(130, 14);
+      ctx.lineTo(42, 370);
+      ctx.lineTo(14, 370);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Warm interior glow hotspot
+      const rg = ctx.createRadialGradient(128, 220, 10, 128, 220, 150);
+      rg.addColorStop(0, 'rgba(255,244,200,0.55)');
+      rg.addColorStop(1, 'rgba(255,180,70,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(14, 14, 228, 356);
+    }
+  };
+
   if (arched) {
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(10, 118);
-    ctx.lineTo(10, 48);
-    ctx.quadraticCurveTo(64, 4, 118, 48);
-    ctx.lineTo(118, 118);
+    ctx.arc(128, 122, 110, Math.PI, 0, false);
+    ctx.lineTo(238, 370);
+    ctx.lineTo(18, 370);
     ctx.closePath();
-    ctx.fill();
-  } else {
-    ctx.fillRect(8, 8, 112, 112);
-  }
-  ctx.fillStyle = lit ? '#f0c56a' : '#6f8ea3';
-  if (arched) {
+    ctx.clip();
+    drawGlass();
+    ctx.restore();
+
+    // Arched sash frame
+    ctx.strokeStyle = frameColor;
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.moveTo(18, 112);
-    ctx.lineTo(18, 52);
-    ctx.quadraticCurveTo(64, 16, 110, 52);
-    ctx.lineTo(110, 112);
+    ctx.arc(128, 122, 108, Math.PI, 0, false);
+    ctx.lineTo(236, 368);
+    ctx.lineTo(20, 368);
     ctx.closePath();
-    ctx.fill();
+    ctx.stroke();
+
+    // Meeting rail + muntins
+    ctx.fillStyle = frameColor;
+    ctx.fillRect(18, 206, 220, 10);
+    ctx.fillRect(18, 120, 220, 6);
+    if (panesX >= 2) {
+      ctx.fillRect(125, 16, 6, 352);
+    }
   } else {
-    ctx.fillRect(16, 16, 96, 96);
+    drawGlass();
+    // Outer sash
+    ctx.strokeStyle = frameColor;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(14, 14, 228, 356);
+    // Double-hung meeting rail
+    ctx.fillStyle = frameColor;
+    ctx.fillRect(14, 186, 228, 12);
+    // Vertical muntins
+    for (let i = 1; i < panesX; i++) {
+      const mx = 14 + (228 * i) / panesX;
+      ctx.fillRect(mx - 3, 14, 6, 356);
+    }
+    // Subtle upper muntin bar
+    ctx.fillRect(14, 100, 228, 4);
   }
-  ctx.strokeStyle = '#efe6d4';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(64, arched ? 28 : 16);
-  ctx.lineTo(64, 112);
-  ctx.stroke();
-  if (panes > 1) {
+
+  return toTexture(c, 1, 1, true);
+}
+
+export function storefrontTexture(night: boolean): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 256);
+  // Dark wood/cast-iron frame
+  ctx.fillStyle = '#241d18';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Transom glass strip at top
+  const transGrad = ctx.createLinearGradient(0, 10, 0, 58);
+  if (night) {
+    transGrad.addColorStop(0, '#e0a548');
+    transGrad.addColorStop(1, '#b87624');
+  } else {
+    transGrad.addColorStop(0, '#445a6e');
+    transGrad.addColorStop(1, '#263442');
+  }
+  ctx.fillStyle = transGrad;
+  ctx.fillRect(14, 10, 484, 46);
+  // Prismatic transom grid
+  ctx.strokeStyle = 'rgba(220,210,190,0.38)';
+  ctx.lineWidth = 2;
+  for (let x = 14; x <= 498; x += 22) {
     ctx.beginPath();
-    ctx.moveTo(16, 64);
-    ctx.lineTo(112, 64);
+    ctx.moveTo(x, 10);
+    ctx.lineTo(x, 56);
     ctx.stroke();
   }
-  if (lit) {
-    ctx.fillStyle = 'rgba(255, 220, 140, 0.25)';
-    ctx.fillRect(20, 20, 88, 88);
+  ctx.beginPath();
+  ctx.moveTo(14, 33);
+  ctx.lineTo(498, 33);
+  ctx.stroke();
+
+  // Main display glass
+  const glassGrad = ctx.createLinearGradient(0, 68, 0, 212);
+  if (night) {
+    glassGrad.addColorStop(0, '#eab962');
+    glassGrad.addColorStop(0.6, '#c78834');
+    glassGrad.addColorStop(1, '#7c4c1b');
+  } else {
+    glassGrad.addColorStop(0, '#2c3d4d');
+    glassGrad.addColorStop(0.55, '#1d2730');
+    glassGrad.addColorStop(1, '#151b21');
   }
-  return toTexture(c, 1, 1);
+  ctx.fillStyle = glassGrad;
+  ctx.fillRect(14, 68, 484, 144);
+
+  // Subtle interior merchandise silhouettes
+  ctx.fillStyle = night ? 'rgba(65,36,14,0.35)' : 'rgba(12,15,18,0.45)';
+  ctx.fillRect(42, 168, 92, 44);
+  ctx.fillRect(184, 152, 118, 60);
+  ctx.fillRect(356, 164, 104, 48);
+
+  // Glass reflection streaks
+  if (!night) {
+    ctx.fillStyle = 'rgba(195,222,245,0.13)';
+    ctx.beginPath();
+    ctx.moveTo(50, 68);
+    ctx.lineTo(135, 68);
+    ctx.lineTo(80, 212);
+    ctx.lineTo(18, 212);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(290, 68);
+    ctx.lineTo(345, 68);
+    ctx.lineTo(295, 212);
+    ctx.lineTo(250, 212);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Mullion dividers
+  ctx.fillStyle = '#2d251e';
+  ctx.fillRect(168, 68, 10, 144);
+  ctx.fillRect(334, 68, 10, 144);
+
+  // Paneled wood/brick kickplate at bottom
+  ctx.fillStyle = '#332820';
+  ctx.fillRect(10, 216, 492, 34);
+  ctx.strokeStyle = '#4e3f33';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(22, 222, 140, 22);
+  ctx.strokeRect(184, 222, 144, 22);
+  ctx.strokeRect(350, 222, 140, 22);
+
+  return toTexture(c, 1, 1, true);
 }
 
-export function storefrontTexture(lit: boolean): THREE.CanvasTexture {
-  const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#2a221c';
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = '#cfc4b0';
-  ctx.fillRect(8, 8, 240, 240);
-  ctx.fillStyle = lit ? '#e8b85a' : '#7f9aab';
-  ctx.fillRect(18, 28, 100, 170);
-  ctx.fillRect(138, 28, 100, 170);
-  ctx.fillStyle = '#3a2c24';
-  ctx.fillRect(118, 70, 20, 150);
-  ctx.fillStyle = lit ? '#f2d48a' : '#9bb0bc';
-  ctx.fillRect(122, 78, 12, 18);
-  ctx.fillStyle = '#5a4030';
-  ctx.fillRect(8, 208, 240, 40);
-  ctx.fillStyle = '#d8c8a8';
-  ctx.fillRect(18, 12, 220, 14);
-  return toTexture(c, 1, 1);
+export function awningTexture(stripeA: number, stripeB: number): THREE.CanvasTexture {
+  const [c, ctx] = canvas(256, 128);
+  const w = 32;
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = shade(i % 2 === 0 ? stripeA : stripeB, 0);
+    ctx.fillRect(i * w, 0, w, 128);
+  }
+  // Subtle canvas weave shading
+  ctx.fillStyle = 'rgba(0,0,0,0.12)';
+  ctx.fillRect(0, 108, 256, 20);
+  return toTexture(c, 2, 1, true);
 }
 
-export function signTexture(text: string, bg = '#1d2a22', fg = '#f3e2b0'): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 96;
-  const ctx = c.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D unavailable');
+export function signTexture(
+  text: string,
+  bg = '#241c15',
+  fg = '#f0dfa8',
+): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 96);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 96);
-  ctx.strokeStyle = '#d4b36a';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(4, 4, 504, 88);
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, 500, 84);
+  ctx.strokeStyle = 'rgba(240,223,168,0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(12, 12, 488, 72);
+
   ctx.fillStyle = fg;
-  ctx.font = 'bold 36px Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const label = text.length > 22 ? `${text.slice(0, 21)}…` : text;
-  ctx.fillText(label || ' ', 256, 50);
+  const fontSize = text.length > 18 ? 30 : text.length > 12 ? 36 : 42;
+  ctx.font = `bold ${fontSize}px Georgia, "Times New Roman", serif`;
+  ctx.fillText(text, 256, 50, 464);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
 
-export function awningTexture(a: number, b: number): THREE.CanvasTexture {
-  const [c, ctx] = canvas(128);
-  for (let x = 0; x < 128; x += 16) {
-    ctx.fillStyle = (x / 16) % 2 === 0 ? hex(a) : hex(b);
-    ctx.fillRect(x, 0, 16, 128);
-  }
-  ctx.fillStyle = 'rgba(0,0,0,0.12)';
-  ctx.fillRect(0, 110, 128, 18);
-  return toTexture(c, 2, 1);
-}
-
 export function marqueeTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 192;
-  const ctx = c.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D unavailable');
-  ctx.fillStyle = '#1a120c';
+  const [c, ctx] = canvas(1024, 192);
+  // Dark iron marquee fascia matching 1924 Capitol photo
+  ctx.fillStyle = '#1b1512';
   ctx.fillRect(0, 0, 1024, 192);
-  ctx.fillStyle = '#f4e6b8';
-  ctx.font = 'bold 78px Georgia, serif';
+
+  // Ornate top & bottom trim lines
+  ctx.fillStyle = '#3a2d22';
+  ctx.fillRect(0, 0, 1024, 20);
+  ctx.fillRect(0, 166, 1024, 26);
+
+  // Scalloped decorative valence panels along bottom (matching 1924 photo!)
+  ctx.fillStyle = '#2d231c';
+  for (let x = 24; x < 1024; x += 48) {
+    ctx.beginPath();
+    ctx.arc(x, 166, 20, 0, Math.PI, false);
+    ctx.fill();
+  }
+
+  // Glowing white block letters: CAPITOL • THEATRE
+  ctx.fillStyle = '#fff9e6';
+  ctx.shadowColor = '#ffd278';
+  ctx.shadowBlur = 12;
+  ctx.font = 'bold 78px "Trebuchet MS", Georgia, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('CAPITOL  THEATRE', 512, 96);
-  for (let x = 16; x < 1024; x += 28) {
-    ctx.fillStyle = '#ffe7a0';
+  ctx.fillText('CAPITOL   •   THEATRE', 512, 96);
+  ctx.shadowBlur = 0;
+
+  // Painted light bulb accents along fascia border
+  for (let x = 20; x < 1024; x += 34) {
+    ctx.fillStyle = '#ffe9a8';
     ctx.beginPath();
-    ctx.arc(x, 16, 6, 0, Math.PI * 2);
+    ctx.arc(x, 28, 5, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(x, 176, 6, 0, Math.PI * 2);
+    ctx.arc(x, 158, 5, 0, Math.PI * 2);
     ctx.fill();
   }
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }
 
 export function posterTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 384;
-  const ctx = c.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D unavailable');
-  ctx.fillStyle = '#2a1810';
-  ctx.fillRect(0, 0, 256, 384);
-  ctx.fillStyle = '#c45c4a';
-  ctx.fillRect(12, 12, 232, 360);
-  ctx.fillStyle = '#f3e2b0';
-  ctx.font = 'bold 28px Georgia, serif';
+  const [c, ctx] = canvas(256, 448);
+  // Dark theatrical poster frame matching 1924 "SCHOOL PALS" poster case
+  ctx.fillStyle = '#181412';
+  ctx.fillRect(0, 0, 256, 448);
+  ctx.fillStyle = '#e7ddc5';
+  ctx.fillRect(10, 10, 236, 428);
+
+  // Vintage sepia/crimson silent-film illustration panel
+  const grad = ctx.createLinearGradient(0, 20, 0, 280);
+  grad.addColorStop(0, '#36231c');
+  grad.addColorStop(1, '#7a3b2a');
+  ctx.fillStyle = grad;
+  ctx.fillRect(20, 20, 216, 260);
+
+  // Stylized silhouettes of 1924 movie characters
+  ctx.fillStyle = '#f2e6cc';
+  ctx.beginPath();
+  ctx.arc(96, 115, 32, 0, Math.PI * 2);
+  ctx.arc(162, 128, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#241814';
+  ctx.beginPath();
+  ctx.arc(96, 110, 24, Math.PI, 0);
+  ctx.fill();
+  ctx.fillRect(58, 152, 76, 120);
+  ctx.fillRect(130, 160, 68, 112);
+
+  // Title banner at bottom (matching SCHOOL PALS in 1924 photo)
+  ctx.fillStyle = '#181412';
+  ctx.fillRect(20, 290, 216, 136);
+  ctx.fillStyle = '#f7ecd0';
   ctx.textAlign = 'center';
-  ctx.fillText('SCHOOL PALS', 128, 70);
-  ctx.font = '20px Georgia, serif';
-  ctx.fillText('NOW PLAYING', 128, 120);
-  ctx.fillText('CAPITOL', 128, 200);
-  ctx.fillText('THEATRE', 128, 230);
-  ctx.font = '16px Georgia, serif';
-  ctx.fillText('1925', 128, 320);
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.fillText('SCHOOL', 128, 336);
+  ctx.fillText('PALS', 128, 374);
+  ctx.fillStyle = '#d4a652';
+  ctx.font = 'bold 17px Georgia, serif';
+  ctx.fillText('MON — TUE', 128, 408);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function lobbyBannerTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 128);
+  ctx.fillStyle = '#1d1612';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = '#e8d8a8';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(5, 5, 502, 118);
+  ctx.fillStyle = '#f5ead0';
+  ctx.textAlign = 'center';
+  ctx.font = 'italic 20px Georgia, serif';
+  ctx.fillText('What Sort Of Girls Do Men Want?', 256, 30);
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.fillText('The Perfect Flapper', 256, 68);
+  ctx.fillStyle = '#e2be70';
+  ctx.font = 'bold 21px Georgia, serif';
+  ctx.fillText('with COLLEEN MOORE  •  A First National Picture', 256, 102);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
@@ -293,21 +592,26 @@ export function posterTexture(): THREE.CanvasTexture {
 
 export class TextureBank {
   brick = new Map<number, THREE.CanvasTexture>();
+  brickBump = brickBumpTexture(3);
   limestone = limestoneTexture();
+  limestoneBump = limestoneBumpTexture();
   roof = roofTexture();
   grass = grassTexture();
   sidewalk = sidewalkTexture();
   paving = pavingTexture();
-  windowDay = windowTexture(false, false);
-  windowNight = windowTexture(true, false);
-  archDay = windowTexture(false, true, 1);
-  archNight = windowTexture(true, true, 1);
+  windowDay = windowTexture(false, false, 2);
+  windowNight = windowTexture(true, false, 2);
+  archDay = windowTexture(false, true, 2);
+  archNight = windowTexture(true, true, 2);
   storeDay = storefrontTexture(false);
   storeNight = storefrontTexture(true);
-  awningRed = awningTexture(0x8b2e2e, 0xf0e6d0);
-  awningGreen = awningTexture(0x2e4a32, 0xe8d8a8);
+  awningRed = awningTexture(0x7c2c28, 0xeee2ca);
+  awningGreen = awningTexture(0x2b4a34, 0xe8d9b0);
+  awningTan = awningTexture(0x9a8262, 0x8a7354);
+  awningDark = awningTexture(0x2c2a28, 0x3a3734);
   marquee = marqueeTexture();
   poster = posterTexture();
+  lobbyBanner = lobbyBannerTexture();
 
   brickFor(color: number): THREE.CanvasTexture {
     const hit = this.brick.get(color);
