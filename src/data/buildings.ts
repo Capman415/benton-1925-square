@@ -60,7 +60,7 @@ export const BUILDINGS: BuildingSpec[] = [
     awning: false,
     canopy: false,
     brick: 0xd8c4a4,
-    notes: 'Main entrance face is not named on the postcard; the south steps are an informed placement. Interior plans are not in the 1925 Sanborn sheet.',
+    notes: 'Main entrance face is not named on the postcard; the south steps are an informed placement. Interior plans are not in the 1925 Sanborn sheet. Streetscape: Prospects of Franklin County, Illinois (1912) records that “the public square and the principal thoroughfares have recently been paved at a cost of $80,000.00,” and that plans were ready for “a complete chain of concrete sidewalks”; the Sept 1925 Sanborn index lists “Paving 15-miles” and “Public lights: electric,” and labels the streets around the square 50 ft (probably a right-of-way width, not a sidewalk width). The c.1916 postcard shows ornamental three-globe lamp posts at the courthouse entrance, recreated here. The rectangular brick-paver roadway follows the 1912 South Main Street paving photo, but no source names the paving material on the square itself. Exact sidewalk widths, the lawn-walk width, the 1925 lamp style around the square (the fluted globe-top lamps are period-accurate infill), and any 1925 traffic signs remain unverified; city council minutes and paving/sidewalk ordinances at the Benton City Clerk’s office would settle them.',
     photoRef: assetUrl('refs/courthouse-1916.jpg'),
   },
 

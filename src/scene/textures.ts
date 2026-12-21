@@ -208,43 +208,136 @@ export function grassTexture(): THREE.CanvasTexture {
 }
 
 export function sidewalkTexture(): THREE.CanvasTexture {
-  const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#c8c2b5';
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = '#9f9889';
-  ctx.lineWidth = 2;
-  for (let i = 0; i <= 256; i += 64) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, 256);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(256, i);
-    ctx.stroke();
+  // One tile = 12 ft x 12 ft of scored concrete: 4 ft slabs with tooled joints,
+  // faint trowel mottling and light weathering.
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  ctx.fillStyle = '#c9c3b6';
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 2600; i++) {
+    const x = (i * 97.3) % S;
+    const y = (i * 211.7) % S;
+    const a = 0.025 + (i % 5) * 0.012;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(110,104,92,' + a + ')' : 'rgba(235,230,220,' + a + ')';
+    ctx.fillRect(x, y, 3 + (i % 4), 2 + (i % 3));
   }
-  for (let i = 0; i < 600; i++) {
-    ctx.fillStyle = `rgba(90,86,78,${0.04 + (i % 4) * 0.02})`;
-    ctx.fillRect((i * 29) % 256, (i * 53) % 256, 2, 2);
+  for (let i = 0; i < 40; i++) {
+    const x = hash2(i, 3) * S;
+    const y = hash2(i, 7) * S;
+    const r = 14 + hash2(i, 11) * 34;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, 'rgba(120,112,98,0.10)');
+    g.addColorStop(1, 'rgba(120,112,98,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  return toTexture(c, 8, 8, true);
+  const step = S / 3;
+  for (let i = 0; i <= 3; i++) {
+    const p = Math.round(i * step);
+    ctx.fillStyle = 'rgba(92,87,78,0.85)';
+    ctx.fillRect(p - 1, 0, 3, S);
+    ctx.fillRect(0, p - 1, S, 3);
+    ctx.fillStyle = 'rgba(236,232,222,0.35)';
+    ctx.fillRect(p + 2, 0, 2, S);
+    ctx.fillRect(0, p + 2, S, 2);
+  }
+  return toTexture(c, 1, 1, true);
+}
+
+export function sidewalkBumpTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  ctx.fillStyle = '#c8c8c8';
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 3000; i++) {
+    const v = 180 + ((i * 37) % 60);
+    ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+    ctx.fillRect((i * 97.3) % S, (i * 211.7) % S, 3, 2);
+  }
+  const step = S / 3;
+  ctx.fillStyle = '#303030';
+  for (let i = 0; i <= 3; i++) {
+    const p = Math.round(i * step);
+    ctx.fillRect(p - 1, 0, 3, S);
+    ctx.fillRect(0, p - 1, S, 3);
+  }
+  return toTexture(c, 1, 1, false);
+}
+
+/**
+ * Rectangular paving-brick surface in running bond (period pavers, ~8.5 x 4 in).
+ * One tile = 8 ft x 8 ft. The material on the square itself is not documented, so this
+ * follows the rectangular pavers visible on 1912 South Main Street.
+ */
+function drawPavers(ctx: CanvasRenderingContext2D, S: number, bump: boolean): void {
+  const ft = S / 8;
+  const bw = (8.5 / 12) * ft;
+  const bh = (4 / 12) * ft;
+  ctx.fillStyle = bump ? '#3a3a3a' : '#4a3a31';
+  ctx.fillRect(0, 0, S, S);
+  const rows = Math.round(S / bh);
+  const rh = S / rows;
+  const cols = Math.round(S / bw);
+  const cw = S / cols;
+  for (let row = 0; row < rows; row++) {
+    const offset = row % 2 === 0 ? 0 : cw / 2;
+    for (let col = -1; col <= cols; col++) {
+      const x = col * cw + offset;
+      const y = row * rh;
+      if (bump) {
+        const v = 175 + Math.round((hash2(row, col) - 0.5) * 50);
+        ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        ctx.fillRect(x + 1.2, y + 1.2, cw - 2.4, rh - 2.4);
+        ctx.fillStyle = 'rgba(235,235,235,0.35)';
+        ctx.fillRect(x + 3, y + 3, cw - 6, rh - 6);
+      } else {
+        const h = hash2(row + 1, col + 3);
+        const base = h > 0.86 ? 0x8a4a36 : h < 0.14 ? 0x6b4033 : 0x7c4a3a;
+        const jitter = (hash2(row * 3 + 5, col * 7 + 1) - 0.5) * 26;
+        ctx.fillStyle = shade(base, jitter, jitter * 0.8, jitter * 0.7);
+        ctx.fillRect(x + 1.1, y + 1.1, cw - 2.2, rh - 2.2);
+        ctx.fillStyle = 'rgba(255,225,200,0.07)';
+        ctx.fillRect(x + 1.1, y + 1.1, cw - 2.2, 1.2);
+      }
+    }
+  }
+  if (!bump) {
+    for (let i = 0; i < 26; i++) {
+      const x = hash2(i, 21) * S;
+      const y = hash2(i, 33) * S;
+      const r = 30 + hash2(i, 45) * 60;
+      const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+      g.addColorStop(0, 'rgba(40,30,24,0.10)');
+      g.addColorStop(1, 'rgba(40,30,24,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+  }
 }
 
 export function pavingTexture(): THREE.CanvasTexture {
-  const [c, ctx] = canvas(256);
-  ctx.fillStyle = '#685143';
-  ctx.fillRect(0, 0, 256, 256);
-  const bw = 18;
-  const bh = 8;
-  for (let row = 0; row < 36; row++) {
-    const offset = row % 2 === 0 ? 0 : bw / 2;
-    for (let col = -1; col < 16; col++) {
-      const jitter = (hash2(row, col) - 0.5) * 20;
-      ctx.fillStyle = shade(0x75594a, jitter);
-      ctx.fillRect(col * bw + offset + 1, row * bh + 1, bw - 2, bh - 2);
-    }
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  drawPavers(ctx, S, false);
+  return toTexture(c, 1, 1, true);
+}
+
+export function pavingBumpTexture(): THREE.CanvasTexture {
+  const S = 512;
+  const [c, ctx] = canvas(S);
+  drawPavers(ctx, S, true);
+  return toTexture(c, 1, 1, false);
+}
+
+/** Vertical cast-iron fluting for lamp posts (grayscale bump). */
+export function fluteBumpTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(128, 32);
+  for (let x = 0; x < 128; x++) {
+    const v = Math.round(128 + 110 * Math.cos((x / 128) * Math.PI * 2 * 12));
+    ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+    ctx.fillRect(x, 0, 1, 32);
   }
-  return toTexture(c, 22, 22, true);
+  return toTexture(c, 1, 1, false);
 }
 
 export function windowTexture(
@@ -599,6 +692,9 @@ export class TextureBank {
   grass = grassTexture();
   sidewalk = sidewalkTexture();
   paving = pavingTexture();
+  pavingBump = pavingBumpTexture();
+  sidewalkBump = sidewalkBumpTexture();
+  fluteBump = fluteBumpTexture();
   windowDay = windowTexture(false, false, 2);
   windowNight = windowTexture(true, false, 2);
   archDay = windowTexture(false, true, 2);

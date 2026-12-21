@@ -182,43 +182,6 @@ function addCourthouseWindow(
   return pane;
 }
 
-/** Adds a period 3-globe cast-iron lamppost matching the twin lampposts in the 1916 courthouse postcard. */
-function addThreeGlobeLamp(
-  group: THREE.Group,
-  ironMat: THREE.Material,
-  globeMat: THREE.Material,
-  x: number,
-  z: number,
-): void {
-  const lamp = new THREE.Group();
-  lamp.position.set(x, 0, z);
-
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.7, 2.2, 8), ironMat);
-  base.position.y = 1.1;
-  lamp.add(base);
-
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 9.2, 8), ironMat);
-  post.position.y = 6.6;
-  post.castShadow = true;
-  lamp.add(post);
-
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 0.24), ironMat);
-  arm.position.y = 10.6;
-  lamp.add(arm);
-
-  const topGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.62, 10, 10), globeMat);
-  topGlobe.position.y = 11.7;
-  lamp.add(topGlobe);
-
-  for (const sx of [-1.45, 1.45]) {
-    const g = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 10), globeMat);
-    g.position.set(sx, 10.0, 0);
-    lamp.add(g);
-  }
-
-  group.add(lamp);
-}
-
 /** Adds an arched courthouse entrance with stone steps, railings, double doors, transom, and plaque. */
 function addEntrance(
   group: THREE.Group,
@@ -230,8 +193,7 @@ function addEntrance(
   x: number,
   z: number,
   rotY: number,
-  withLamps: boolean,
-  globeMat: THREE.Material,
+  _withLamps: boolean,
 ): void {
   const eg = new THREE.Group();
   eg.position.set(x, 0, z);
@@ -286,15 +248,6 @@ function addEntrance(
 
   group.add(eg);
 
-  if (withLamps) {
-    const sin = Math.sin(rotY);
-    const cos = Math.cos(rotY);
-    for (const side of [-8.2, 8.2]) {
-      const lx = x + cos * side + sin * 6.5;
-      const lz = z - sin * side + cos * 6.5;
-      addThreeGlobeLamp(group, ironMat, globeMat, lx, lz);
-    }
-  }
 }
 
 export interface CourthouseBuild {
@@ -356,12 +309,6 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
     color: 0x202224,
     roughness: 0.45,
     metalness: 0.6,
-  });
-  const globeMat = new THREE.MeshStandardMaterial({
-    color: 0xfff4d8,
-    emissive: 0xffd27a,
-    emissiveIntensity: 0.25,
-    roughness: 0.25,
   });
   const plaqueMat = new THREE.MeshStandardMaterial({
     map: signTexture('FRANKLIN COUNTY COURTHOUSE', '#5e231c', '#f0e2be'),
@@ -498,10 +445,10 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
     }
   }
 
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, 38.0, 0, true, globeMat);
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, -38.0, Math.PI, true, globeMat);
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, null, 40.0, 5.0, Math.PI / 2, false, globeMat);
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, null, -40.0, 5.0, -Math.PI / 2, false, globeMat);
+  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, 38.0, 0, true);
+  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, -38.0, Math.PI, true);
+  addEntrance(group, limestone, doorMat, ironMat, dayWin, null, 40.0, 5.0, Math.PI / 2, false);
+  addEntrance(group, limestone, doorMat, ironMat, dayWin, null, -40.0, 5.0, -Math.PI / 2, false);
 
   return { group, windows, wallMats: [brick] };
 }
