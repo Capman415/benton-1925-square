@@ -1,44 +1,198 @@
 import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { assetUrl } from '../assetUrl';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 
-export interface ArticulatedRig {
+export type HumanModelKey =
+  | 'male-suit'
+  | 'male-business'
+  | 'male-farmer'
+  | 'male-sweater'
+  | 'female-dress'
+  | 'female-formal';
+
+interface ModelMeta {
+  path: string;
+  targetHeight: number; // feet
+  hasBuiltInHat?: boolean;
+  is62Joint: boolean;
+  headRadius: number; // approx head radius in world feet
+  headCenterYOffset: number; // from Head bone up to head center (world feet)
+  faceZ: number; // forward distance from Head bone to face front (world feet)
+  chestZ: number; // forward distance from Chest/Torso bone to chest front (world feet)
+  chestYOffset: number; // vertical offset on Chest/Torso bone (world feet)
+}
+
+const MODEL_META: Record<HumanModelKey, ModelMeta> = {
+  'male-suit': {
+    path: 'models/human-male-suit.glb',
+    targetHeight: 5.85,
+    is62Joint: false,
+    headRadius: 0.42,
+    headCenterYOffset: 0.42,
+    faceZ: 0.36,
+    chestZ: 0.46,
+    chestYOffset: 0.28,
+  },
+  'male-business': {
+    path: 'models/human-male-business-suit.glb',
+    targetHeight: 5.8,
+    is62Joint: true,
+    headRadius: 0.4,
+    headCenterYOffset: 0.4,
+    faceZ: 0.35,
+    chestZ: 0.42,
+    chestYOffset: 0.12,
+  },
+  'male-farmer': {
+    path: 'models/human-male-farmer-overalls.glb',
+    targetHeight: 5.82,
+    hasBuiltInHat: true,
+    is62Joint: true,
+    headRadius: 0.4,
+    headCenterYOffset: 0.4,
+    faceZ: 0.35,
+    chestZ: 0.44,
+    chestYOffset: 0.12,
+  },
+  'male-sweater': {
+    path: 'models/human-male-casual-sweater.glb',
+    targetHeight: 5.68,
+    is62Joint: true,
+    headRadius: 0.39,
+    headCenterYOffset: 0.39,
+    faceZ: 0.35,
+    chestZ: 0.42,
+    chestYOffset: 0.12,
+  },
+  'female-dress': {
+    path: 'models/human-female-dress.glb',
+    targetHeight: 5.4,
+    is62Joint: false,
+    headRadius: 0.37,
+    headCenterYOffset: 0.38,
+    faceZ: 0.33,
+    chestZ: 0.38,
+    chestYOffset: 0.22,
+  },
+  'female-formal': {
+    path: 'models/human-female-formal-dress.glb',
+    targetHeight: 5.42,
+    is62Joint: true,
+    headRadius: 0.36,
+    headCenterYOffset: 0.38,
+    faceZ: 0.32,
+    chestZ: 0.37,
+    chestYOffset: 0.1,
+  },
+};
+
+// 1925 Benton, IL historical European-American skin tones (fair to sun-weathered farmer/miner)
+const BENTON_1925_SKIN_TONES = [
+  0xebd0bc,
+  0xe6c3aa,
+  0xdeb698,
+  0xd9ae8e,
+  0xd1a282,
+];
+
+const gltfLoader = new GLTFLoader();
+const modelCache = new Map<HumanModelKey, Promise<GLTF>>();
+
+function loadHumanModel(key: HumanModelKey): Promise<GLTF> {
+  let p = modelCache.get(key);
+  if (!p) {
+    p = gltfLoader.loadAsync(assetUrl(MODEL_META[key].path));
+    modelCache.set(key, p);
+  }
+  return p;
+}
+
+let varsityLetterTex: THREE.CanvasTexture | null = null;
+function getVarsityLetterTexture(): THREE.CanvasTexture {
+  if (varsityLetterTex) return varsityLetterTex;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 256, 256);
+
+  // Subtle maroon felt backing patch
+  ctx.fillStyle = '#5a0f19';
+  ctx.beginPath();
+  ctx.roundRect(24, 18, 208, 220, 24);
+  ctx.fill();
+
+  // Cream/gold chenille block "B" with gold border
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 184px Georgia, "Times New Roman", serif';
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = '#d4aa4c';
+  ctx.strokeText('B', 128, 134);
+  ctx.fillStyle = '#f6eed8';
+  ctx.fillText('B', 128, 134);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  varsityLetterTex = tex;
+  return tex;
+}
+
+export interface SkeletalRig {
   group: THREE.Group;
-  bodyRoot: THREE.Group;
-  hipL: THREE.Group;
-  hipR: THREE.Group;
-  shoulderL: THREE.Group;
-  shoulderR: THREE.Group;
-  head: THREE.Group;
+  mixer: THREE.AnimationMixer | null;
+  idleAction: THREE.AnimationAction | null;
+  walkAction: THREE.AnimationAction | null;
+  isWalking: boolean;
+  ready: boolean;
+}
+
+export interface AgentPos {
+  id: string;
+  x: number;
+  z: number;
+  vx: number;
+  vz: number;
 }
 
 export interface BuiltNpc {
   spec: NpcSpec;
-  rig: ArticulatedRig;
+  rig: SkeletalRig;
   group: THREE.Group;
   label: THREE.Sprite;
   x: number;
   z: number;
+  vx: number;
+  vz: number;
   yaw: number;
   patrolIdx: number;
   pauseTimer: number;
-  walkPhase: number;
+  lateralOffset: number;
 }
 
 export type CrowdSchedule = 'both' | 'day' | 'evening';
 
 export interface Pedestrian {
-  rig: ArticulatedRig;
+  id: string;
+  displayName: string;
+  role: string;
+  isStudent: boolean;
+  rig: SkeletalRig;
   schedule: CrowdSchedule;
   path: ReadonlyArray<readonly [number, number]>;
   y: number;
   segIdx: number;
   speed: number;
   pauseTimer: number;
-  walkPhase: number;
   x: number;
   z: number;
+  vx: number;
+  vz: number;
   yaw: number;
+  lateralOffset: number;
 }
 
 export interface CrowdSystem {
@@ -46,20 +200,25 @@ export interface CrowdSystem {
   pedestrians: Pedestrian[];
 }
 
-interface RigAppearance {
+interface CharacterAppearance {
+  model: HumanModelKey;
   coat: number;
   pants?: number;
-  vest?: number;
+  tie?: number;
   hat: HatStyle;
   hatColor?: number;
-  dress: boolean;
+  sheriffHat?: boolean;
   apron?: 'leather' | 'white';
   badge?: boolean;
   paperBag?: boolean;
+  varsityB?: boolean;
   hairColor?: number;
   mustache?: boolean;
+  beard?: boolean;
+  glasses?: boolean;
   goldTrim?: boolean;
-  skinColor?: number;
+  skinColor: number;
+  heightScale?: number;
 }
 
 function labelSprite(name: string, role: string): THREE.Sprite {
@@ -86,308 +245,266 @@ function labelSprite(name: string, role: string): THREE.Sprite {
     new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }),
   );
   sprite.scale.set(6.8, 1.7, 1);
-  sprite.position.y = 7.4;
+  sprite.position.y = 7.2;
   return sprite;
 }
 
-function buildArticulatedRig(app: RigAppearance): ArticulatedRig {
-  const group = new THREE.Group();
-  const bodyRoot = new THREE.Group();
-  group.add(bodyRoot);
+/**
+ * Create a child anchor on a bone whose local coordinate system is in WORLD FEET
+ * with +Y up and +Z forward (canceling FBX 100x scale and -90deg X armature rotations).
+ */
+function makeBoneAnchor(
+  bone: THREE.Object3D,
+  worldTargetPos: THREE.Vector3,
+  rigGroup: THREE.Object3D,
+): THREE.Group {
+  rigGroup.updateMatrixWorld(true);
+  bone.updateMatrixWorld(true);
+  const worldScale = new THREE.Vector3();
+  const worldQuat = new THREE.Quaternion();
+  const worldPos = new THREE.Vector3();
+  bone.matrixWorld.decompose(worldPos, worldQuat, worldScale);
 
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: app.skinColor ?? 0xdcb494,
+  const rigQuat = new THREE.Quaternion();
+  rigGroup.getWorldQuaternion(rigQuat);
+
+  const anchor = new THREE.Group();
+  const localPos = bone.worldToLocal(worldTargetPos.clone());
+  anchor.position.copy(localPos);
+  // Align anchor with rigGroup's local axes (+Y up, +Z character-forward) regardless of NPC yaw
+  anchor.quaternion.copy(worldQuat).invert().multiply(rigQuat);
+  const invS = 1 / Math.max(0.0001, worldScale.y);
+  anchor.scale.setScalar(invS);
+  bone.add(anchor);
+  return anchor;
+}
+
+/**
+ * Add crisp 1925 facial detail (eyes with sclera/iris, brows, nose bridge, mouth,
+ * optional period mustache/beard, and optional wire-rim spectacles) in world feet.
+ */
+function addFaceDetails(headAnchor: THREE.Group, app: CharacterAppearance, meta: ModelMeta): void {
+  const fz = meta.faceZ;
+  const eyeY = 0.04;
+  const eyeSpread = meta.headRadius * 0.34;
+  const isWoman = app.model.startsWith('female');
+
+  const scleraMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.45 });
+  const irisMat = new THREE.MeshStandardMaterial({ color: 0x26201a, roughness: 0.3 });
+  const browMat = new THREE.MeshStandardMaterial({
+    color: app.hairColor ?? 0x3b2c20,
+    roughness: 0.88,
+  });
+  const lipMat = new THREE.MeshStandardMaterial({
+    color: isWoman ? 0xa24c52 : 0xb57b6a,
+    roughness: 0.72,
+  });
+
+  // Crisp eyes (sclera + dark iris)
+  for (const sx of [-1, 1]) {
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), scleraMat);
+    sclera.scale.set(1.15, 0.72, 0.45);
+    sclera.position.set(sx * eyeSpread, eyeY, fz);
+    headAnchor.add(sclera);
+
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), irisMat);
+    iris.scale.set(1.0, 0.95, 0.5);
+    iris.position.set(sx * eyeSpread, eyeY, fz + 0.018);
+    headAnchor.add(iris);
+
+    // Shaped eyebrow
+    const brow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, isWoman ? 0.022 : 0.032, 0.028),
+      browMat,
+    );
+    brow.position.set(sx * eyeSpread, eyeY + 0.085, fz + 0.012);
+    brow.rotation.z = sx * -0.08;
+    headAnchor.add(brow);
+  }
+
+  // Subtle sculpted nose bridge
+  const noseMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(app.skinColor).multiplyScalar(0.93),
     roughness: 0.78,
   });
-  const coatMat = new THREE.MeshStandardMaterial({ color: app.coat, roughness: 0.82 });
-  const pantsMat = new THREE.MeshStandardMaterial({
-    color: app.pants ?? 0x26262a,
-    roughness: 0.86,
-  });
-  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1b1612, roughness: 0.65 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: 0.85 });
-  const tieMat = new THREE.MeshStandardMaterial({ color: 0x2a1a1c, roughness: 0.8 });
-  const hairMat = new THREE.MeshStandardMaterial({
-    color: app.hairColor ?? 0x3b2c20,
-    roughness: 0.9,
-  });
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 5), noseMat);
+  nose.rotation.x = Math.PI * 0.42;
+  nose.position.set(0, eyeY - 0.075, fz + 0.032);
+  headAnchor.add(nose);
 
-  // ---- Legs / Hips ----
-  const makeLeg = (side: -1 | 1) => {
-    const hip = new THREE.Group();
-    hip.position.set(side * 0.34, 2.65, 0);
-
-    if (app.dress) {
-      // Lower calf & stocking visible beneath 1920s calf-length skirt
-      const calf = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.16, 0.12, 1.4, 8),
-        new THREE.MeshStandardMaterial({ color: 0xccb49c, roughness: 0.85 }),
-      );
-      calf.position.y = -1.78;
-      calf.castShadow = true;
-      hip.add(calf);
-    } else {
-      const leg = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.19, 2.38, 8),
-        pantsMat,
-      );
-      leg.position.y = -1.19;
-      leg.castShadow = true;
-      hip.add(leg);
-    }
-
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.64), shoeMat);
-    shoe.position.set(0, -2.52, 0.14);
-    shoe.castShadow = true;
-    hip.add(shoe);
-
-    bodyRoot.add(hip);
-    return hip;
-  };
-
-  const hipL = makeLeg(-1);
-  const hipR = makeLeg(1);
-
-  // ---- Torso / Coat / Dress ----
-  if (app.dress) {
-    const skirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.56, 0.88, 1.95, 12),
-      coatMat,
-    );
-    skirt.position.y = 2.05;
-    skirt.castShadow = true;
-    bodyRoot.add(skirt);
-
-    const bodice = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.54, 0.56, 1.55, 10),
-      coatMat,
-    );
-    bodice.position.y = 3.78;
-    bodice.castShadow = true;
-    bodyRoot.add(bodice);
-
-    // Period belt / dropped waist sash
-    const sash = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.59, 0.59, 0.2, 12),
-      new THREE.MeshStandardMaterial({ color: 0x2a221c, roughness: 0.75 }),
-    );
-    sash.position.y = 2.95;
-    bodyRoot.add(sash);
-  } else {
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.88, 0.76), coatMat);
-    torso.position.y = 3.62;
-    torso.castShadow = true;
-    bodyRoot.add(torso);
-
-    // Coat tails slightly below waist
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.48, 0.74), coatMat);
-    tail.position.y = 2.66;
-    bodyRoot.add(tail);
-
-    // Vest or white shirt V & necktie on front (+Z is forward!)
-    if (app.vest !== undefined) {
-      const vest = new THREE.Mesh(
-        new THREE.BoxGeometry(0.68, 1.35, 0.1),
-        new THREE.MeshStandardMaterial({ color: app.vest, roughness: 0.82 }),
-      );
-      vest.position.set(0, 3.65, 0.36);
-      bodyRoot.add(vest);
-    }
-    const shirtV = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.65, 0.12), shirtMat);
-    shirtV.position.set(0, 4.18, 0.37);
-    bodyRoot.add(shirtV);
-
-    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.62, 0.14), tieMat);
-    tie.position.set(0, 4.06, 0.38);
-    bodyRoot.add(tie);
-
-    // Apron (leather for saddler, crisp white for soda jerk)
-    if (app.apron) {
-      const apronMat = new THREE.MeshStandardMaterial({
-        color: app.apron === 'leather' ? 0x5c361c : 0xf7f5ee,
-        roughness: app.apron === 'leather' ? 0.72 : 0.88,
-      });
-      const apron = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.15, 0.12), apronMat);
-      apron.position.set(0, 3.05, 0.4);
-      bodyRoot.add(apron);
-    }
-
-    // Sheriff brass star badge
-    if (app.badge) {
-      const badge = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.13, 0.13, 0.05, 6),
-        new THREE.MeshStandardMaterial({
-          color: 0xe6c15a,
-          roughness: 0.25,
-          metalness: 0.85,
-        }),
-      );
-      badge.rotation.x = Math.PI / 2;
-      badge.position.set(0.34, 4.12, 0.41);
-      bodyRoot.add(badge);
-    }
-
-    // Gold usher uniform buttons & shoulder epaulettes
-    if (app.goldTrim) {
-      const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xd9b24c,
-        roughness: 0.3,
-        metalness: 0.8,
-      });
-      for (const by of [3.4, 3.72, 4.04]) {
-        for (const bx of [-0.22, 0.22]) {
-          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), goldMat);
-          btn.position.set(bx, by, 0.4);
-          bodyRoot.add(btn);
-        }
-      }
-      for (const sx of [-0.62, 0.62]) {
-        const ep = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.34), goldMat);
-        ep.position.set(sx, 4.58, 0);
-        bodyRoot.add(ep);
-      }
-    }
-
-    // Newsboy canvas newspaper bag
-    if (app.paperBag) {
-      const bagMat = new THREE.MeshStandardMaterial({ color: 0xb9a27b, roughness: 0.92 });
-      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.92), bagMat);
-      bag.position.set(0.76, 2.95, 0.05);
-      bag.castShadow = true;
-      bodyRoot.add(bag);
-      const papers = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.78), shirtMat);
-      papers.position.set(0.76, 3.42, 0.05);
-      bodyRoot.add(papers);
-    }
-  }
-
-  // ---- Arms / Shoulders ----
-  const makeArm = (side: -1 | 1) => {
-    const shoulder = new THREE.Group();
-    shoulder.position.set(side * (app.dress ? 0.66 : 0.84), 4.38, 0);
-
-    const sleeve = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.15, 1.58, 8),
-      coatMat,
-    );
-    sleeve.position.y = -0.78;
-    sleeve.castShadow = true;
-    shoulder.add(sleeve);
-
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.15, 7, 7), skinMat);
-    hand.position.y = -1.66;
-    shoulder.add(hand);
-
-    bodyRoot.add(shoulder);
-    return shoulder;
-  };
-
-  const shoulderL = makeArm(-1);
-  const shoulderR = makeArm(1);
-
-  // ---- Neck & Head ----
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.32, 8), skinMat);
-  neck.position.y = 4.68;
-  bodyRoot.add(neck);
-
-  const head = new THREE.Group();
-  head.position.set(0, 5.15, 0);
-  bodyRoot.add(head);
-
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.43, 12, 10), skinMat);
-  skull.castShadow = true;
-  head.add(skull);
-
-  // Hair cap on back/sides of head
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.445, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    hairMat,
+  // Subtle mouth / 1920s rosebud lips for women
+  const mouth = new THREE.Mesh(
+    new THREE.BoxGeometry(isWoman ? 0.11 : 0.13, isWoman ? 0.03 : 0.024, 0.025),
+    lipMat,
   );
-  hair.rotation.x = -0.25;
-  hair.position.set(0, 0.04, -0.04);
-  head.add(hair);
+  mouth.position.set(0, eyeY - 0.185, fz + 0.008);
+  headAnchor.add(mouth);
 
-  // Subtle eyes
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e1a16, roughness: 0.4 });
-  for (const ex of [-0.14, 0.14]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), eyeMat);
-    eye.position.set(ex, 0.04, 0.39);
-    head.add(eye);
-  }
-
-  // Mustache (e.g., Sheriff Robert S. Watkins)
+  // Period 1920s mustache (handlebar / walrus)
   if (app.mustache) {
-    const stache = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.1), hairMat);
-    stache.position.set(0, -0.1, 0.41);
-    head.add(stache);
-  }
-
-  // ---- 1920s Headwear ----
-  if (app.hat === 'boater') {
-    const strawMat = new THREE.MeshStandardMaterial({ color: 0xe6d4a2, roughness: 0.85 });
-    const bandMat = new THREE.MeshStandardMaterial({ color: 0x1c222e, roughness: 0.8 });
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.06, 16), strawMat);
-    brim.position.y = 0.28;
-    head.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.32, 14), strawMat);
-    crown.position.y = 0.46;
-    head.add(crown);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.445, 0.445, 0.1, 14), bandMat);
-    band.position.y = 0.35;
-    head.add(band);
-  } else if (app.hat === 'fedora') {
-    const feltMat = new THREE.MeshStandardMaterial({
-      color: app.hatColor ?? 0x262422,
-      roughness: 0.88,
-    });
-    const bandMat = new THREE.MeshStandardMaterial({ color: 0x121110, roughness: 0.8 });
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.74, 0.06, 16), feltMat);
-    brim.position.y = 0.27;
-    brim.rotation.x = 0.06;
-    head.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.4, 12), feltMat);
-    crown.position.y = 0.48;
-    head.add(crown);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.445, 0.445, 0.09, 12), bandMat);
-    band.position.y = 0.34;
-    head.add(band);
-  } else if (app.hat === 'cap') {
-    const capMat = new THREE.MeshStandardMaterial({
-      color: app.hatColor ?? 0x423a30,
+    const stacheMat = new THREE.MeshStandardMaterial({
+      color: app.hairColor ?? 0x4a3b2c,
       roughness: 0.9,
     });
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.42, 0.22, 12), capMat);
-    crown.position.set(0, 0.34, -0.02);
-    head.add(crown);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.05, 0.34), capMat);
-    visor.position.set(0, 0.24, 0.36);
-    visor.rotation.x = 0.14;
-    head.add(visor);
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.042, 0.048), stacheMat);
+      wing.position.set(sx * 0.058, eyeY - 0.148, fz + 0.032);
+      wing.rotation.z = sx * -0.18;
+      headAnchor.add(wing);
+    }
+  }
+
+  // Period trimmed beard (optional for older gentlemen)
+  if (app.beard) {
+    const beardMat = new THREE.MeshStandardMaterial({
+      color: app.hairColor ?? 0x8a8884,
+      roughness: 0.92,
+    });
+    const chin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.1), beardMat);
+    chin.position.set(0, eyeY - 0.25, fz - 0.02);
+    headAnchor.add(chin);
+  }
+
+  // Fine 1920s brass / wire-rim spectacles
+  if (app.glasses) {
+    const wireMat = new THREE.MeshStandardMaterial({
+      color: 0xc8a454,
+      metalness: 0.85,
+      roughness: 0.25,
+    });
+    const lensMat = new THREE.MeshStandardMaterial({
+      color: 0xdcebf0,
+      transparent: true,
+      opacity: 0.28,
+      roughness: 0.1,
+      metalness: 0.2,
+    });
+    for (const sx of [-1, 1]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.009, 6, 16), wireMat);
+      rim.position.set(sx * eyeSpread, eyeY, fz + 0.045);
+      headAnchor.add(rim);
+
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.064, 14), lensMat);
+      lens.position.set(sx * eyeSpread, eyeY, fz + 0.043);
+      headAnchor.add(lens);
+    }
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(eyeSpread * 0.9, 0.012, 0.012), wireMat);
+    bridge.position.set(0, eyeY + 0.01, fz + 0.045);
+    headAnchor.add(bridge);
+  }
+}
+
+/**
+ * Add period 1925 hat to the headAnchor (origin = head center, +Y up, +Z forward, world feet).
+ */
+function addPeriodHat(headAnchor: THREE.Group, app: CharacterAppearance, meta: ModelMeta): void {
+  if (meta.hasBuiltInHat || app.hat === 'none') return;
+  const r = meta.headRadius;
+  const crownY = r * 0.58;
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b1612, roughness: 0.72 });
+
+  if (app.hat === 'boater') {
+    const strawMat = new THREE.MeshStandardMaterial({ color: 0xe6d49c, roughness: 0.8 });
+    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.75 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.62, r * 1.64, 0.045, 18), strawMat);
+    brim.position.y = crownY + 0.02;
+    brim.castShadow = true;
+    headAnchor.add(brim);
+
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.04, 0.25, 16), strawMat);
+    crown.position.y = crownY + 0.15;
+    crown.castShadow = true;
+    headAnchor.add(crown);
+
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.075, 16), ribbonMat);
+    band.position.y = crownY + 0.09;
+    headAnchor.add(band);
+  } else if (app.hat === 'fedora') {
+    const feltMat = new THREE.MeshStandardMaterial({
+      color: app.hatColor ?? 0x2c2824,
+      roughness: 0.85,
+    });
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x181512, roughness: 0.78 });
+    const brimScale = app.sheriffHat ? 1.85 : 1.56;
+    const brim = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * brimScale, r * (brimScale + 0.06), 0.05, 18),
+      feltMat,
+    );
+    brim.position.y = crownY + 0.02;
+    brim.rotation.x = app.sheriffHat ? 0.02 : 0.06;
+    brim.castShadow = true;
+    headAnchor.add(brim);
+
+    const crown = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 0.88, r * 1.04, app.sheriffHat ? 0.38 : 0.32, 16),
+      feltMat,
+    );
+    crown.position.y = crownY + (app.sheriffHat ? 0.22 : 0.19);
+    crown.castShadow = true;
+    headAnchor.add(crown);
+
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.05, 0.07, 16), bandMat);
+    band.position.y = crownY + 0.08;
+    headAnchor.add(band);
+  } else if (app.hat === 'cap') {
+    const capMat = new THREE.MeshStandardMaterial({
+      color: app.hatColor ?? 0x4a3e32,
+      roughness: 0.88,
+    });
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(r * 1.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      capMat,
+    );
+    dome.scale.set(1.06, 0.62, 1.18);
+    dome.position.set(0, crownY - 0.02, -0.02);
+    dome.castShadow = true;
+    headAnchor.add(dome);
+
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(r * 1.32, 0.045, r * 0.82), capMat);
+    visor.position.set(0, crownY + 0.01, r * 0.92);
+    visor.rotation.x = 0.2;
+    headAnchor.add(visor);
   } else if (app.hat === 'cloche') {
     const clocheMat = new THREE.MeshStandardMaterial({
-      color: app.hatColor ?? 0x7c4854,
-      roughness: 0.82,
+      color: app.hatColor ?? app.coat,
+      roughness: 0.8,
     });
     const bell = new THREE.Mesh(
-      new THREE.SphereGeometry(0.48, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      new THREE.SphereGeometry(r * 1.18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.64),
       clocheMat,
     );
-    bell.position.y = 0.08;
-    head.add(bell);
-    const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.54, 0.14, 14), clocheMat);
-    lip.position.y = 0.14;
-    head.add(lip);
-    const ribbon = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.495, 0.495, 0.08, 14),
-      new THREE.MeshStandardMaterial({ color: 0xe6d4a8, roughness: 0.7 }),
+    bell.position.y = crownY - 0.08;
+    bell.castShadow = true;
+    headAnchor.add(bell);
+
+    const rim = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 1.18, r * 1.34, 0.14, 16, 1, true),
+      clocheMat,
     );
-    ribbon.position.y = 0.22;
-    head.add(ribbon);
+    rim.material.side = THREE.DoubleSide;
+    rim.position.y = crownY - 0.06;
+    headAnchor.add(rim);
+
+    const ribbon = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 1.2, r * 1.2, 0.07, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe6d4a8, roughness: 0.68 }),
+    );
+    ribbon.position.y = crownY + 0.03;
+    headAnchor.add(ribbon);
+
+    // Decorative side rosette
+    const rosette = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xf2e4c4, roughness: 0.7 }),
+    );
+    rosette.position.set(r * 1.16, crownY + 0.03, 0.12);
+    headAnchor.add(rosette);
   } else if (app.hat === 'sodacap') {
     const paperMat = new THREE.MeshStandardMaterial({ color: 0xfaf7ef, roughness: 0.85 });
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.72), paperMat);
-    cap.position.set(0, 0.46, 0.02);
-    head.add(cap);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.66), paperMat);
+    cap.position.set(0, crownY + 0.14, 0.02);
+    cap.castShadow = true;
+    headAnchor.add(cap);
   } else if (app.hat === 'ushercap') {
     const capMat = new THREE.MeshStandardMaterial({
       color: app.hatColor ?? 0x622026,
@@ -398,38 +515,333 @@ function buildArticulatedRig(app: RigAppearance): ArticulatedRig {
       roughness: 0.3,
       metalness: 0.8,
     });
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.41, 0.28, 12), capMat);
-    crown.position.y = 0.38;
-    head.add(crown);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.08, 12), goldMat);
-    band.position.y = 0.28;
-    head.add(band);
-    const peak = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.3), shoeMat);
-    peak.position.set(0, 0.24, 0.36);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 0.98, 0.26, 14), capMat);
+    crown.position.y = crownY + 0.12;
+    headAnchor.add(crown);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.075, 14), goldMat);
+    band.position.y = crownY + 0.04;
+    headAnchor.add(band);
+    const peak = new THREE.Mesh(new THREE.BoxGeometry(r * 1.15, 0.045, r * 0.72), darkMat);
+    peak.position.set(0, crownY, r * 0.88);
     peak.rotation.x = 0.18;
-    head.add(peak);
+    headAnchor.add(peak);
   }
-
-  return { group, bodyRoot, hipL, hipR, shoulderL, shoulderR, head };
 }
 
-function animateRig(rig: ArticulatedRig, walking: boolean, phase: number, t: number): void {
-  if (walking) {
-    const swing = Math.sin(phase) * 0.48;
-    rig.hipL.rotation.x = swing;
-    rig.hipR.rotation.x = -swing;
-    rig.shoulderL.rotation.x = -swing * 0.75;
-    rig.shoulderR.rotation.x = swing * 0.75;
-    rig.bodyRoot.position.y = Math.abs(Math.sin(phase)) * 0.11;
-    rig.head.rotation.y = Math.sin(phase * 0.5) * 0.06;
-  } else {
-    rig.hipL.rotation.x *= 0.85;
-    rig.hipR.rotation.x *= 0.85;
-    rig.shoulderL.rotation.x = Math.sin(t * 1.4) * 0.04;
-    rig.shoulderR.rotation.x = -Math.sin(t * 1.4) * 0.04;
-    rig.bodyRoot.position.y = Math.sin(t * 1.8) * 0.025;
-    rig.head.rotation.y = Math.sin(t * 0.65) * 0.12;
+/**
+ * Add chest/torso props (Sheriff star badge, Benton High "B" varsity letter, shop aprons, paper bag).
+ */
+function addChestProps(chestAnchor: THREE.Group, app: CharacterAppearance, meta: ModelMeta): void {
+  const cz = meta.chestZ;
+
+  // Benton Township High School Maroons "B" varsity chenille letter
+  if (app.varsityB) {
+    const letterMat = new THREE.MeshStandardMaterial({
+      map: getVarsityLetterTexture(),
+      transparent: true,
+      roughness: 0.88,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.6), letterMat);
+    patch.position.set(0, 0.12, cz + 0.03);
+    chestAnchor.add(patch);
   }
+
+  // Sheriff Watkins 5-point brass star badge
+  if (app.badge) {
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xe6c15a,
+      metalness: 0.88,
+      roughness: 0.24,
+    });
+    const star = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.035, 5), goldMat);
+    star.rotation.x = Math.PI / 2;
+    star.position.set(-0.24, 0.16, cz + 0.02);
+    chestAnchor.add(star);
+  }
+
+  // Shop apron (leather for Harness Maker, crisp white for Soda Jerk)
+  if (app.apron) {
+    const apronColor = app.apron === 'leather' ? 0x5c381f : 0xf6f3eb;
+    const apronMat = new THREE.MeshStandardMaterial({
+      color: apronColor,
+      roughness: app.apron === 'leather' ? 0.68 : 0.86,
+    });
+    const bib = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.55, 0.08), apronMat);
+    bib.position.set(0, -0.45, cz + 0.01);
+    chestAnchor.add(bib);
+
+    if (app.apron === 'white') {
+      // Crisp black bow tie for the soda jerk
+      const bow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.08, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.7 }),
+      );
+      bow.position.set(0, 0.42, cz + 0.02);
+      chestAnchor.add(bow);
+    }
+  }
+
+  // Capitol Theatre Usher gold epaulets / brass buttons
+  if (app.goldTrim) {
+    const goldMat = new THREE.MeshStandardMaterial({
+      color: 0xd9b24c,
+      metalness: 0.82,
+      roughness: 0.3,
+    });
+    for (let i = 0; i < 3; i++) {
+      const btn = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 5), goldMat);
+      btn.position.set(0, 0.18 - i * 0.22, cz + 0.02);
+      chestAnchor.add(btn);
+    }
+  }
+
+  // Paperboy canvas news bag & folded Benton Evening News
+  if (app.paperBag) {
+    const bagMat = new THREE.MeshStandardMaterial({ color: 0xbda985, roughness: 0.9 });
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.35, 0.06), bagMat);
+    strap.position.set(0.08, -0.1, cz + 0.01);
+    strap.rotation.z = 0.42;
+    chestAnchor.add(strap);
+
+    const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.65, 0.56), bagMat);
+    pouch.position.set(0.56, -0.62, 0.02);
+    chestAnchor.add(pouch);
+
+    const paper = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.22, 0.46),
+      new THREE.MeshStandardMaterial({ color: 0xf0ead8, roughness: 0.92 }),
+    );
+    paper.position.set(0.56, -0.26, 0.02);
+    chestAnchor.add(paper);
+  }
+}
+
+/**
+ * Apply 1925 period outfit colors & historical Benton skin tone to cloned GLB materials.
+ */
+function tintHumanMaterials(root: THREE.Object3D, app: CharacterAppearance): void {
+  const skinCol = new THREE.Color(app.skinColor);
+  const skinDarkerCol = skinCol.clone().multiplyScalar(0.9);
+  const coatCol = new THREE.Color(app.coat);
+  const pantsCol = new THREE.Color(app.pants ?? 0x26262a);
+  const hairCol = app.hairColor !== undefined ? new THREE.Color(app.hairColor) : null;
+  const tieCol = new THREE.Color(app.tie ?? 0x3b1e22);
+
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    const remap = (orig: THREE.Material): THREE.Material => {
+      const m = orig.clone() as THREE.MeshStandardMaterial;
+      const n = (m.name || '').trim();
+
+      // Always normalize skin to 1925 Benton historical fair/weathered tones
+      if (n === 'Skin') {
+        m.color.copy(skinCol);
+        m.roughness = 0.82;
+        return m;
+      }
+      if (n === 'Skin_Darker') {
+        m.color.copy(skinDarkerCol);
+        m.roughness = 0.84;
+        return m;
+      }
+
+      if (app.model === 'male-suit') {
+        if (n === 'Shirt') m.color.copy(coatCol); // Jacket in this pack
+        else if (n === 'Pants') m.color.copy(pantsCol);
+        else if (n === 'Details' || n === 'TieTexture') m.color.setHex(0xede8dc);
+        else if (n === 'Hair' && hairCol) m.color.copy(hairCol);
+      } else if (app.model === 'male-business') {
+        if (n === 'Suit') m.color.copy(coatCol);
+        else if (n === 'White') m.color.setHex(0xf0ece0);
+        else if (n === 'Tie') m.color.copy(tieCol);
+        else if (n === 'Black') m.color.setHex(0x1e1a16);
+        else if ((n === 'Hair' || n === 'Eyebrows') && hairCol) m.color.copy(hairCol);
+      } else if (app.model === 'male-farmer') {
+        if (n === 'LightBlue') m.color.copy(pantsCol); // Overalls
+        else if (n === 'Brown' || n === 'Brown2') m.color.copy(coatCol); // Work shirt / boots
+        else if (n === 'Beige') m.color.setHex(app.hatColor ?? 0x8e8064); // Wide-brim hat
+        else if (n === 'Red') m.color.setHex(0x3a2618); // Hat band
+      } else if (app.model === 'male-sweater') {
+        if (n === 'LightBrown') m.color.copy(coatCol); // Sweater (deep maroon for Benton High!)
+        else if (n === 'LightBlue') m.color.copy(pantsCol); // 1925 wool trousers
+        else if (n === 'Red_Dark') m.color.setHex(0x231a14); // Classic dark leather shoes
+        else if (n === 'White') m.color.setHex(0x3a3028); // Shoe soles
+        else if ((n === 'Hair' || n === 'Eyebrows') && hairCol) m.color.copy(hairCol);
+      } else if (app.model === 'female-dress') {
+        if (n === 'Dress') m.color.copy(coatCol);
+        else if (n === 'Shoes') m.color.setHex(0x241c16);
+        else if (n === 'Hair' && hairCol) m.color.copy(hairCol);
+      } else if (app.model === 'female-formal') {
+        if (n === 'LimeGreen') m.color.copy(coatCol);
+        else if (n === 'Gold') m.color.setHex(0xd4b672); // Period sash
+        else if (n === 'Red' && hairCol) m.color.copy(hairCol);
+        else if (n === 'Brown') m.color.setHex(0x241c16);
+      }
+
+      if (m.roughness < 0.65) m.roughness = 0.78;
+      return m;
+    };
+
+    mesh.material = Array.isArray(mesh.material)
+      ? mesh.material.map(remap)
+      : remap(mesh.material);
+  });
+}
+
+function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): SkeletalRig {
+  const group = new THREE.Group();
+
+  // Invisible raycast hitbox cylinder for reliable clicking on named NPCs
+  if (withHitbox) {
+    const hitbox = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.0, 1.0, 5.8, 8),
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        colorWrite: false,
+      }),
+    );
+    hitbox.position.y = 2.9;
+    group.add(hitbox);
+  }
+
+  const rig: SkeletalRig = {
+    group,
+    mixer: null,
+    idleAction: null,
+    walkAction: null,
+    isWalking: false,
+    ready: false,
+  };
+
+  const meta = MODEL_META[app.model];
+
+  void loadHumanModel(app.model).then((gltf) => {
+    const clone = SkeletonUtils.clone(gltf.scene);
+    tintHumanMaterials(clone, app);
+
+    // Set up AnimationMixer & find Idle + Walk clips
+    const mixer = new THREE.AnimationMixer(clone);
+    const clips = gltf.animations;
+    const idleClip =
+      clips.find((c) => /idle_neutral/i.test(c.name)) ??
+      clips.find((c) => /\|(man_|female_)?idle$/i.test(c.name)) ??
+      clips.find((c) => /idle/i.test(c.name)) ??
+      clips[0];
+    const walkClip =
+      clips.find((c) => /\|(man_|female_)?walk$/i.test(c.name)) ??
+      clips.find((c) => /walk/i.test(c.name));
+
+    const idleAction = idleClip ? mixer.clipAction(idleClip) : null;
+    const walkAction = walkClip ? mixer.clipAction(walkClip) : null;
+
+    if (idleAction) {
+      idleAction.play();
+      mixer.update(0.05);
+    }
+
+    // Measure accurate skinned bounding box in Idle pose to normalize height & ground feet
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    clone.traverse((o) => {
+      const m = o as THREE.SkinnedMesh;
+      if (m.isMesh || m.isSkinnedMesh) {
+        const pos = m.geometry.attributes.position;
+        if (!pos) return;
+        for (let i = 0; i < pos.count; i += 2) {
+          m.getVertexPosition(i, v);
+          v.applyMatrix4(m.matrixWorld);
+          box.expandByPoint(v);
+        }
+      }
+    });
+
+    const rawH = Math.max(0.5, box.max.y - box.min.y);
+    const targetH = meta.targetHeight * (app.heightScale ?? 1);
+    const scale = targetH / rawH;
+
+    const wrapper = new THREE.Group();
+    wrapper.scale.setScalar(scale);
+    wrapper.position.y = -box.min.y * scale;
+    wrapper.add(clone);
+    group.add(wrapper);
+
+    // Attach 1925 facial detail & hats to Head bone, and badges/aprons/"B" letter to Chest/Torso
+    wrapper.updateMatrixWorld(true);
+    const headBone = clone.getObjectByName('Head');
+    if (headBone) {
+      const headWorldPos = new THREE.Vector3();
+      headBone.getWorldPosition(headWorldPos);
+      const headCenter = headWorldPos.clone();
+      headCenter.y += meta.headCenterYOffset * (app.heightScale ?? 1);
+      const headAnchor = makeBoneAnchor(headBone, headCenter, group);
+      addFaceDetails(headAnchor, app, meta);
+      addPeriodHat(headAnchor, app, meta);
+    }
+
+    const chestBone = clone.getObjectByName('Chest') ?? clone.getObjectByName('Torso');
+    if (chestBone && (app.varsityB || app.badge || app.apron || app.paperBag || app.goldTrim)) {
+      const chestWorldPos = new THREE.Vector3();
+      chestBone.getWorldPosition(chestWorldPos);
+      chestWorldPos.y += meta.chestYOffset * (app.heightScale ?? 1);
+      const chestAnchor = makeBoneAnchor(chestBone, chestWorldPos, group);
+      addChestProps(chestAnchor, app, meta);
+    }
+
+    // Start in correct animation state
+    if (rig.isWalking && walkAction) {
+      idleAction?.stop();
+      walkAction.reset().play();
+    } else if (idleAction) {
+      // Stagger idle start time so crowds don't breathe in unison
+      idleAction.time = Math.random() * (idleClip?.duration ?? 2);
+    }
+
+    rig.mixer = mixer;
+    rig.idleAction = idleAction;
+    rig.walkAction = walkAction;
+    rig.ready = true;
+  });
+
+  return rig;
+}
+
+function updateSkeletalRig(
+  rig: SkeletalRig,
+  dt: number,
+  walking: boolean,
+  walkSpeedFactor = 1.0,
+): void {
+  if (!rig.mixer) {
+    rig.isWalking = walking;
+    return;
+  }
+
+  if (walking !== rig.isWalking) {
+    rig.isWalking = walking;
+    const from = walking ? rig.idleAction : rig.walkAction;
+    const to = walking ? rig.walkAction : rig.idleAction;
+    if (to) {
+      to.reset().setEffectiveWeight(1).play();
+      if (from && from !== to) {
+        from.crossFadeTo(to, 0.25, false);
+      }
+    }
+  }
+
+  if (rig.isWalking && rig.walkAction) {
+    rig.walkAction.timeScale = Math.max(0.55, Math.min(1.4, walkSpeedFactor));
+  }
+  rig.mixer.update(dt);
 }
 
 function lerpYaw(current: number, target: number, alpha: number): number {
@@ -439,8 +851,116 @@ function lerpYaw(current: number, target: number, alpha: number): number {
   return current + diff * alpha;
 }
 
+function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
+  switch (spec.id) {
+    case 'sheriff':
+      return {
+        model: 'male-suit',
+        coat: 0x242830,
+        pants: 0x1c1e24,
+        hat: 'fedora',
+        hatColor: 0x26211c,
+        sheriffHat: true,
+        badge: true,
+        hairColor: 0xd0d0cc,
+        mustache: true,
+        skinColor: 0xdeb698,
+        heightScale: 1.03,
+      };
+    case 'mayor':
+      return {
+        model: 'male-suit',
+        coat: 0x2a3342,
+        pants: 0x222936,
+        hat: 'boater',
+        hairColor: 0x6b5c4e,
+        mustache: true,
+        glasses: true,
+        skinColor: 0xe6c3aa,
+        heightScale: 1.01,
+      };
+    case 'saddler':
+      return {
+        model: 'male-farmer',
+        coat: 0xcabca4,
+        pants: 0x3b2f24,
+        hat: 'none', // built-in brimmed hat
+        hatColor: 0x6c5840,
+        apron: 'leather',
+        hairColor: 0x4a3525,
+        mustache: true,
+        skinColor: 0xd1a282,
+      };
+    case 'clerk':
+      return {
+        model: 'male-business',
+        coat: 0x3e3a34,
+        tie: 0x382822,
+        hat: 'boater',
+        hairColor: 0x4a3c2e,
+        glasses: true,
+        skinColor: 0xebd0bc,
+      };
+    case 'usher':
+      return {
+        model: 'male-business',
+        coat: 0x6b1c24,
+        tie: 0xcfa442,
+        hat: 'ushercap',
+        hatColor: 0x6b1c24,
+        goldTrim: true,
+        hairColor: 0x2c2218,
+        skinColor: 0xe6c3aa,
+      };
+    case 'miner':
+      return {
+        model: 'male-farmer',
+        coat: 0x4c463e,
+        pants: 0x2c2c30,
+        hat: 'none', // built-in work hat
+        hatColor: 0x343230,
+        hairColor: 0x382c22,
+        mustache: true,
+        skinColor: 0xd1a282,
+      };
+    case 'newsboy':
+      return {
+        model: 'male-sweater',
+        coat: 0x485666,
+        pants: 0x34363a,
+        hat: 'cap',
+        hatColor: 0x463c32,
+        paperBag: true,
+        hairColor: 0x5a3e28,
+        skinColor: 0xebd0bc,
+        heightScale: 0.9,
+      };
+    case 'sodajerk':
+      return {
+        model: 'male-business',
+        coat: 0xf4f0e6,
+        tie: 0x1e1e22,
+        hat: 'sodacap',
+        apron: 'white',
+        hairColor: 0x3a281c,
+        skinColor: 0xebd0bc,
+      };
+    default:
+      return {
+        model: 'male-business',
+        coat: spec.coat,
+        pants: spec.pants,
+        hat: spec.hat,
+        hatColor: spec.hatColor,
+        hairColor: spec.hairColor,
+        skinColor: 0xe6c3aa,
+      };
+  }
+}
+
 export function buildNpc(spec: NpcSpec): BuiltNpc {
-  const rig = buildArticulatedRig(spec);
+  const app = npcAppearanceFor(spec);
+  const rig = buildSkeletalRig(app, true);
   const y = spec.y ?? 0.5;
   rig.group.position.set(spec.x, y, spec.z);
   rig.group.rotation.y = spec.yaw;
@@ -457,28 +977,101 @@ export function buildNpc(spec: NpcSpec): BuiltNpc {
     label,
     x: spec.x,
     z: spec.z,
+    vx: 0,
+    vz: 0,
     yaw: spec.yaw,
     patrolIdx: 0,
     pauseTimer: 2.5,
-    walkPhase: 0,
+    lateralOffset: 0,
   };
+}
+
+/**
+ * Compute smooth lateral sidestep + speed yield to avoid other NPCs/pedestrians and the player,
+ * while keeping the walker strictly on the sidewalk (max lateral offset ±2.4 ft).
+ */
+function computeAvoidance(
+  selfId: string,
+  x: number,
+  z: number,
+  dirX: number,
+  dirZ: number,
+  currentLat: number,
+  dt: number,
+  agents: readonly AgentPos[],
+  px: number,
+  pz: number,
+): { lateralOffset: number; speedMult: number } {
+  // Right-hand perpendicular vector on the horizontal plane
+  const rightX = -dirZ;
+  const rightZ = dirX;
+  let desiredLat = 0;
+  let speedMult = 1.0;
+
+  // Check nearby NPCs & pedestrians (personal space ~3.8 ft)
+  for (const a of agents) {
+    if (a.id === selfId) continue;
+    const dx = a.x - x;
+    const dz = a.z - z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.001 || dist > 4.6) continue;
+
+    const ahead = dx * dirX + dz * dirZ;
+    const side = dx * rightX + dz * rightZ;
+
+    if (dist < 3.8 && ahead > -1.2) {
+      const pushMag = ((3.8 - dist) / 3.8) * 2.2;
+      // Steer politely to the right when head-on, or away from whichever side the other person is on
+      const pushSign = Math.abs(side) < 0.25 ? 1 : side > 0 ? -1 : 1;
+      desiredLat += pushSign * pushMag;
+
+      if (ahead > 0 && dist < 2.35 && Math.abs(side) < 1.1) {
+        speedMult = Math.min(speedMult, 0.25);
+      }
+    }
+  }
+
+  // Gentle avoidance around the player (~3.4 ft)
+  const pdx = px - x;
+  const pdz = pz - z;
+  const pdist = Math.hypot(pdx, pdz);
+  if (pdist > 0.001 && pdist < 3.6) {
+    const pAhead = pdx * dirX + pdz * dirZ;
+    const pSide = pdx * rightX + pdz * rightZ;
+    if (pAhead > -0.8) {
+      const pushMag = ((3.6 - pdist) / 3.6) * 2.3;
+      const pushSign = Math.abs(pSide) < 0.25 ? 1 : pSide > 0 ? -1 : 1;
+      desiredLat += pushSign * pushMag;
+      if (pAhead > 0 && pdist < 2.1 && Math.abs(pSide) < 1.1) {
+        speedMult = Math.min(speedMult, 0.18);
+      }
+    }
+  }
+
+  // Clamp strictly to sidewalk corridor width
+  desiredLat = Math.max(-2.35, Math.min(2.35, desiredLat));
+  const nextLat = currentLat + (desiredLat - currentLat) * Math.min(1, dt * 4.5);
+  return { lateralOffset: nextLat, speedMult };
 }
 
 export function updateNpc(
   npc: BuiltNpc,
   dt: number,
-  t: number,
+  _t: number,
   px: number,
   pz: number,
   isTalking: boolean,
+  agents: readonly AgentPos[] = [],
 ): void {
   const distToPlayer = Math.hypot(px - npc.x, pz - npc.z);
   // Pause & smoothly turn to face player when in dialogue (or very close)
-  if (isTalking || distToPlayer < 9) {
+  if (isTalking || distToPlayer < 8.5) {
     const faceYaw = Math.atan2(px - npc.x, pz - npc.z);
     npc.yaw = lerpYaw(npc.yaw, faceYaw, Math.min(1, dt * 6));
     npc.group.rotation.y = npc.yaw;
-    animateRig(npc.rig, false, npc.walkPhase, t + npc.spec.x * 0.1);
+    npc.vx = 0;
+    npc.vz = 0;
+    updateSkeletalRig(npc.rig, dt, false);
     return;
   }
 
@@ -486,165 +1079,300 @@ export function updateNpc(
   if (patrol && patrol.length > 1) {
     if (npc.pauseTimer > 0) {
       npc.pauseTimer -= dt;
-      animateRig(npc.rig, false, npc.walkPhase, t + npc.spec.x * 0.1);
+      npc.vx = 0;
+      npc.vz = 0;
+      updateSkeletalRig(npc.rig, dt, false);
       return;
     }
     const [tx, tz] = patrol[npc.patrolIdx];
     const dx = tx - npc.x;
     const dz = tz - npc.z;
     const d = Math.hypot(dx, dz);
-    if (d < 0.45) {
+    if (d < 0.5) {
       npc.patrolIdx = (npc.patrolIdx + 1) % patrol.length;
       npc.pauseTimer = 3.5 + (Math.abs(npc.spec.x) % 3);
-      animateRig(npc.rig, false, npc.walkPhase, t);
+      npc.vx = 0;
+      npc.vz = 0;
+      updateSkeletalRig(npc.rig, dt, false);
       return;
     }
-    const speed = 3.2;
+
+    const dirX = dx / d;
+    const dirZ = dz / d;
+    const avoid = computeAvoidance(
+      'npc:' + npc.spec.id,
+      npc.x,
+      npc.z,
+      dirX,
+      dirZ,
+      npc.lateralOffset,
+      dt,
+      agents,
+      px,
+      pz,
+    );
+    const prevLat = npc.lateralOffset;
+    npc.lateralOffset = avoid.lateralOffset;
+
+    const baseSpeed = 3.2;
+    const speed = baseSpeed * avoid.speedMult;
     const step = Math.min(d, speed * dt);
-    npc.x += (dx / d) * step;
-    npc.z += (dz / d) * step;
-    const targetYaw = Math.atan2(dx, dz);
+    const rightX = -dirZ;
+    const rightZ = dirX;
+    const latDelta = npc.lateralOffset - prevLat;
+
+    const moveX = dirX * step + rightX * latDelta;
+    const moveZ = dirZ * step + rightZ * latDelta;
+    npc.x += moveX;
+    npc.z += moveZ;
+    npc.vx = dt > 0 ? moveX / dt : 0;
+    npc.vz = dt > 0 ? moveZ / dt : 0;
+
+    const targetYaw = Math.atan2(dirX, dirZ);
     npc.yaw = lerpYaw(npc.yaw, targetYaw, Math.min(1, dt * 5));
     npc.group.position.x = npc.x;
     npc.group.position.z = npc.z;
     npc.group.rotation.y = npc.yaw;
-    npc.walkPhase += step * 1.15;
-    animateRig(npc.rig, true, npc.walkPhase, t);
+    updateSkeletalRig(npc.rig, dt, speed > 0.4, speed / 3.4);
   } else {
     npc.yaw = lerpYaw(npc.yaw, npc.spec.yaw, Math.min(1, dt * 3));
     npc.group.rotation.y = npc.yaw;
-    animateRig(npc.rig, false, npc.walkPhase, t + npc.spec.x * 0.1);
+    npc.vx = 0;
+    npc.vz = 0;
+    updateSkeletalRig(npc.rig, dt, false);
   }
 }
 
 // ============================================================================
-// Shifting Daylight vs. Evening Sidewalk Crowds (16 background 1925 pedestrians)
+// Shifting Daylight vs. Evening Sidewalk Crowds (20 rigged 1925 pedestrians)
+// ~45% women in 1925 dresses & cloche hats, plus 3 Benton High "B" varsity sweater students
 // Strictly on outer storefront sidewalks (y = 0.50) or courthouse perimeter walks (y = 0.42)
 // ============================================================================
 export function buildCrowd(): CrowdSystem {
   const group = new THREE.Group();
   const pedestrians: Pedestrian[] = [];
 
-  // Safe sidewalk centerlines:
-  // North walk: z = -148.0 (storefront -154.1, curb -142.1)
-  // South walk: z =  162.3 (curb 156.3, storefront 168.3)
-  // West walk:  x = -155.6 (storefront -161.6, curb -149.6)
-  // East walk:  x =  155.2 (curb 149.2, storefront 161.2)
-  // Courthouse perimeter walk (y = 0.42): x = ±124, z = -119 / 138
+  const skin = (i: number) => BENTON_1925_SKIN_TONES[i % BENTON_1925_SKIN_TONES.length];
+
   const defs: Array<{
     schedule: CrowdSchedule;
     y: number;
     speed: number;
     path: ReadonlyArray<readonly [number, number]>;
-    app: RigAppearance;
+    app: CharacterAppearance;
   }> = [
-    // ---- ALL-DAY STROLLERS ('both', 6 pedestrians) ----
+    // ---- ALL-DAY STROLLERS ('both', 8 pedestrians: 4 women, 2 Benton High "B" students, 2 men) ----
     {
-      schedule: 'both', y: 0.5, speed: 3.6,
+      schedule: 'both', y: 0.5, speed: 3.5,
       path: [[-140, -148.0], [-42, -148.0], [-140, -148.0]],
-      app: { coat: 0x3b352c, hat: 'boater', dress: false },
+      app: {
+        model: 'male-business', coat: 0x3b352c, tie: 0x4a2424, hat: 'boater',
+        hairColor: 0x4a3828, mustache: true, skinColor: skin(0),
+      },
     },
     {
       schedule: 'both', y: 0.5, speed: 3.3,
       path: [[18, -148.0], [136, -148.0], [18, -148.0]],
-      app: { coat: 0x6b4a56, hat: 'cloche', hatColor: 0x825a66, dress: true },
+      app: {
+        model: 'female-dress', coat: 0x6b3242, hat: 'cloche', hatColor: 0x7e4252,
+        hairColor: 0x4a3020, skinColor: skin(1),
+      },
+    },
+    // Benton High Maroons "B" varsity sweater student #1 (South Side near Woolworth/Saddlery)
+    {
+      schedule: 'both', y: 0.5, speed: 3.6,
+      path: [[-132, 162.3], [-32, 162.3], [-132, 162.3]],
+      app: {
+        model: 'male-sweater', coat: 0x6b1420, pants: 0x2f2b26, hat: 'cap', hatColor: 0x58121b,
+        varsityB: true, hairColor: 0x4c3624, skinColor: skin(0), heightScale: 0.96,
+      },
     },
     {
-      schedule: 'both', y: 0.5, speed: 3.5,
-      path: [[-140, 162.3], [-42, 162.3], [-140, 162.3]],
-      app: { coat: 0x2f3b48, hat: 'fedora', hatColor: 0x282624, dress: false },
-    },
-    {
-      schedule: 'both', y: 0.5, speed: 3.4,
+      schedule: 'both', y: 0.5, speed: 3.3,
       path: [[48, 162.3], [142, 162.3], [48, 162.3]],
-      app: { coat: 0x4d6258, hat: 'cloche', hatColor: 0x3b4d44, dress: true },
+      app: {
+        model: 'female-formal', coat: 0x355246, hat: 'cloche', hatColor: 0x2a4238,
+        hairColor: 0x6b3a24, skinColor: skin(2),
+      },
     },
+    // Benton High Maroons "B" varsity sweater student #2 (West Side outside Woolworth's & Christy's)
     {
       schedule: 'both', y: 0.5, speed: 3.7,
-      path: [[-155.6, -134], [-155.6, -34], [-155.6, -134]],
-      app: { coat: 0x463d34, hat: 'boater', dress: false },
+      path: [[-155.6, -134], [-155.6, -24], [-155.6, -134]],
+      app: {
+        model: 'male-sweater', coat: 0x6b1420, pants: 0x34302c, hat: 'none',
+        varsityB: true, hairColor: 0x6e4e2e, skinColor: skin(1), heightScale: 0.95,
+      },
+    },
+    {
+      schedule: 'both', y: 0.5, speed: 3.2,
+      path: [[-155.6, -28], [-155.6, -128], [-155.6, -28]],
+      app: {
+        model: 'female-dress', coat: 0x2e4058, hat: 'cloche', hatColor: 0x3c506a,
+        hairColor: 0x362418, skinColor: skin(0),
+      },
     },
     {
       schedule: 'both', y: 0.5, speed: 3.5,
       path: [[155.2, 46], [155.2, 144], [155.2, 46]],
-      app: { coat: 0x343038, hat: 'fedora', hatColor: 0x2a282c, dress: false },
+      app: {
+        model: 'male-suit', coat: 0x343038, pants: 0x28262c, hat: 'fedora', hatColor: 0x2a282c,
+        hairColor: 0xb8b6b0, glasses: true, mustache: true, skinColor: skin(2),
+      },
+    },
+    {
+      schedule: 'both', y: 0.42, speed: 3.1,
+      path: [[-88, 138], [88, 138], [-88, 138]],
+      app: {
+        model: 'female-formal', coat: 0x8c5662, hat: 'cloche', hatColor: 0x9e6874,
+        hairColor: 0x7c5c34, skinColor: skin(0),
+      },
     },
 
-    // ---- DAYTIME SHOPPERS, FARMERS & CLERKS ('day', 5 pedestrians) ----
+    // ---- DAYTIME SHOPPERS, FARMERS & BENTON HIGH STUDENT ('day', 6 pedestrians: 2 women, 1 BHS student, 3 men) ----
     {
       schedule: 'day', y: 0.5, speed: 3.2,
       path: [[-155.6, 48], [-155.6, 144], [-155.6, 48]],
-      app: { coat: 0x625442, hat: 'cap', hatColor: 0x4a3e30, dress: false, vest: 0x483e32 },
+      app: {
+        model: 'male-farmer', coat: 0x786852, pants: 0x38424d, hat: 'none', hatColor: 0x9c8b6a,
+        mustache: true, skinColor: skin(4),
+      },
     },
     {
       schedule: 'day', y: 0.5, speed: 3.1,
       path: [[155.2, -132], [155.2, -34], [155.2, -132]],
-      app: { coat: 0x7c6a54, hat: 'cloche', hatColor: 0x9e8868, dress: true },
+      app: {
+        model: 'female-dress', coat: 0xc2b294, hat: 'cloche', hatColor: 0xa69474,
+        hairColor: 0x5c3e26, skinColor: skin(1),
+      },
     },
+    // Benton High Maroons "B" varsity sweater student #3 (Courthouse South Lawn Walk)
     {
-      schedule: 'day', y: 0.42, speed: 3.4,
-      path: [[-110, 138], [110, 138], [-110, 138]],
-      app: { coat: 0xc8bca4, pants: 0x3a342c, hat: 'boater', dress: false },
+      schedule: 'day', y: 0.42, speed: 3.5,
+      path: [[92, 138], [-92, 138], [92, 138]],
+      app: {
+        model: 'male-sweater', coat: 0x6b1420, pants: 0x2c2824, hat: 'cap', hatColor: 0x423830,
+        varsityB: true, hairColor: 0x3c2a1c, skinColor: skin(2), heightScale: 0.94,
+      },
     },
     {
       schedule: 'day', y: 0.42, speed: 3.3,
       path: [[-110, -119], [110, -119], [-110, -119]],
-      app: { coat: 0x3a342e, hat: 'cap', hatColor: 0x322c26, dress: false },
+      app: {
+        model: 'male-business', coat: 0x463d34, tie: 0x263242, hat: 'fedora', hatColor: 0x322b24,
+        hairColor: 0x423224, skinColor: skin(3),
+      },
+    },
+    {
+      schedule: 'day', y: 0.5, speed: 3.1,
+      path: [[-112, 162.3], [-48, 162.3], [-112, 162.3]],
+      app: {
+        model: 'male-farmer', coat: 0x645848, pants: 0x323a44, hat: 'none', hatColor: 0x8a7a5e,
+        skinColor: skin(4),
+      },
     },
     {
       schedule: 'day', y: 0.5, speed: 3.0,
-      path: [[-112, 162.3], [-56, 162.3], [-112, 162.3]],
-      app: { coat: 0x5c4c3c, hat: 'cap', hatColor: 0x483a2c, dress: false },
+      path: [[105, -148.0], [18, -148.0], [105, -148.0]],
+      app: {
+        model: 'female-formal', coat: 0x44586a, hat: 'cloche', hatColor: 0x344656,
+        hairColor: 0x8a6c3e, skinColor: skin(0),
+      },
     },
 
-    // ---- EVENING THEATREGOERS & STROLLING COUPLES ('evening', 6 pedestrians) ----
+    // ---- EVENING THEATREGOERS & STROLLING COUPLES ('evening', 6 pedestrians: 3 women, 3 men) ----
     {
       schedule: 'evening', y: 0.5, speed: 3.3,
       path: [[158, 162.3], [218, 162.3], [158, 162.3]],
-      app: { coat: 0x1e2028, hat: 'fedora', hatColor: 0x1a1a20, dress: false },
+      app: {
+        model: 'male-business', coat: 0x1e2028, tie: 0x5c1e26, hat: 'fedora', hatColor: 0x1a1a20,
+        hairColor: 0x32261c, skinColor: skin(0),
+      },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.3,
       path: [[161, 164.0], [221, 164.0], [161, 164.0]],
-      app: { coat: 0x7c3448, hat: 'cloche', hatColor: 0x944258, dress: true },
+      app: {
+        model: 'female-formal', coat: 0x7c2a3e, hat: 'cloche', hatColor: 0x94384e,
+        hairColor: 0x4c2c1c, skinColor: skin(1),
+      },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.1,
       path: [[155.2, 72], [155.2, 158], [186, 162.3], [155.2, 158], [155.2, 72]],
-      app: { coat: 0x262834, hat: 'boater', dress: false },
+      app: {
+        model: 'male-suit', coat: 0x262834, pants: 0x1e202a, hat: 'boater',
+        hairColor: 0x9c9892, mustache: true, skinColor: skin(2),
+      },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.0,
       path: [[72, 162.3], [178, 162.3], [72, 162.3]],
-      app: { coat: 0x3b4c62, hat: 'cloche', hatColor: 0x52647c, dress: true },
+      app: {
+        model: 'female-dress', coat: 0x2c425c, hat: 'cloche', hatColor: 0x3e5672,
+        hairColor: 0x6c4c2a, skinColor: skin(0),
+      },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.2,
       path: [[198, 162.3], [226, 162.3], [198, 162.3]],
-      app: { coat: 0x2c2420, hat: 'fedora', hatColor: 0x241e1a, dress: false },
+      app: {
+        model: 'male-business', coat: 0x2c2420, tie: 0x3a2e26, hat: 'fedora', hatColor: 0x241e1a,
+        hairColor: 0x4a3828, skinColor: skin(1),
+      },
     },
     {
       schedule: 'evening', y: 0.42, speed: 2.9,
       path: [[-70, 138], [70, 138], [-70, 138]],
-      app: { coat: 0x583c5c, hat: 'cloche', hatColor: 0x6e4e72, dress: true },
+      app: {
+        model: 'female-formal', coat: 0x56385a, hat: 'cloche', hatColor: 0x6c4a70,
+        hairColor: 0x3a281e, skinColor: skin(0),
+      },
     },
   ];
 
   defs.forEach((d, idx) => {
-    const rig = buildArticulatedRig(d.app);
+    const id = `ped:${idx}`;
+    const isStudent = Boolean(d.app.varsityB);
+    const isWoman = d.app.model === 'female-dress' || d.app.model === 'female-formal';
+    const isFarmer = d.app.model === 'male-farmer';
+    const displayName = isStudent
+      ? 'Benton High Student'
+      : d.schedule === 'evening'
+        ? isWoman
+          ? 'Evening Theatregoer'
+          : 'Evening Stroller'
+        : isFarmer
+          ? 'Franklin County Farmer'
+          : isWoman
+            ? 'Benton Shopper'
+            : 'Benton Townsfolk';
+    const role = isStudent
+      ? 'Benton High Maroons · Public Square'
+      : d.schedule === 'evening'
+        ? '1925 Evening · Public Square'
+        : isFarmer
+          ? 'Franklin County · Market Day'
+          : 'Benton Resident · Public Square';
+
+    const rig = buildSkeletalRig(d.app, true);
     const [sx, sz] = d.path[0];
     const [nx, nz] = d.path[1] ?? d.path[0];
-    // Spread initial positions along first segment so they don't clump
-    const f = ((idx * 0.31) % 0.85) + 0.05;
+    const f = ((idx * 0.29) % 0.82) + 0.08;
     const x = sx + (nx - sx) * f;
     const z = sz + (nz - sz) * f;
     const yaw = Math.atan2(nx - sx, nz - sz);
 
     rig.group.position.set(x, d.y, z);
     rig.group.rotation.y = yaw;
+    rig.group.userData = { pedestrianId: id };
     group.add(rig.group);
 
     pedestrians.push({
+      id,
+      displayName,
+      role,
+      isStudent,
       rig,
       schedule: d.schedule,
       path: d.path,
@@ -652,10 +1380,12 @@ export function buildCrowd(): CrowdSystem {
       segIdx: 1,
       speed: d.speed,
       pauseTimer: 0,
-      walkPhase: idx * 1.3,
       x,
       z,
+      vx: 0,
+      vz: 0,
       yaw,
+      lateralOffset: 0,
     });
   });
 
@@ -676,12 +1406,39 @@ export function setCrowdTime(sys: CrowdSystem, tod: TimeOfDay): void {
   }
 }
 
-export function updateCrowd(sys: CrowdSystem, dt: number, t: number): void {
+export function updateCrowd(
+  sys: CrowdSystem,
+  dt: number,
+  t: number,
+  px = 9999,
+  pz = 9999,
+  extraAgents: readonly AgentPos[] = [],
+  activePedestrianId: string | null = null,
+): void {
+  // Build combined list of active agents (pedestrians + named NPCs) for collision avoidance
+  const agents: AgentPos[] = [...extraAgents];
   for (const p of sys.pedestrians) {
     if (!p.rig.group.visible) continue;
+    agents.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+  }
+
+  for (const p of sys.pedestrians) {
+    if (!p.rig.group.visible) continue;
+    // Pause & smoothly turn to face the player when chatting
+    if (activePedestrianId === p.id) {
+      const faceYaw = Math.atan2(px - p.x, pz - p.z);
+      p.yaw = lerpYaw(p.yaw, faceYaw, Math.min(1, dt * 6));
+      p.rig.group.rotation.y = p.yaw;
+      p.vx = 0;
+      p.vz = 0;
+      updateSkeletalRig(p.rig, dt, false);
+      continue;
+    }
     if (p.pauseTimer > 0) {
       p.pauseTimer -= dt;
-      animateRig(p.rig, false, p.walkPhase, t + p.x * 0.05);
+      p.vx = 0;
+      p.vz = 0;
+      updateSkeletalRig(p.rig, dt, false);
       continue;
     }
 
@@ -690,23 +1447,52 @@ export function updateCrowd(sys: CrowdSystem, dt: number, t: number): void {
     const dz = tz - p.z;
     const d = Math.hypot(dx, dz);
 
-    if (d < 0.6) {
+    if (d < 0.7) {
       p.segIdx = (p.segIdx + 1) % p.path.length;
-      // Occasional brief pause as if glancing in a shop window
-      p.pauseTimer = (Math.abs(Math.sin(t + p.x)) > 0.65) ? 2.2 : 0.2;
-      animateRig(p.rig, false, p.walkPhase, t);
+      p.pauseTimer = Math.abs(Math.sin(t + p.x)) > 0.68 ? 2.1 : 0.25;
+      p.vx = 0;
+      p.vz = 0;
+      updateSkeletalRig(p.rig, dt, false);
       continue;
     }
 
-    const step = Math.min(d, p.speed * dt);
-    p.x += (dx / d) * step;
-    p.z += (dz / d) * step;
-    const targetYaw = Math.atan2(dx, dz);
+    const dirX = dx / d;
+    const dirZ = dz / d;
+    const avoid = computeAvoidance(
+      p.id,
+      p.x,
+      p.z,
+      dirX,
+      dirZ,
+      p.lateralOffset,
+      dt,
+      agents,
+      px,
+      pz,
+    );
+
+    const prevLat = p.lateralOffset;
+    p.lateralOffset = avoid.lateralOffset;
+
+    const effSpeed = p.speed * avoid.speedMult;
+    const step = Math.min(d, effSpeed * dt);
+    const rightX = -dirZ;
+    const rightZ = dirX;
+    const latDelta = p.lateralOffset - prevLat;
+
+    const moveX = dirX * step + rightX * latDelta;
+    const moveZ = dirZ * step + rightZ * latDelta;
+
+    p.x += moveX;
+    p.z += moveZ;
+    p.vx = dt > 0 ? moveX / dt : 0;
+    p.vz = dt > 0 ? moveZ / dt : 0;
+
+    const targetYaw = Math.atan2(dirX, dirZ);
     p.yaw = lerpYaw(p.yaw, targetYaw, Math.min(1, dt * 6));
 
     p.rig.group.position.set(p.x, p.y, p.z);
     p.rig.group.rotation.y = p.yaw;
-    p.walkPhase += step * 1.15;
-    animateRig(p.rig, true, p.walkPhase, t);
+    updateSkeletalRig(p.rig, dt, effSpeed > 0.4, effSpeed / 3.4);
   }
 }

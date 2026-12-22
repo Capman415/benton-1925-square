@@ -197,6 +197,28 @@ export class Hud {
     };
   }
 
+  openTownsfolkRemark(name: string, role: string, remark: string): void {
+    this.closeInspect();
+    this.dialogueEl.innerHTML = `
+      <div class="dialogue-head">
+        <div>
+          <p class="eyebrow">${role}</p>
+          <h2>${name}</h2>
+        </div>
+        <button type="button" class="drawer-close" data-close="dialogue">Close</button>
+      </div>
+      <p class="speech">${remark}</p>
+    `;
+    this.dialogueEl.classList.remove('hidden');
+    this.dialogueEl.onclick = (e) => {
+      const t = (e.target as HTMLElement).closest('button') as HTMLElement | null;
+      if (!t) return;
+      if (t.dataset.close === 'dialogue') {
+        this.closeDialogue();
+      }
+    };
+  }
+
   closeDialogue(): void {
     this.dialogueEl.classList.add('hidden');
     this.onCloseDialogue();

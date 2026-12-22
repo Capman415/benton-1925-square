@@ -1,5 +1,26 @@
 import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { assetUrl } from '../assetUrl';
 import { LAYOUT } from '../data/layout';
+
+const gltfLoader = new GLTFLoader();
+let modelTCache: Promise<GLTF> | null = null;
+let horseCache: Promise<GLTF> | null = null;
+
+function loadModelT(): Promise<GLTF> {
+  if (!modelTCache) {
+    modelTCache = gltfLoader.loadAsync(assetUrl('models/model-t.glb'));
+  }
+  return modelTCache;
+}
+
+function loadHorse(): Promise<GLTF> {
+  if (!horseCache) {
+    horseCache = gltfLoader.loadAsync(assetUrl('models/horse.glb'));
+  }
+  return horseCache;
+}
 
 export type VehicleKind = 'touring' | 'sedan' | 'coupe' | 'truck';
 
@@ -8,7 +29,9 @@ export interface BuiltVehicle {
   wheels: THREE.Object3D[];
   headlightMats: THREE.MeshStandardMaterial[];
   tailLampMats: THREE.MeshStandardMaterial[];
+  headlightBeams?: THREE.Mesh[];
   headlightLight?: THREE.PointLight;
+  lastHeadEmissive?: number;
 }
 
 export interface CruisingCar {
@@ -20,10 +43,7 @@ export interface CruisingCar {
 
 export interface HorseCart {
   group: THREE.Group;
-  headPivot: THREE.Group;
-  tailPivot: THREE.Group;
-  earL: THREE.Object3D;
-  earR: THREE.Object3D;
+  mixer: THREE.AnimationMixer | null;
 }
 
 export interface VehicleSystem {
@@ -515,6 +535,141 @@ function build1920sCar(kind: VehicleKind, bodyColor: number, withPointLight = fa
   return { group, wheels, headlightMats, tailLampMats, headlightLight };
 }
 
+
+function buildModelTGlb(bodyColor: number, withPointLight = false): BuiltVehicle {
+  const group = new THREE.Group();
+  const wheels: THREE.Object3D[] = [];
+  const headlightMats: THREE.MeshStandardMaterial[] = [];
+  const tailLampMats: THREE.MeshStandardMaterial[] = [];
+  const headlightBeams: THREE.Mesh[] = [];
+
+  // Subtle warm evening headlight glow cones (+X is forward)
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xffe4a8,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (const sz of [-1, 1]) {
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.45, 7.5, 12, 1, true), beamMat);
+    beam.rotation.z = Math.PI / 2;
+    beam.position.set(8.6, 2.35, sz * 1.45);
+    beam.visible = false;
+    group.add(beam);
+    headlightBeams.push(beam);
+  }
+
+  // Rear red tail lamp (-X)
+  const tailMat = new THREE.MeshStandardMaterial({
+    color: 0xaa2020,
+    emissive: 0xff2820,
+    emissiveIntensity: 0.05,
+    roughness: 0.25,
+  });
+  tailLampMats.push(tailMat);
+  const tailLamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), tailMat);
+  tailLamp.position.set(-5.7, 2.1, -1.65);
+  group.add(tailLamp);
+
+  let headlightLight: THREE.PointLight | undefined;
+  if (withPointLight) {
+    headlightLight = new THREE.PointLight(0xffd27a, 0, 32, 1.5);
+    headlightLight.position.set(7.4, 2.5, 0);
+    group.add(headlightLight);
+  }
+
+  const built: BuiltVehicle = {
+    group,
+    wheels,
+    headlightMats,
+    tailLampMats,
+    headlightBeams,
+    headlightLight,
+    lastHeadEmissive: 0.05,
+  };
+
+  void loadModelT().then((gltf) => {
+    const clone = gltf.scene.clone(true);
+
+    // Repaint model-t.glb materials to authentic 1925 Ford finishes (black / Brewster green / maroon + brass)
+    clone.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const remap = (origMat: THREE.Material): THREE.Material => {
+        const m = origMat.clone() as THREE.MeshStandardMaterial;
+        const n = (m.name || '').trim();
+        if (n === 'mat16') {
+          // Body & cabin -> glossy 1925 Ford enamel
+          m.color.setHex(bodyColor);
+          m.roughness = 0.28;
+          m.metalness = 0.26;
+        } else if (n === 'mat17') {
+          // Radiator grille & dark body trim
+          m.color.setHex(0x16181a);
+          m.roughness = 0.42;
+          m.metalness = 0.55;
+        } else if (n === 'mat18') {
+          // Polished brass radiator shell & bezel
+          m.color.setHex(0xd6a444);
+          m.roughness = 0.26;
+          m.metalness = 0.74;
+        } else if (n === 'mat19') {
+          // Varnished wooden wheel spokes & trim
+          m.color.setHex(0x7a4e26);
+          m.roughness = 0.6;
+          m.metalness = 0.14;
+        } else if (n === 'mat20') {
+          // Dark leather interior seats
+          m.color.setHex(0x2e1e16);
+          m.roughness = 0.78;
+        } else if (n === 'mat23') {
+          // Black rubber tires & fenders
+          m.color.setHex(0x141416);
+          m.roughness = 0.88;
+          m.metalness = 0.05;
+        } else if (n === 'mat12') {
+          // Headlight lenses (wired to Evening glow)
+          m.color.setHex(0xfff0c8);
+          m.emissive = new THREE.Color(0xffcf70);
+          m.emissiveIntensity = built.lastHeadEmissive ?? 0.05;
+          m.roughness = 0.2;
+          headlightMats.push(m);
+        } else if (n === 'mat25') {
+          // Windshield & cabin glass
+          m.color.setHex(0xc8d8dc);
+          m.transparent = true;
+          m.opacity = 0.42;
+          m.roughness = 0.12;
+          m.metalness = 0.25;
+        } else if (n === 'mat15' || n === 'mat22') {
+          // Brushed steel/nickel hardware
+          m.color.setHex(0x787e84);
+          m.roughness = 0.35;
+          m.metalness = 0.72;
+        }
+        return m;
+      };
+
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map(remap)
+        : remap(mesh.material);
+    });
+
+    // Scale to accurate 1925 Ford Model T Sedan dimensions (~11.3 ft long, ~6.5 ft tall, ~5.2 ft wide)
+    clone.scale.set(8.9, 7.6, 9.8);
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(clone);
+    clone.position.y = -box.min.y;
+    group.add(clone);
+  });
+
+  return built;
+}
+
 function buildHorseDrawnCart(): HorseCart {
   const group = new THREE.Group();
 
@@ -523,12 +678,7 @@ function buildHorseDrawnCart(): HorseCart {
   const ironMat = new THREE.MeshStandardMaterial({ color: 0x262628, roughness: 0.65, metalness: 0.55 });
   const sackMat = new THREE.MeshStandardMaterial({ color: 0xb59b72, roughness: 0.95 });
   const crateMat = new THREE.MeshStandardMaterial({ color: 0x8f6e48, roughness: 0.9 });
-
-  const bayMat = new THREE.MeshStandardMaterial({ color: 0x6c3a20, roughness: 0.82 });
-  const maneMat = new THREE.MeshStandardMaterial({ color: 0x1e1510, roughness: 0.92 });
-  const hoofMat = new THREE.MeshStandardMaterial({ color: 0x241d18, roughness: 0.78 });
   const harnessMat = new THREE.MeshStandardMaterial({ color: 0x2b1d12, roughness: 0.7 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xb8964c, roughness: 0.38, metalness: 0.7 });
 
   // ---- Wooden Farm Wagon / Cart (centered around x = -3.8) ----
   const cartX = -3.8;
@@ -639,125 +789,82 @@ function buildHorseDrawnCart(): HorseCart {
     group.add(shaft);
   }
 
-  // ---- Hitched Bay Horse (centered around x = +3.9, facing +X) ----
-  const horseX = 3.9;
-  const horse = new THREE.Group();
-  horse.position.set(horseX, 0, 0);
-  group.add(horse);
+  // ---- Hitched Rigged Bay Horse (horse.glb, centered at x = +3.6, facing +X) ----
+  const horseX = 3.6;
+  const horseGroup = new THREE.Group();
+  horseGroup.position.set(horseX, 0, 0);
+  group.add(horseGroup);
 
-  // Barrel torso
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.06, 3.6, 12), bayMat);
-  barrel.rotation.z = Math.PI / 2;
-  barrel.position.set(0, 3.85, 0);
-  barrel.castShadow = true;
-  horse.add(barrel);
+  // Leather harness traces connecting horse shoulders to the cart singletree & reins to driver bench
+  for (const sz of [-1, 1]) {
+    const trace = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, 0.06), harnessMat);
+    trace.position.set(2.2, 3.1, sz * 0.98);
+    trace.rotation.z = 0.1;
+    group.add(trace);
 
-  // Rounded chest & rump
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(1.04, 12, 10), bayMat);
-  chest.position.set(1.68, 3.92, 0);
-  chest.castShadow = true;
-  horse.add(chest);
-
-  const rump = new THREE.Mesh(new THREE.SphereGeometry(1.08, 12, 10), bayMat);
-  rump.position.set(-1.68, 3.92, 0);
-  rump.castShadow = true;
-  horse.add(rump);
-
-  // 4 legs with hooves
-  const legCoords: Array<[number, number]> = [
-    [1.45, -0.58],
-    [1.45, 0.58],
-    [-1.45, -0.58],
-    [-1.45, 0.58],
-  ];
-  for (const [lx, lz] of legCoords) {
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 1.75, 8), bayMat);
-    upper.position.set(lx, 2.65, lz);
-    upper.castShadow = true;
-    horse.add(upper);
-
-    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 1.55, 8), bayMat);
-    lower.position.set(lx, 1.05, lz);
-    lower.castShadow = true;
-    horse.add(lower);
-
-    const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.3, 8), hoofMat);
-    hoof.position.set(lx, 0.15, lz);
-    horse.add(hoof);
+    const rein = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.05, 0.05), harnessMat);
+    rein.position.set(2.6, 4.55, sz * 0.52);
+    rein.rotation.z = 0.06;
+    group.add(rein);
   }
+  const singletree = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 2.5), darkWoodMat);
+  singletree.position.set(cartX + bedLen * 0.5 + 0.35, 2.8, 0);
+  group.add(singletree);
 
-  // Leather harness collar, saddle pad & breeching strap
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.16, 8, 14), harnessMat);
-  collar.rotation.y = Math.PI / 2;
-  collar.rotation.x = 0.25;
-  collar.position.set(2.05, 4.35, 0);
-  horse.add(collar);
+  const horseCart: HorseCart = { group, mixer: null };
 
-  const girth = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.08, 6, 16), harnessMat);
-  girth.rotation.y = Math.PI / 2;
-  girth.position.set(0.35, 3.85, 0);
-  horse.add(girth);
+  void loadHorse().then((gltf) => {
+    const clone = SkeletonUtils.clone(gltf.scene);
+    clone.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      m.receiveShadow = true;
+    });
 
-  const brassBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), brassMat);
-  brassBuckle.position.set(2.1, 4.75, 0.72);
-  horse.add(brassBuckle);
+    const mixer = new THREE.AnimationMixer(clone);
+    const clips = gltf.animations;
+    const idleClip =
+      clips.find((c) => /\|idle$/i.test(c.name)) ??
+      clips.find((c) => /idle/i.test(c.name)) ??
+      clips[0];
+    if (idleClip) {
+      const act = mixer.clipAction(idleClip);
+      act.timeScale = 0.85;
+      act.play();
+      mixer.update(0.1);
+    }
 
-  // Pivoting neck + head (for subtle idle nod)
-  const headPivot = new THREE.Group();
-  headPivot.position.set(1.95, 4.3, 0);
-  horse.add(headPivot);
+    // Measure skinned bbox in Idle pose to plant hooves squarely on the brick street (y = 0)
+    clone.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    clone.traverse((o) => {
+      const sm = o as THREE.SkinnedMesh;
+      if (sm.isMesh || sm.isSkinnedMesh) {
+        const pos = sm.geometry.attributes.position;
+        if (!pos) return;
+        for (let i = 0; i < pos.count; i += 2) {
+          sm.getVertexPosition(i, v);
+          v.applyMatrix4(sm.matrixWorld);
+          box.expandByPoint(v);
+        }
+      }
+    });
 
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.72, 2.05, 10), bayMat);
-  neck.position.set(0.55, 0.78, 0);
-  neck.rotation.z = -0.52;
-  neck.castShadow = true;
-  headPivot.add(neck);
+    // Scale to ~5.2 ft shoulder height / ~6.5 ft ear tips / ~7.6 ft nose-to-tail
+    const scale = 1.34;
+    const wrapper = new THREE.Group();
+    wrapper.rotation.y = Math.PI / 2; // horse.glb faces +Z; rotate to face +X in cart shafts
+    wrapper.scale.setScalar(scale);
+    wrapper.position.y = -box.min.y * scale;
+    wrapper.add(clone);
+    horseGroup.add(wrapper);
 
-  const mane = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.8, 0.18), maneMat);
-  mane.position.set(0.18, 1.0, 0);
-  mane.rotation.z = -0.52;
-  headPivot.add(mane);
+    horseCart.mixer = mixer;
+  });
 
-  const skull = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.66, 0.62), bayMat);
-  skull.position.set(1.45, 1.48, 0);
-  skull.rotation.z = -0.35;
-  skull.castShadow = true;
-  headPivot.add(skull);
-
-  const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.5), maneMat);
-  muzzle.position.set(2.18, 1.2, 0);
-  muzzle.rotation.z = -0.35;
-  headPivot.add(muzzle);
-
-  // Bridle strap
-  const bridle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.56, 0.56), harnessMat);
-  bridle.position.set(1.9, 1.32, 0);
-  bridle.rotation.z = -0.35;
-  headPivot.add(bridle);
-
-  // Ears
-  const earGeo = new THREE.ConeGeometry(0.1, 0.42, 6);
-  const earL = new THREE.Mesh(earGeo, bayMat);
-  earL.position.set(1.02, 1.98, -0.2);
-  earL.rotation.z = 0.12;
-  headPivot.add(earL);
-
-  const earR = new THREE.Mesh(earGeo, bayMat);
-  earR.position.set(1.02, 1.98, 0.2);
-  earR.rotation.z = 0.12;
-  headPivot.add(earR);
-
-  // Pivoting flowing tail (for subtle idle sway)
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(-2.55, 4.15, 0);
-  horse.add(tailPivot);
-
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 2.25, 8), maneMat);
-  tail.position.set(-0.22, -1.05, 0);
-  tail.rotation.z = -0.18;
-  tailPivot.add(tail);
-
-  return { group, headPivot, tailPivot, earL, earR };
+  return horseCart;
 }
 
 function buildSquareRoadLoop(): { loop: LoopPoint[]; loopLength: number } {
@@ -847,29 +954,31 @@ export function buildVehicles(): VehicleSystem {
     kind: VehicleKind;
     color: number;
   }> = [
-    // North Side (facing West along right-hand curb, or East)
-    { x: -96, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x18191b },
-    { x: -58, z: nCarZ, yaw: Math.PI, kind: 'touring', color: 0x1c2e24 },
-    { x: 44, z: nCarZ, yaw: Math.PI, kind: 'coupe', color: 0x1c2638 },
-    { x: 92, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x1b1c1e },
+    // North Side (facing West along right-hand curb)
+    { x: -96, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x141518 },
+    { x: -58, z: nCarZ, yaw: Math.PI, kind: 'touring', color: 0x17291f },
+    { x: 44, z: nCarZ, yaw: Math.PI, kind: 'coupe', color: 0x141518 },
+    { x: 92, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x331518 },
     // South Side (x=-105..-55 left open for the hitched horse-drawn farm cart!)
-    { x: -128, z: sCarZ, yaw: 0, kind: 'touring', color: 0x18191b },
-    { x: 56, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x3d1e20 },
+    { x: -128, z: sCarZ, yaw: 0, kind: 'touring', color: 0x141518 },
+    { x: 56, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x331518 },
     { x: 102, z: sCarZ, yaw: 0, kind: 'truck', color: 0x263128 },
     // West Side (facing South)
-    { x: wCarX, z: -86, yaw: -Math.PI / 2, kind: 'coupe', color: 0x18191b },
-    { x: wCarX, z: -48, yaw: -Math.PI / 2, kind: 'touring', color: 0x2b2e33 },
-    { x: wCarX, z: 76, yaw: -Math.PI / 2, kind: 'sedan', color: 0x1c2638 },
+    { x: wCarX, z: -86, yaw: -Math.PI / 2, kind: 'coupe', color: 0x141518 },
+    { x: wCarX, z: -48, yaw: -Math.PI / 2, kind: 'touring', color: 0x17291f },
+    { x: wCarX, z: 76, yaw: -Math.PI / 2, kind: 'sedan', color: 0x141518 },
     // East Side (facing North)
-    { x: eCarX, z: -82, yaw: Math.PI / 2, kind: 'sedan', color: 0x18191b },
-    { x: eCarX, z: 72, yaw: Math.PI / 2, kind: 'touring', color: 0x3d1e20 },
-    { x: eCarX, z: 112, yaw: Math.PI / 2, kind: 'coupe', color: 0x1c2e24 },
+    { x: eCarX, z: -82, yaw: Math.PI / 2, kind: 'sedan', color: 0x141518 },
+    { x: eCarX, z: 72, yaw: Math.PI / 2, kind: 'touring', color: 0x331518 },
+    { x: eCarX, z: 112, yaw: Math.PI / 2, kind: 'coupe', color: 0x17291f },
     // Capitol Theatre block
-    { x: 176, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x18191b },
+    { x: 176, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x141518 },
   ];
 
   for (const s of parkedSpecs) {
-    const v = build1920sCar(s.kind, s.color, false);
+    const v = s.kind === 'truck'
+      ? build1920sCar('truck', s.color, false)
+      : buildModelTGlb(s.color, false);
     v.group.position.set(s.x, 0, s.z);
     v.group.rotation.y = s.yaw;
     group.add(v.group);
@@ -885,12 +994,12 @@ export function buildVehicles(): VehicleSystem {
   // ---- 3 Gently Cruising 1925 Model Ts ----
   const { loop, loopLength } = buildSquareRoadLoop();
   const cruisingSpecs: Array<{ frac: number; kind: VehicleKind; color: number; speed: number }> = [
-    { frac: 0.08, kind: 'touring', color: 0x18191b, speed: 12.5 },
-    { frac: 0.42, kind: 'sedan', color: 0x1c2e24, speed: 11.8 },
-    { frac: 0.76, kind: 'coupe', color: 0x3d1e20, speed: 13.0 },
+    { frac: 0.08, kind: 'touring', color: 0x141518, speed: 12.5 },
+    { frac: 0.42, kind: 'sedan', color: 0x17291f, speed: 11.8 },
+    { frac: 0.76, kind: 'coupe', color: 0x331518, speed: 13.0 },
   ];
   for (const c of cruisingSpecs) {
-    const v = build1920sCar(c.kind, c.color, true);
+    const v = buildModelTGlb(c.color, true);
     const startS = c.frac * loopLength;
     const pose = sampleLoop(loop, loopLength, startS);
     v.group.position.set(pose.x, 0, pose.z);
@@ -913,11 +1022,18 @@ export function setVehiclesNight(sys: VehicleSystem, night: boolean, golden: boo
   const lightIntensity = night ? 18 : golden ? 4 : 0;
 
   const apply = (v: BuiltVehicle, isCruising: boolean) => {
+    const hVal = isCruising ? headEmissive : night ? 1.4 : golden ? 0.35 : 0.05;
+    v.lastHeadEmissive = hVal;
     for (const m of v.headlightMats) {
-      m.emissiveIntensity = isCruising ? headEmissive : night ? 1.4 : golden ? 0.3 : 0.05;
+      m.emissiveIntensity = hVal;
     }
     for (const m of v.tailLampMats) {
       m.emissiveIntensity = isCruising ? tailEmissive : night ? 1.0 : 0.05;
+    }
+    if (v.headlightBeams) {
+      for (const b of v.headlightBeams) {
+        b.visible = night || (golden && isCruising);
+      }
     }
     if (v.headlightLight) {
       v.headlightLight.intensity = lightIntensity;
@@ -931,17 +1047,14 @@ export function setVehiclesNight(sys: VehicleSystem, night: boolean, golden: boo
 export function updateVehicles(
   sys: VehicleSystem,
   dt: number,
-  t: number,
+  _t: number,
   px: number,
   pz: number,
 ): void {
-  // Subtle idle motion on the hitched horse
-  const hc = sys.horseCart;
-  hc.headPivot.rotation.z = Math.sin(t * 0.85) * 0.065;
-  hc.headPivot.rotation.y = Math.sin(t * 0.42) * 0.08;
-  hc.tailPivot.rotation.x = Math.sin(t * 1.4) * 0.14;
-  hc.earL.rotation.x = Math.sin(t * 2.1) * 0.08;
-  hc.earR.rotation.x = Math.sin(t * 2.1 + 0.9) * 0.08;
+  // Skeletal idle animation on the hitched bay horse
+  if (sys.horseCart.mixer) {
+    sys.horseCart.mixer.update(dt);
+  }
 
   // Update cruising Model Ts
   for (const car of sys.cruising) {

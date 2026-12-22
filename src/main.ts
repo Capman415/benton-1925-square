@@ -10,7 +10,9 @@ import { PlayerRig } from './controls/player';
 import { Hud } from './ui/hud';
 import { LANDMARKS } from './data/landmarks';
 import { buildingById } from './data/buildings';
-import { NPCS } from './data/npcs';
+import { NPCS, type NpcSpec } from './data/npcs';
+import { pickTownsfolkRemark } from './data/townsfolkRemarks';
+import type { Pedestrian } from './scene/people';
 import { LocalHistoricalDialogue } from './dialogue/provider';
 import { nextTime, timeLabel } from './scene/atmosphere';
 import { Soundscape } from './audio/soundscape';
@@ -39,7 +41,10 @@ world.build(renderer);
 interior.build();
 hud.mountLandmarks();
 hud.bindChrome();
-hud.onCloseDialogue = () => { world.activeDialogueNpcId = null; };
+hud.onCloseDialogue = () => {
+  world.activeDialogueNpcId = null;
+  world.activeDialoguePedestrianId = null;
+};
 
 let inInterior = false;
 let savedExterior = { x: 0, z: 58, yaw: Math.PI, pitch: -0.02 };
@@ -132,12 +137,70 @@ document.getElementById('btn-lock')?.addEventListener('click', () => {
 });
 document.getElementById('btn-help')?.addEventListener('click', () => hud.toggleHelp());
 
+function openNpcChat(npc: NpcSpec): void {
+  world.activeDialoguePedestrianId = null;
+  world.activeDialogueNpcId = npc.id;
+  hud.openDialogue(npc, dialogue);
+}
+
+function openPedestrianChat(ped: Pedestrian): string {
+  world.activeDialogueNpcId = null;
+  world.activeDialoguePedestrianId = ped.id;
+  const remark = pickTownsfolkRemark(ped.isStudent);
+  hud.openTownsfolkRemark(ped.displayName, ped.role, remark);
+  return remark;
+}
+
+function findNearestNpc(maxDist: number) {
+  let best = null;
+  let bestD = maxDist;
+  for (const n of world.npcs) {
+    const d = Math.hypot(n.x - player.x, n.z - player.z);
+    if (d < bestD) {
+      bestD = d;
+      best = n;
+    }
+  }
+  return best;
+}
+
+function findNearestPedestrian(maxDist: number): Pedestrian | null {
+  let best: Pedestrian | null = null;
+  let bestD = maxDist;
+  for (const p of world.crowd.pedestrians) {
+    if (!p.rig.group.visible) continue;
+    const d = Math.hypot(p.x - player.x, p.z - player.z);
+    if (d < bestD) {
+      bestD = d;
+      best = p;
+    }
+  }
+  return best;
+}
+
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape') {
+    hud.closeDialogue();
+    hud.closeInspect();
+    return;
+  }
   if (e.code === 'KeyE') {
-    if (!inInterior && nearCourthouseEntrance()) {
+    if (inInterior) {
+      if (nearInteriorExit()) exitCourthouse();
+      return;
+    }
+    if (nearCourthouseEntrance()) {
       enterCourthouse('hallway');
-    } else if (inInterior && nearInteriorExit()) {
-      exitCourthouse();
+      return;
+    }
+    const nearNpc = findNearestNpc(16);
+    if (nearNpc) {
+      openNpcChat(nearNpc.spec);
+      return;
+    }
+    const nearPed = findNearestPedestrian(14);
+    if (nearPed) {
+      openPedestrianChat(nearPed);
     }
   }
 });
@@ -191,10 +254,14 @@ canvas.addEventListener('pointerup', (e) => {
       }
       if (obj.userData.npcId) {
         const npc = NPCS.find((n) => n.id === obj?.userData.npcId);
-        if (npc) {
-          world.activeDialogueNpcId = npc.id;
-          hud.openDialogue(npc, dialogue);
-        }
+        if (npc) openNpcChat(npc);
+        return;
+      }
+      if (obj.userData.pedestrianId) {
+        const ped = world.crowd.pedestrians.find(
+          (p) => p.id === obj?.userData.pedestrianId && p.rig.group.visible,
+        );
+        if (ped) openPedestrianChat(ped);
         return;
       }
       if (obj.userData.buildingId) {
@@ -244,11 +311,14 @@ function frame(): void {
       player.mode === 'walk' ? player.z : camera.position.z,
       player.yaw,
     );
-    const nearNpc = world.npcs.find((n) => Math.hypot(n.x - player.x, n.z - player.z) < 16);
+    const nearNpc = findNearestNpc(16);
+    const nearPed = nearNpc ? null : findNearestPedestrian(14);
     if (player.mode === 'walk' && nearCourthouseEntrance()) {
       hud.setPrompt('Press E or click doors to enter Franklin County Courthouse');
     } else if (player.mode === 'walk' && nearNpc) {
       hud.setPrompt(`Press E or click to speak with ${nearNpc.spec.name}`);
+    } else if (player.mode === 'walk' && nearPed) {
+      hud.setPrompt(`Press E or click to chat with ${nearPed.displayName}`);
     } else {
       hud.setPrompt(null);
     }
@@ -288,7 +358,9 @@ declare global {
       enterCourthouse: (view?: InteriorViewId) => void;
       exitCourthouse: () => void;
       openDialogue: (npcId: string) => void;
+      openPedestrianRemark: (index?: number) => { id: string; name: string; role: string; remark: string; isStudent: boolean } | null;
       getNpcPos: (npcId: string) => { x: number; z: number } | null;
+      getPedestrianPos: (index: number) => { x: number; z: number; yaw: number; visible: boolean; isStudent: boolean; displayName: string } | null;
       soundStatus: () => Record<string, unknown>;
     };
   }
@@ -314,14 +386,35 @@ window.__benton = {
   exitCourthouse: () => exitCourthouse(),
   openDialogue: (npcId) => {
     const npc = NPCS.find((n) => n.id === npcId);
-    if (npc) {
-      world.activeDialogueNpcId = npc.id;
-      hud.openDialogue(npc, dialogue);
-    }
+    if (npc) openNpcChat(npc);
+  },
+  openPedestrianRemark: (index = 0) => {
+    const ped = world.crowd.pedestrians[index];
+    if (!ped || !ped.rig.group.visible) return null;
+    const remark = openPedestrianChat(ped);
+    return {
+      id: ped.id,
+      name: ped.displayName,
+      role: ped.role,
+      remark,
+      isStudent: ped.isStudent,
+    };
   },
   getNpcPos: (npcId) => {
     const found = world.npcs.find((n) => n.spec.id === npcId);
     return found ? { x: found.x, z: found.z } : null;
+  },
+  getPedestrianPos: (index) => {
+    const p = world.crowd.pedestrians[index];
+    if (!p) return null;
+    return {
+      x: p.x,
+      z: p.z,
+      yaw: p.yaw,
+      visible: p.rig.group.visible,
+      isStudent: p.isStudent,
+      displayName: p.displayName,
+    };
   },
   soundStatus: () => soundscape.status(),
 };

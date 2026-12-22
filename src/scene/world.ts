@@ -30,6 +30,7 @@ import {
   setCrowdTime,
   updateCrowd,
   updateNpc,
+  type AgentPos,
   type BuiltNpc,
   type CrowdSystem,
 } from './people';
@@ -58,6 +59,7 @@ export class World {
   tod: TimeOfDay = 'day';
   evidenceOn = false;
   activeDialogueNpcId: string | null = null;
+  activeDialoguePedestrianId: string | null = null;
 
   build(renderer: THREE.WebGLRenderer): void {
     this.atmosphere = buildAtmosphere(this.scene);
@@ -98,6 +100,7 @@ export class World {
 
     this.crowd = buildCrowd();
     this.scene.add(this.crowd.group);
+    this.pickables.push(this.crowd.group);
 
     applyTimeOfDay(this.atmosphere, this.tod, renderer);
   }
@@ -132,9 +135,24 @@ export class World {
     this.skyHorizon.update(t);
     updateSidewalkProps(this.sidewalkProps, dt);
     updateVehicles(this.vehicles, dt, t, px, pz);
-    updateCrowd(this.crowd, dt, t);
+
+    const npcAgents: AgentPos[] = this.npcs.map((n) => ({
+      id: 'npc:' + n.spec.id,
+      x: n.x,
+      z: n.z,
+      vx: n.vx,
+      vz: n.vz,
+    }));
+    updateCrowd(this.crowd, dt, t, px, pz, npcAgents, this.activeDialoguePedestrianId);
+
+    const allAgents: AgentPos[] = [...npcAgents];
+    for (const p of this.crowd.pedestrians) {
+      if (p.rig.group.visible) {
+        allAgents.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+      }
+    }
     for (const npc of this.npcs) {
-      updateNpc(npc, dt, t, px, pz, this.activeDialogueNpcId === npc.spec.id);
+      updateNpc(npc, dt, t, px, pz, this.activeDialogueNpcId === npc.spec.id, allAgents);
       const d = Math.hypot(npc.x - px, npc.z - pz);
       npc.label.visible = d < 22;
     }

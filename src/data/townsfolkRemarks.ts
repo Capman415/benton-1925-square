@@ -1,0 +1,91 @@
+/**
+ * Authentic 1925 Benton, Illinois one-line remarks for strolling townsfolk
+ * and Benton High Maroons varsity sweater students on the Public Square.
+ */
+
+export const TOWNSFOLK_REMARKS: readonly string[] = [
+  // Coal mine drama / Orient No. 2 & union talk
+  "They say Orient No. 2 down near West Frankfort hoisted another record day's coal—half of Franklin County works that shaft.",
+  "Union boys from District 12 were arguing half the morning on the courthouse steps; wages are good when the mines run steady, tough when they don't.",
+  "You can smell the soft coal smoke drifting across the square whenever the afternoon shift changes.",
+  "My brother's been waiting on full-time shifts at the mine all month—everybody's watching the Jacksonville Agreement like a hawk.",
+  "When the mine whistle blows five, you'd best be off the sidewalks before the whole crew floods the square.",
+
+  // High prices at the shops
+  "Have you seen what they're asking for calico and flour around the square? A silver dollar doesn't stretch half as far as it used to.",
+  "I checked Woolworth's five-and-dime first, then the dry goods counter—every merchant on the square has marked up his shelf tags since spring.",
+  "A pair of decent work boots or a good harness at Jackson's Saddlery costs a full week's groceries anymore.",
+  "Coffee, sugar, even a haircut—seems like every shopkeeper in Benton raised prices the minute the mines picked back up.",
+
+  // Summer heat / harvest
+  "This Southern Illinois heat could melt the tar right out of the street brick; I'm heading for the shade on the courthouse lawn.",
+  "Farm wagons have been rolling in since dawn loaded with early peaches and sweet corn—looks like a fine Franklin County harvest.",
+  "If this humidity doesn't break by sundown, half of Benton will be fanning themselves on the front porch till midnight.",
+  "Nothing beats a cold cherry phosphate from the drugstore fountain on a blistering afternoon like this.",
+
+  // Capitol Theatre's latest silent movie
+  "Are you going to the Capitol Theatre tonight? I hear the new silent picture has the whole town lined up past the box office.",
+  "You can hear the Capitol's big pipe organ swelling right out onto East Main when the evening matinee lets out.",
+  "My wife insists we get seats early at the Capitol before the newsreel starts—best cooled room in all of Benton.",
+  "Saw the posters outside the Capitol Theatre—a brand-new comedy feature, and the pianist really knows how to keep the crowd laughing.",
+
+  // Model T traffic around the square
+  "Watch your step crossing the brick—there are so many Model T Fords circling the square today a body can hardly hear himself think.",
+  "Used to be nothing but buggies hitched around the courthouse, and now you can't find ten feet of curb without a sputtering tin lizzie.",
+  "A fellow in a brand-new black Model T nearly clipped a farm wagon by the saddlery—folks drive too fast around these corners!",
+  "Saturday traffic around the Public Square is getting downright wild; Sheriff Watkins has his hands full keeping the Fords in line.",
+
+  // Benton High Maroons vs. West Frankfort
+  "Mark my words, the Benton High Maroons are going to run West Frankfort right off the field this fall.",
+  "Nothing gets Franklin County folks louder than a Benton-versus-West Frankfort game—the whole square talks about it for a week.",
+  "Good to see those Benton High boys wearing the maroon 'B' around town; gives the whole square a bit of spirit.",
+];
+
+export const STUDENT_REMARKS: readonly string[] = [
+  "Wait till this fall—our Benton High Maroons are going to mop the field with West Frankfort!",
+  "West Frankfort talks a big game, sure, but nobody in Franklin County beats Benton when we're wearing the maroon 'B'.",
+  "Coach had us running drills in this heat all morning—we're heading straight to the drugstore fountain for a cold soda.",
+  "Half our class is meeting at the Capitol Theatre tonight for the silent picture; you've got to get there early for the balcony seats.",
+  "If Principal sees us loafing around the square before our chores are done, we'll hear about it Monday morning.",
+  "Trying to save up enough dimes for a ticket to the Capitol and a cherry phosphate—prices around the square are rough on a student's pocket!",
+  "My dad still won't let me drive his Model T around the square, says traffic's too thick on market day.",
+  "Benton Township High School pride—maroon and white forever! You coming out to cheer against West Frankfort?",
+];
+
+// Non-repeating shuffle-bag cursors so consecutive chats feel fresh
+let townsfolkOrder: number[] = [];
+let townsfolkCursor = 0;
+let studentOrder: number[] = [];
+let studentCursor = 0;
+
+function nextFromBag(pool: readonly string[], order: number[], cursor: number): {
+  line: string;
+  order: number[];
+  cursor: number;
+} {
+  let nextOrder = order;
+  let nextCursor = cursor;
+  if (nextOrder.length !== pool.length || nextCursor >= nextOrder.length) {
+    nextOrder = pool.map((_, i) => i);
+    for (let i = nextOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [nextOrder[i], nextOrder[j]] = [nextOrder[j], nextOrder[i]];
+    }
+    nextCursor = 0;
+  }
+  const line = pool[nextOrder[nextCursor]];
+  return { line, order: nextOrder, cursor: nextCursor + 1 };
+}
+
+export function pickTownsfolkRemark(isStudent: boolean): string {
+  if (isStudent) {
+    const res = nextFromBag(STUDENT_REMARKS, studentOrder, studentCursor);
+    studentOrder = res.order;
+    studentCursor = res.cursor;
+    return res.line;
+  }
+  const res = nextFromBag(TOWNSFOLK_REMARKS, townsfolkOrder, townsfolkCursor);
+  townsfolkOrder = res.order;
+  townsfolkCursor = res.cursor;
+  return res.line;
+}
