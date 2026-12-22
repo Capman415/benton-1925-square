@@ -679,18 +679,8 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
 
   // 1925 vehicles & South Side horse-drawn farm cart are built by src/scene/vehicles.ts
 
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.22, 28, 8),
-    new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.5 }),
-  );
-  pole.position.set(28, LAWN_Y + 14, 48);
-  group.add(pole);
-  const flag = new THREE.Mesh(
-    new THREE.PlaneGeometry(8, 4.5),
-    new THREE.MeshStandardMaterial({ color: 0xb43333, side: THREE.DoubleSide, roughness: 0.7 }),
-  );
-  flag.position.set(32.2, LAWN_Y + 25, 48);
-  group.add(flag);
+  // The old placeholder plain-red flag and pole on the courthouse lawn were removed;
+  // the period 1925 lawn flags now live in src/scene/flags.ts.
 
   return { group, lampGlobes, lampLights };
 }
