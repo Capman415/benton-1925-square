@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
 import type { StoreTheme } from './textures';
-import { buildShadowboxDisplay } from './windowDisplays';
+import { buildShadowboxDisplay, getPrismTransomTexture } from './windowDisplays';
 import {
   addTransomLettering,
   type NightGlowEntry,
@@ -426,18 +426,21 @@ function addShowcaseSegment(
   seg.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   seg.rotation.y = Math.atan2(-dz, dx);
 
-  const bulkH = 2.35;
+  const isBank = buildingId === 'e1106' || buildingId === 'e1103';
+  const bulkH = isBank ? 3.85 : 2.35;
   const glassH = Math.max(2.2, yTop - bulkH - 0.14);
+  const effectiveBulkMat = isBank ? getWhiteTrimMat() : trimMat;
+  const effectiveInnerMat = isBank ? getTrimMat(0xc4b596) : panelInnerMat;
 
-  // 1) 3D Recessed Paneled Wooden Bulkhead / Kickplate (y = 0 .. 2.35)
-  const bulkBase = new THREE.Mesh(new THREE.BoxGeometry(len, bulkH, 0.36), trimMat);
+  // 1) 3D Recessed Paneled Bulkhead / Kickplate (taller stone bulkhead for banks, low retail wood for shops)
+  const bulkBase = new THREE.Mesh(new THREE.BoxGeometry(len, bulkH, 0.36), effectiveBulkMat);
   bulkBase.position.set(0, bulkH / 2, -0.18);
   bulkBase.castShadow = true;
   bulkBase.receiveShadow = true;
   seg.add(bulkBase);
 
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(len + 0.08, 0.18, 0.46), trimMat);
-  sill.position.set(0, bulkH, -0.12);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(len + 0.08, isBank ? 0.34 : 0.18, isBank ? 0.62 : 0.46), effectiveBulkMat);
+  sill.position.set(0, bulkH, isBank ? -0.06 : -0.12);
   seg.add(sill);
 
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.28, 0.42), trimMat);
@@ -449,11 +452,13 @@ function addShowcaseSegment(
   for (let i = 0; i < panelCount; i++) {
     const px = -(len - 0.32) / 2 + (i + 0.5) * pSlot;
     const pw = Math.max(0.5, pSlot - 0.28);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.14, 1.38, 0.08), trimMat);
-    rim.position.set(px, 1.24, 0.02);
+    const pH = isBank ? 2.45 : 1.38;
+    const pY = isBank ? 2.02 : 1.24;
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.14, pH, 0.08), effectiveBulkMat);
+    rim.position.set(px, pY, 0.02);
     seg.add(rim);
-    const inner = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.1, 1.12, 0.05), panelInnerMat);
-    inner.position.set(px, 1.24, 0.045);
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.1, pH - 0.26, 0.05), effectiveInnerMat);
+    inner.position.set(px, pY, 0.045);
     seg.add(inner);
   }
 
@@ -473,6 +478,7 @@ function addShowcaseSegment(
     nightGlows,
     insetLeft,
     insetRight,
+    isBank,
   });
 
   for (const mx of [-len / 2 + 0.09, len / 2 - 0.09]) {
@@ -601,9 +607,10 @@ function addDividedTransomBand(
   const yc = (yBot + yTop) / 2;
 
   const tGlassMat = new THREE.MeshStandardMaterial({
-    color: 0x3b4d5c,
-    roughness: 0.28,
-    metalness: 0.14,
+    map: getPrismTransomTexture(),
+    color: 0xcbd6dc,
+    roughness: 0.24,
+    metalness: 0.16,
     emissive: new THREE.Color(0x000000),
     emissiveIntensity: 0,
   });

@@ -1024,7 +1024,8 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     const commercialLen = flagship ? span * 0.62 : span * 0.5;
     for (const side of [-1, 1] as const) {
       const front = side < 0 ? cor.aMin : cor.aMax;
-      let s = bs;
+      // Leave west side of South Main clear through z = 408 for 807's long brick wing + 1922 First Baptist Church!
+      let s = d === 'S' && side < 0 ? 408 : bs;
       let i = 0;
       while (Math.abs(s - bs) < commercialLen) {
         const w = 24 + rnd() * 16;

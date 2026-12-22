@@ -5,11 +5,11 @@ import {
   addGhostSigns,
   addHangingBladeSign,
   addTransomLettering,
-  addWindowBoxProps,
   getStorefrontConfig,
   type NightGlowEntry,
 } from './storefrontDressing';
 import { buildFirstNationalBank } from './bank';
+import { addFlatPhotographicWindow } from './windowDisplays';
 import {
   buildRecessedStorefront,
   buildUpperFacade,
@@ -339,18 +339,13 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       const frame = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.4, storeH - 0.8, 0.35), woodMat);
       frame.position.set(bx, storeH / 2 - 0.1, 0.08);
       facade.add(frame);
-      const sf = new THREE.Mesh(new THREE.PlaneGeometry(glassW, storeH - 1.2), storeMat);
-      sf.position.set(bx, storeH / 2 - 0.1, 0.28);
-      sf.userData.buildingId = spec.id;
-      sf.userData.storeTheme = dressing.theme;
-      facade.add(sf);
-      storefronts.push(sf);
+      addFlatPhotographicWindow(facade, spec.id, bx, storeH / 2 - 0.1, 0.44, glassW, storeH - 1.2, nightGlows, {
+        showLettering: spec.id !== 'capitol',
+        parallaxDepth: 0.16,
+      });
 
       if (dressing.transomText) {
         addTransomLettering(facade, dressing.transomText, bx, storeH, glassW, nightGlows);
-      }
-      if (dressing.windowPropKind) {
-        addWindowBoxProps(facade, dressing.windowPropKind, bx, storeH, glassW, nightGlows);
       }
     }
   }
@@ -504,12 +499,10 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const sFrame = new THREE.Mesh(new THREE.BoxGeometry(20, storeH - 0.8, 0.35), woodMat);
     sFrame.position.set(cornerOffset, storeH / 2 - 0.1, 0.08);
     sideFacade.add(sFrame);
-    const sGlass = new THREE.Mesh(new THREE.PlaneGeometry(19, storeH - 1.2), storeMat);
-    sGlass.position.set(cornerOffset, storeH / 2 - 0.1, 0.28);
-    sGlass.userData.buildingId = spec.id;
-    sGlass.userData.storeTheme = dressing.theme;
-    sideFacade.add(sGlass);
-    storefronts.push(sGlass);
+    addFlatPhotographicWindow(sideFacade, spec.id, cornerOffset, storeH / 2 - 0.1, 0.44, 19, storeH - 1.2, nightGlows, {
+      showLettering: true,
+      parallaxDepth: 0.16,
+    });
 
     const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningDark, roughness: 0.78, side: THREE.DoubleSide });
     const sAwn = new THREE.Mesh(new THREE.BoxGeometry(21, 0.22, 5.2), sAwnMat);
@@ -543,18 +536,126 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const wLintel = new THREE.Mesh(new THREE.BoxGeometry(24, 1.1, 0.9), ironMat);
     wLintel.position.set(cOff, storeH + 0.35, 0.32);
     westWrap.add(wLintel);
-    const wGlass = new THREE.Mesh(new THREE.PlaneGeometry(21, storeH - 1.2), storeMat);
-    wGlass.position.set(cOff, storeH / 2 - 0.1, 0.28);
-    wGlass.userData.buildingId = spec.id;
-    wGlass.userData.storeTheme = dressing.theme;
-    westWrap.add(wGlass);
-    storefronts.push(wGlass);
+    addFlatPhotographicWindow(westWrap, spec.id, cOff, storeH / 2 - 0.1, 0.44, 21, storeH - 1.2, nightGlows, {
+      showLettering: true,
+      parallaxDepth: 0.16,
+    });
 
     const wCols = 5;
     for (let i = 0; i < wCols; i++) {
       const wx = -d / 2 + 10 + (i * (d - 18)) / (wCols - 1);
       const wp = addSideWindow(westWrap, rectWinMat, trimMat, ironMat, wx, storeH + 7.6, 3.8, 7.6, false, spec.id);
       windows.push(wp);
+    }
+  }
+
+
+  // 8) East Main Street Corner Building (e1201) South Side Elevation (facing +Z onto East Main Street)
+  // Photo-matched to Google Street View: 6 tall narrow segmental-arched white-trimmed 2nd-floor windows
+  // (single, paired twin, single, single, single) + 4 distinctive diamond-shaped 1st-floor windows!
+  if (spec.id === 'e1201') {
+    const eastMainWall = new THREE.Group();
+    eastMainWall.position.set(cx, 0, spec.z1);
+    group.add(eastMainWall);
+
+    const whiteTrimMat = new THREE.MeshStandardMaterial({ color: 0xeae5da, roughness: 0.52 });
+    const darkGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x1e2830,
+      roughness: 0.24,
+      metalness: 0.16,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0,
+    });
+    nightGlows.push({
+      mat: darkGlassMat,
+      dayIntensity: 0,
+      nightIntensity: 0.55,
+      nightColor: 0xe8a244,
+    });
+
+    // Stepped brick parapet cap & white-painted corner trim strip where storefront meets East Main
+    const sCornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.05, 1.15), trimMat);
+    sCornice.position.set(0, h + 0.25, 0.42);
+    eastMainWall.add(sCornice);
+
+    const cornerTrim = new THREE.Mesh(new THREE.BoxGeometry(0.9, storeH + 0.4, 0.45), whiteTrimMat);
+    cornerTrim.position.set(-w / 2 + 0.45, storeH / 2, 0.14);
+    eastMainWall.add(cornerTrim);
+
+    // 6 tall narrow segmental-arched white-trimmed 2nd-floor windows:
+    // From west (square corner, -w/2) to east (+w/2): single, paired twin, single, single, single
+    const winY2 = storeH + (h - storeH) * 0.46;
+    const winOffsetsFromWest = [6.5, 22.0, 27.6, 37.8, 52.5, 66.5];
+    for (const offW of winOffsetsFromWest) {
+      const wx = -w / 2 + offW;
+      const ww = 3.1;
+      const wh = 7.4;
+      const wg = new THREE.Group();
+      wg.position.set(wx, winY2, 0);
+
+      // White-painted arched/rectangular outer surround frame
+      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.65, wh + 0.65, 0.36), whiteTrimMat);
+      outerFrame.position.z = 0.08;
+      wg.add(outerFrame);
+
+      // Segmental arch crown cap
+      const archCrown = new THREE.Mesh(
+        new THREE.CylinderGeometry((ww + 0.65) / 2, (ww + 0.65) / 2, 0.34, 14, 1, false, 0, Math.PI),
+        whiteTrimMat,
+      );
+      archCrown.rotation.z = Math.PI / 2;
+      archCrown.rotation.y = Math.PI / 2;
+      archCrown.scale.set(1, 0.42, 1);
+      archCrown.position.set(0, wh / 2 + 0.25, 0.08);
+      wg.add(archCrown);
+
+      // Dark glazed sash pane
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww - 0.15, wh - 0.15), archWinMat);
+      pane.position.set(0, 0, 0.29);
+      pane.userData.buildingId = spec.id;
+      wg.add(pane);
+      windows.push(pane);
+
+      // White center sash meeting rail
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.22, 0.08), whiteTrimMat);
+      rail.position.set(0, 0.15, 0.31);
+      wg.add(rail);
+
+      // Projecting stone sill
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 1.0, 0.45, 0.68), whiteTrimMat);
+      sill.position.set(0, -wh / 2 - 0.28, 0.24);
+      wg.add(sill);
+
+      eastMainWall.add(wg);
+    }
+
+    // 4 distinctive diamond-shaped 1st-floor windows along the lower brick wall
+    const diamondOffsetsFromWest = [13.5, 29.0, 44.5, 60.0];
+    const diamondY = 9.4;
+    for (const offW of diamondOffsetsFromWest) {
+      const dx = -w / 2 + offW;
+      const dg = new THREE.Group();
+      dg.position.set(dx, diamondY, 0.12);
+      dg.rotation.z = Math.PI / 4;
+
+      const dSize = 2.65;
+      const dFrame = new THREE.Mesh(new THREE.BoxGeometry(dSize + 0.48, dSize + 0.48, 0.34), whiteTrimMat);
+      dg.add(dFrame);
+
+      const dGlass = new THREE.Mesh(new THREE.PlaneGeometry(dSize - 0.12, dSize - 0.12), darkGlassMat);
+      dGlass.position.z = 0.2;
+      dGlass.userData.buildingId = spec.id;
+      dg.add(dGlass);
+
+      // Crisp inner muntin cross
+      const m1 = new THREE.Mesh(new THREE.BoxGeometry(dSize, 0.14, 0.08), whiteTrimMat);
+      m1.position.z = 0.23;
+      dg.add(m1);
+      const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, dSize, 0.08), whiteTrimMat);
+      m2.position.z = 0.23;
+      dg.add(m2);
+
+      eastMainWall.add(dg);
     }
   }
 

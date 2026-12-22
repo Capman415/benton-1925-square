@@ -19,7 +19,7 @@ function pointInPoly(x: number, z: number, poly: ReadonlyArray<readonly [number,
 function inPlayable(x: number, z: number): boolean {
   const square = x > -188 && x < 188 && z > -188 && z < 188;
   const nMain = x > -34 && x < 8 && z > -250 && z < -140;
-  const sMain = x > -34 && x < 34 && z > 150 && z < 250;
+  const sMain = x > -34 && x < 34 && z > 150 && z < 395;
   const wMain = z > -28 && z < 42 && x > -250 && x < -145;
   const eMain = z > -28 && z < 42 && x > 145 && x < 250;
   const capitol = x > 150 && x < 260 && z > 150 && z < 200;
@@ -49,6 +49,9 @@ function hitsBuilding(x: number, z: number): boolean {
   }
   // Keep visitors off the theatre mass even if they slip behind the shops.
   if (x > 166 && x < 250 && z > 174 && z < 254) return true;
+  // 807 Public Square long South Main wing extension (z = 246..295) & 1922 First Baptist Church (z = 307..384)
+  if (x > -48.5 && x < -23.6 && z > 246 && z < 296) return true;
+  if (x > -104 && x < -24.0 && z > 307 && z < 384) return true;
   return false;
 }
 

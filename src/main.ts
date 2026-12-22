@@ -206,6 +206,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 const pad = document.getElementById('touch-pad');
+pad?.addEventListener('contextmenu', (e) => e.preventDefault());
 pad?.querySelectorAll('button').forEach((btn) => {
   const dir = btn.dataset.dir as 'forward' | 'back' | 'left' | 'right';
   const on = (v: boolean) => player.setTouch(dir, v);

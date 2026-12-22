@@ -12,6 +12,7 @@ import {
 } from './commercial';
 import { buildCapitolDetails, setCapitolNight, type CapitolBuild } from './capitol';
 import { buildStreetscape, setStreetNight, type Streetscape } from './streetscape';
+import { buildSouthMainArchitecture, setSouthMainNight, type SouthMainBuild } from './southMain';
 import {
   buildSidewalkProps,
   setSidewalkPropsNight,
@@ -51,6 +52,7 @@ export class World {
   courthouse!: CourthouseBuild;
   capitol!: CapitolBuild;
   streets!: Streetscape;
+  southMain!: SouthMainBuild;
   sidewalkProps!: SidewalkPropsSystem;
   vehicles!: VehicleSystem;
   crowd!: CrowdSystem;
@@ -68,6 +70,9 @@ export class World {
     this.scene.add(this.skyHorizon.group);
     this.streets = buildStreetscape(this.bank);
     this.scene.add(this.streets.group);
+
+    this.southMain = buildSouthMainArchitecture(this.bank);
+    this.scene.add(this.southMain.group);
 
     this.sidewalkProps = buildSidewalkProps(this.bank);
     this.scene.add(this.sidewalkProps.group);
@@ -114,6 +119,7 @@ export class World {
     for (const b of this.buildings) setBuildingNight(b, night, this.bank);
     setCapitolNight(this.capitol, night, this.bank);
     setStreetNight(this.streets, night, golden);
+    setSouthMainNight(this.southMain, night, golden);
     setSidewalkPropsNight(this.sidewalkProps, night);
     setVehiclesNight(this.vehicles, night, golden);
     setCrowdTime(this.crowd, tod);

@@ -479,6 +479,7 @@ export function addWindowBoxProps(
  * - O. Q. Wilson (s807) exposed east wall facing South Main: "A. D. JACKSON SADDLERY CO."
  */
 export function addGhostSigns(group: THREE.Group, spec: BuildingSpec): void {
+  if (spec.id === 's807') return;
   if (spec.id === 's902') {
     // Weathered 1924 Coca-Cola painted-brick side-wall mural (using public-domain 1924 artwork)
     const cokeFile = 'cocacola-1924-policeman.jpg';

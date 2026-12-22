@@ -3,6 +3,7 @@ import type { BuildingSpec } from '../data/layout';
 import { signTexture, type TextureBank } from './textures';
 import type { BuiltBuilding } from './commercial';
 import { addHangingBladeSign, type NightGlowEntry } from './storefrontDressing';
+import { addFlatPhotographicWindow } from './windowDisplays';
 
 /**
  * Photo-matched 1919 6-story First National Bank Building (North Side, x = -2.6..74.5, z = -226.1..-154.1).
@@ -49,10 +50,7 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     map: bank.windowDay,
     roughness: 0.3,
   });
-  const storeMat = new THREE.MeshStandardMaterial({
-    map: bank.storeFor('bank', false),
-    roughness: 0.3,
-  });
+
   const nightGlows: NightGlowEntry[] = [];
 
   const windows: THREE.Mesh[] = [];
@@ -147,21 +145,21 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
       const frame = new THREE.Mesh(new THREE.BoxGeometry(bayW - 4.2, 13.0, 0.9), darkBronze);
       frame.position.set(bx, 6.5, zFront + 0.15);
       group.add(frame);
-      const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 6.0, 10.6), storeMat);
-      doorGlass.position.set(bx, 6.2, zFront + 0.64);
-      doorGlass.userData.buildingId = spec.id;
-      group.add(doorGlass);
-      storefronts.push(doorGlass);
+      addFlatPhotographicWindow(group, spec.id, bx, 6.2, zFront + 0.64, bayW - 6.0, 10.6, nightGlows, {
+        isBank: true,
+        showLettering: false,
+        parallaxDepth: 0.24,
+      });
     } else {
-      // Tall recessed bank windows over limestone bulkhead
+      // Tall recessed limestone-framed formal bank windows set high over stone bulkhead
       const frame = new THREE.Mesh(new THREE.BoxGeometry(bayW - 3.6, 10.4, 0.8), darkBronze);
       frame.position.set(bx, 8.2, zFront + 0.15);
       group.add(frame);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 4.8, 9.4), storeMat);
-      glass.position.set(bx, 8.2, zFront + 0.6);
-      glass.userData.buildingId = spec.id;
-      group.add(glass);
-      storefronts.push(glass);
+      addFlatPhotographicWindow(group, spec.id, bx, 8.2, zFront + 0.62, bayW - 4.8, 9.4, nightGlows, {
+        isBank: true,
+        showLettering: true,
+        parallaxDepth: 0.28,
+      });
     }
   }
 
@@ -254,11 +252,15 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     const gFrame = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9.6, westBayW - 4.2), darkBronze);
     gFrame.position.set(xWest - 0.15, 8.2, bz);
     group.add(gFrame);
-    const gGlass = new THREE.Mesh(new THREE.PlaneGeometry(westBayW - 5.2, 8.8), storeMat);
-    gGlass.position.set(xWest - 0.6, 8.2, bz);
-    gGlass.rotation.y = -Math.PI / 2;
-    group.add(gGlass);
-    storefronts.push(gGlass);
+    const westWinGroup = new THREE.Group();
+    westWinGroup.position.set(xWest - 0.6, 8.2, bz);
+    westWinGroup.rotation.y = -Math.PI / 2;
+    addFlatPhotographicWindow(westWinGroup, spec.id, 0, 0, 0, westBayW - 5.2, 8.8, nightGlows, {
+      isBank: true,
+      showLettering: true,
+      parallaxDepth: 0.24,
+    });
+    group.add(westWinGroup);
 
     for (let f = 0; f < floorYs.length; f++) {
       addPairedBay('west', bz, floorYs[f], f === 0);
