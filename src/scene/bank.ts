@@ -56,14 +56,42 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   const windows: THREE.Mesh[] = [];
   const storefronts: THREE.Mesh[] = [];
 
-  // 1) Tall pale limestone Neoclassical 1st-floor base (y = 0..16.2)
+  // 1) Tall pale limestone Neoclassical 1st-floor base (y = 0..16.2), recessed 4.8 ft on South & West for deep 3D bank lobby!
   const baseH = 16.2;
-  const baseBody = new THREE.Mesh(new THREE.BoxGeometry(w, baseH, d), limestone);
-  baseBody.position.set(cx, baseH / 2, cz);
+  const bankRecess = 4.8;
+  const baseBody = new THREE.Mesh(new THREE.BoxGeometry(w - bankRecess, baseH, d - bankRecess), limestone);
+  baseBody.position.set(cx + bankRecess / 2, baseH / 2, cz - bankRecess / 2);
   baseBody.castShadow = true;
   baseBody.receiveShadow = true;
   baseBody.userData.buildingId = spec.id;
   group.add(baseBody);
+
+  // Limestone corner piers + lower stone bulkheads + upper spandrels framing the recessed bank lobby
+  const swPier = new THREE.Mesh(new THREE.BoxGeometry(4.4, baseH, 5.2), limestone);
+  swPier.position.set(spec.x0 + 2.2, baseH / 2, zFront - 2.6);
+  group.add(swPier);
+  const sePier = new THREE.Mesh(new THREE.BoxGeometry(4.4, baseH, 5.2), limestone);
+  sePier.position.set(spec.x1 - 2.2, baseH / 2, zFront - 2.6);
+  group.add(sePier);
+  const nwPier = new THREE.Mesh(new THREE.BoxGeometry(5.2, baseH, 5.4), limestone);
+  nwPier.position.set(xWest + 2.6, baseH / 2, spec.z0 + 2.7);
+  group.add(nwPier);
+
+  // South stone bulkhead below windows & upper stone spandrel
+  const sBulk = new THREE.Mesh(new THREE.BoxGeometry(w, 3.4, 1.2), limestone);
+  sBulk.position.set(cx, 1.7, zFront - 0.3);
+  group.add(sBulk);
+  const sHead = new THREE.Mesh(new THREE.BoxGeometry(w, 3.3, 5.2), limestone);
+  sHead.position.set(cx, baseH - 1.65, zFront - 2.6);
+  group.add(sHead);
+
+  // West stone bulkhead below windows & upper stone spandrel
+  const wBulk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.7, d), limestone);
+  wBulk.position.set(xWest + 0.3, 1.85, cz);
+  group.add(wBulk);
+  const wHead = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.6, d), limestone);
+  wHead.position.set(xWest + 2.6, baseH - 1.8, cz);
+  group.add(wHead);
 
   // 2) Red-orange brick upper shaft (Floors 2..6, y = 16.2..76.5)
   const shaftH = h - baseH - 1.5;
@@ -138,27 +166,46 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     group.add(cap);
   }
 
+
+  const addHollowBronzeFrame = (parent: THREE.Group, x: number, y: number, z: number, fw: number, fh: number, fd: number) => {
+    const t = 0.55;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(fw, t, fd), darkBronze);
+    top.position.set(x, y + fh / 2 - t / 2, z);
+    parent.add(top);
+    const bot = new THREE.Mesh(new THREE.BoxGeometry(fw, t, fd), darkBronze);
+    bot.position.set(x, y - fh / 2 + t / 2, z);
+    parent.add(bot);
+    const left = new THREE.Mesh(new THREE.BoxGeometry(t, fh, fd), darkBronze);
+    left.position.set(x - fw / 2 + t / 2, y, z);
+    parent.add(left);
+    const right = new THREE.Mesh(new THREE.BoxGeometry(t, fh, fd), darkBronze);
+    right.position.set(x + fw / 2 - t / 2, y, z);
+    parent.add(right);
+  };
+
   for (let b = 0; b < bayCount; b++) {
     const bx = spec.x0 + 4 + (b + 0.5) * bayW;
     if (b === 1) {
       // Main recessed bronze/wood bank entrance (Bay 2, left-of-center as in Street View)
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(bayW - 4.2, 13.0, 0.9), darkBronze);
-      frame.position.set(bx, 6.5, zFront + 0.15);
-      group.add(frame);
-      addFlatPhotographicWindow(group, spec.id, bx, 6.2, zFront + 0.64, bayW - 6.0, 10.6, nightGlows, {
+      addHollowBronzeFrame(group, bx, 6.2, zFront + 0.15, bayW - 4.8, 11.4, 0.9);
+      addFlatPhotographicWindow(group, spec.id, bx, 6.2, zFront + 0.22, bayW - 6.0, 10.6, nightGlows, {
         isBank: true,
         showLettering: false,
-        parallaxDepth: 0.24,
+        parallaxDepth: 4.5,
+        uvRange: [b / bayCount, (b + 1) / bayCount],
+        sideSlot: 'left',
+        with3DRoom: true,
       });
     } else {
       // Tall recessed limestone-framed formal bank windows set high over stone bulkhead
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(bayW - 3.6, 10.4, 0.8), darkBronze);
-      frame.position.set(bx, 8.2, zFront + 0.15);
-      group.add(frame);
-      addFlatPhotographicWindow(group, spec.id, bx, 8.2, zFront + 0.62, bayW - 4.8, 9.4, nightGlows, {
+      addHollowBronzeFrame(group, bx, 8.2, zFront + 0.15, bayW - 3.8, 10.2, 0.8);
+      addFlatPhotographicWindow(group, spec.id, bx, 8.2, zFront + 0.22, bayW - 4.8, 9.4, nightGlows, {
         isBank: true,
         showLettering: true,
-        parallaxDepth: 0.28,
+        parallaxDepth: 4.5,
+        uvRange: [b / bayCount, (b + 1) / bayCount],
+        sideSlot: b % 2 === 0 ? 'left' : 'right',
+        with3DRoom: true,
       });
     }
   }
@@ -249,16 +296,17 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   const westBayW = (d - 10) / westBayCount;
   for (let b = 0; b < westBayCount; b++) {
     const bz = spec.z0 + 5 + (b + 0.5) * westBayW;
-    const gFrame = new THREE.Mesh(new THREE.BoxGeometry(0.8, 9.6, westBayW - 4.2), darkBronze);
-    gFrame.position.set(xWest - 0.15, 8.2, bz);
-    group.add(gFrame);
     const westWinGroup = new THREE.Group();
-    westWinGroup.position.set(xWest - 0.6, 8.2, bz);
+    westWinGroup.position.set(xWest - 0.35, 8.2, bz);
     westWinGroup.rotation.y = -Math.PI / 2;
-    addFlatPhotographicWindow(westWinGroup, spec.id, 0, 0, 0, westBayW - 5.2, 8.8, nightGlows, {
+    addHollowBronzeFrame(westWinGroup, 0, 0, 0.2, westBayW - 4.2, 9.6, 0.8);
+    addFlatPhotographicWindow(westWinGroup, spec.id, 0, 0, 0.35, westBayW - 5.2, 8.8, nightGlows, {
       isBank: true,
       showLettering: true,
-      parallaxDepth: 0.24,
+      parallaxDepth: 4.5,
+      uvRange: [b / westBayCount, (b + 1) / westBayCount],
+      sideSlot: b % 2 === 0 ? 'left' : 'right',
+      with3DRoom: true,
     });
     group.add(westWinGroup);
 

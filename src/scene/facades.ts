@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
 import type { StoreTheme } from './textures';
-import { buildShadowboxDisplay, getPrismTransomTexture } from './windowDisplays';
+import { buildShadowboxDisplay, buildStorefrontDisplayRoom, getPrismTransomTexture } from './windowDisplays';
 import {
   addTransomLettering,
   type NightGlowEntry,
@@ -770,8 +770,11 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
     soffit.position.set(bx, transomBotY - 0.04, -cavityDepth / 2);
     facade.add(soffit);
 
+    const isBank = spec.id === 'e1106' || spec.id === 'e1103';
+    const bulkH = isBank ? 3.85 : 2.35;
+
     if (arch.vestibule === 'angled') {
-      const recessD = Math.min(4.6, cavityDepth - 0.5);
+      const recessD = Math.min(4.0, cavityDepth - 2.2);
       const doorW = Math.min(5.6, Math.max(3.6, bayW * 0.27));
       const frontOpenW = Math.min(bayW * 0.48, doorW + 3.2);
       const frontZ = -0.2;
@@ -791,10 +794,29 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
       addShowcaseSegment(facade, xRBackIn, -recessD, xRFrontIn, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
       addShowcaseSegment(facade, xRFrontIn, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
 
+      buildStorefrontDisplayRoom({
+        facade,
+        buildingId: spec.id,
+        bLeft,
+        bRight,
+        bulkH,
+        yTop: transomBotY,
+        cavityDepth,
+        recessD,
+        frontZ,
+        pockets: [
+          { sideSlot: 'left', xOuter: bLeft, xFrontIn: xLFrontIn, xBackIn: xLBackIn },
+          { sideSlot: 'right', xOuter: bRight, xFrontIn: xRFrontIn, xBackIn: xRBackIn },
+        ],
+        nightGlows,
+        bayIndex: b,
+        bayCount,
+      });
+
       addRecessedShopDoor(facade, bx, -recessD, doorW, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, doorW >= 4.5);
       addVestibulePorchLight(facade, bx, transomBotY - 0.18, -recessD * 0.52, nightGlows);
     } else if (arch.vestibule === 'straight') {
-      const recessD = Math.min(4.2, cavityDepth - 0.6);
+      const recessD = Math.min(3.8, cavityDepth - 2.4);
       const alcoveW = Math.min(5.8, Math.max(3.8, bayW * 0.3));
       const frontZ = -0.18;
 
@@ -810,10 +832,29 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
       addShowcaseSegment(facade, xR, -recessD, xR, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
       addShowcaseSegment(facade, xR, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows, 0.34, 0);
 
+      buildStorefrontDisplayRoom({
+        facade,
+        buildingId: spec.id,
+        bLeft,
+        bRight,
+        bulkH,
+        yTop: transomBotY,
+        cavityDepth,
+        recessD,
+        frontZ,
+        pockets: [
+          { sideSlot: 'left', xOuter: bLeft, xFrontIn: xL, xBackIn: xL },
+          { sideSlot: 'right', xOuter: bRight, xFrontIn: xR, xBackIn: xR },
+        ],
+        nightGlows,
+        bayIndex: b,
+        bayCount,
+      });
+
       addRecessedShopDoor(facade, bx, -recessD, alcoveW - 0.25, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, alcoveW >= 4.7);
       addVestibulePorchLight(facade, bx, transomBotY - 0.18, -recessD * 0.5, nightGlows);
     } else {
-      const recessD = Math.min(3.8, cavityDepth - 0.8);
+      const recessD = Math.min(3.6, cavityDepth - 2.6);
       const doorW = Math.min(4.4, Math.max(3.4, bayW * 0.28));
       const frontZ = -0.18;
       const xSplit = bRight - doorW;
@@ -825,6 +866,24 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
 
       addShowcaseSegment(facade, bLeft, frontZ, xSplit - 0.8, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts, nightGlows);
       addShowcaseSegment(facade, xSplit - 0.8, frontZ, xSplit, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
+
+      buildStorefrontDisplayRoom({
+        facade,
+        buildingId: spec.id,
+        bLeft,
+        bRight,
+        bulkH,
+        yTop: transomBotY,
+        cavityDepth,
+        recessD,
+        frontZ,
+        pockets: [
+          { sideSlot: 'left', xOuter: bLeft, xFrontIn: xSplit - 0.8, xBackIn: xSplit },
+        ],
+        nightGlows,
+        bayIndex: b,
+        bayCount,
+      });
 
       const doorCx = xSplit + doorW / 2;
       addRecessedShopDoor(facade, doorCx, -recessD, doorW - 0.2, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, false);

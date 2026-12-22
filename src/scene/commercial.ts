@@ -228,10 +228,13 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     spec.id !== 'cap-west' &&
     h >= 12 &&
     width >= 14;
-  const cavityDepth = 5.2;
+  const cavityDepth = 6.4;
 
-  // 1) Main building mass: split ground-floor core back by cavityDepth so 3D recessed vestibules are truly open!
-  if (useRecessedStorefront) {
+  const useShallowRecess = !useRecessedStorefront && spec.id !== 'capitol' && h >= 10 && width >= 12;
+  const effectiveCavity = useRecessedStorefront ? cavityDepth : 4.6;
+
+  // 1) Main building mass: split ground-floor core back by effectiveCavity so 3D display rooms are truly open!
+  if (useRecessedStorefront || useShallowRecess) {
     // Upper stories mass (full depth, flush with front plane)
     const upperH = h - storeH;
     if (upperH > 0.2) {
@@ -245,8 +248,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
 
     // Ground-floor recessed core mass behind the storefront vestibule cavity
     if (front.axis === 'z') {
-      const coreD = Math.max(4, d - cavityDepth);
-      const coreZ = cz - front.dir * (cavityDepth / 2);
+      const coreD = Math.max(4, d - effectiveCavity);
+      const coreZ = cz - front.dir * (effectiveCavity / 2);
       const coreBody = new THREE.Mesh(new THREE.BoxGeometry(w, storeH, coreD), wallMat);
       coreBody.position.set(cx, storeH / 2, coreZ);
       coreBody.castShadow = true;
@@ -254,8 +257,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       coreBody.userData.buildingId = spec.id;
       group.add(coreBody);
     } else {
-      const coreW = Math.max(4, w - cavityDepth);
-      const coreX = cx - front.dir * (cavityDepth / 2);
+      const coreW = Math.max(4, w - effectiveCavity);
+      const coreX = cx - front.dir * (effectiveCavity / 2);
       const coreBody = new THREE.Mesh(new THREE.BoxGeometry(coreW, storeH, d), wallMat);
       coreBody.position.set(coreX, storeH / 2, cz);
       coreBody.castShadow = true;
@@ -336,12 +339,32 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     for (let b = 0; b < bayCount; b++) {
       const bx = -innerW / 2 + (b + 0.5) * bayW;
       const glassW = Math.max(4.5, bayW - 1.6);
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.4, storeH - 0.8, 0.35), woodMat);
-      frame.position.set(bx, storeH / 2 - 0.1, 0.08);
-      facade.add(frame);
-      addFlatPhotographicWindow(facade, spec.id, bx, storeH / 2 - 0.1, 0.44, glassW, storeH - 1.2, nightGlows, {
+      if (!useShallowRecess) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.4, storeH - 0.8, 0.35), woodMat);
+        frame.position.set(bx, storeH / 2 - 0.1, 0.08);
+        facade.add(frame);
+      } else {
+        const fw = glassW + 0.4;
+        const fh = storeH - 0.8;
+        const fy = storeH / 2 - 0.1;
+        const topF = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.3, 0.4), woodMat);
+        topF.position.set(bx, fy + fh / 2 - 0.15, 0.12);
+        facade.add(topF);
+        const botF = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.3, 0.4), woodMat);
+        botF.position.set(bx, fy - fh / 2 + 0.15, 0.12);
+        facade.add(botF);
+        for (const s of [-1, 1] as const) {
+          const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.28, fh, 0.4), woodMat);
+          jamb.position.set(bx + s * (fw / 2 - 0.14), fy, 0.12);
+          facade.add(jamb);
+        }
+      }
+      addFlatPhotographicWindow(facade, spec.id, bx, storeH / 2 - 0.1, 0.24, glassW, storeH - 1.2, nightGlows, {
         showLettering: spec.id !== 'capitol',
-        parallaxDepth: 0.16,
+        parallaxDepth: useShallowRecess ? 4.35 : 0.18,
+        uvRange: [b / bayCount, (b + 1) / bayCount],
+        sideSlot: b % 2 === 0 ? 'left' : 'right',
+        with3DRoom: useShallowRecess,
       });
 
       if (dressing.transomText) {
