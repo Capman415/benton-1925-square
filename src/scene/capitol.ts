@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { signTexture, type TextureBank } from './textures';
+import { AD_ASPECT, getAdTexture } from './windowDisplays';
 
 export interface CapitolBuild {
   group: THREE.Group;
@@ -322,53 +323,83 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
     roughness: 0.34,
     metalness: 0.72,
   });
-  const makePosterMat = (tex: THREE.CanvasTexture) =>
-    new THREE.MeshStandardMaterial({
+  const velvetMat = new THREE.MeshStandardMaterial({ color: 0x1e1312, roughness: 0.92 });
+  const makePosterMat = (filename: string) => {
+    const tex = getAdTexture(filename);
+    return new THREE.MeshStandardMaterial({
       map: tex,
-      roughness: 0.36,
-      emissive: new THREE.Color(0x3a260a),
-      emissiveIntensity: 0.14,
+      emissiveMap: tex,
+      roughness: 0.34,
+      emissive: new THREE.Color(0xffe4b0),
+      emissiveIntensity: 0.16,
     });
+  };
+  const fitPoster = (filename: string, maxW: number, maxH: number): [number, number] => {
+    const aspect = AD_ASPECT[filename] ?? 0.68;
+    let w = maxW;
+    let h = w / aspect;
+    if (h > maxH) {
+      h = maxH;
+      w = h * aspect;
+    }
+    return [w, h];
+  };
   const posterMats: THREE.MeshStandardMaterial[] = [];
 
   // Left classical pediment showcase: "THE PHANTOM OF THE OPERA" (1925)
-  const phantomMat = makePosterMat(bank.posterPhantom);
+  const phantomFile = 'theatre-phantom-1925.jpg';
+  const phantomMat = makePosterMat(phantomFile);
   posterMats.push(phantomMat);
   const leftBrass = new THREE.Mesh(new THREE.BoxGeometry(5.2, 10.0, 0.18), brassFrame);
   leftBrass.position.set(0, 6.2, 0.82);
   caseG.add(leftBrass);
-  const poster = new THREE.Mesh(new THREE.PlaneGeometry(4.75, 9.5), phantomMat);
-  poster.position.set(0, 6.2, 0.94);
+  const leftVelvet = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 9.55), velvetMat);
+  leftVelvet.position.set(0, 6.2, 0.92);
+  caseG.add(leftVelvet);
+  const [phW, phH] = fitPoster(phantomFile, 4.65, 9.2);
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(phW, phH), phantomMat);
+  poster.position.set(0, 6.2, 0.95);
   caseG.add(poster);
   group.add(caseG);
 
   // Right-side showcase: "THE GOLD RUSH" (1925)
+  const goldRushFile = 'theatre-goldrush-1925.jpg';
   const rightCase = new THREE.Mesh(new THREE.BoxGeometry(5.4, 10.6, 1.2), darkIron);
   rightCase.position.set(174.8, 5.3, 172.0);
   group.add(rightCase);
   const rightBrass = new THREE.Mesh(new THREE.BoxGeometry(4.85, 9.85, 0.18), brassFrame);
   rightBrass.position.set(174.8, 5.3, 171.38);
   group.add(rightBrass);
-  const goldRushMat = makePosterMat(bank.posterGoldRush);
+  const rightVelvet = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 9.4), velvetMat);
+  rightVelvet.position.set(174.8, 5.3, 171.28);
+  rightVelvet.rotation.y = Math.PI;
+  group.add(rightVelvet);
+  const goldRushMat = makePosterMat(goldRushFile);
   posterMats.push(goldRushMat);
-  const rightPoster = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 9.35), goldRushMat);
-  rightPoster.position.set(174.8, 5.3, 171.26);
+  const [grW, grH] = fitPoster(goldRushFile, 4.35, 9.0);
+  const rightPoster = new THREE.Mesh(new THREE.PlaneGeometry(grW, grH), goldRushMat);
+  rightPoster.position.set(174.8, 5.3, 171.24);
   rightPoster.rotation.y = Math.PI;
   group.add(rightPoster);
 
-  // Flanking illuminated brass-framed lobby poster boxes ("THE BIG PARADE" & "MATINEE 15¢ · EVENING 25¢")
-  const lobbyPosters: Array<[number, THREE.CanvasTexture]> = [
-    [183.4, bank.posterBigParade],
-    [212.6, bank.posterProgram],
+  // Flanking illuminated brass-framed lobby poster boxes ("THE LOST WORLD" & "THE FRESHMAN", 1925)
+  const lobbyPosters: Array<[number, string]> = [
+    [183.4, 'theatre-lostworld-1925.jpg'],
+    [212.6, 'theatre-freshman-1925.jpg'],
   ];
-  for (const [px, tex] of lobbyPosters) {
+  for (const [px, filename] of lobbyPosters) {
     const box = new THREE.Mesh(new THREE.BoxGeometry(4.2, 7.6, 0.45), brassFrame);
     box.position.set(px, 4.9, 173.85);
     group.add(box);
-    const pMat = makePosterMat(tex);
+    const lVelvet = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 7.2), velvetMat);
+    lVelvet.position.set(px, 4.9, 173.61);
+    lVelvet.rotation.y = Math.PI;
+    group.add(lVelvet);
+    const pMat = makePosterMat(filename);
     posterMats.push(pMat);
-    const pFace = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 7.1), pMat);
-    pFace.position.set(px, 4.9, 173.6);
+    const [lw, lh] = fitPoster(filename, 3.65, 6.95);
+    const pFace = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), pMat);
+    pFace.position.set(px, 4.9, 173.57);
     pFace.rotation.y = Math.PI;
     group.add(pFace);
   }

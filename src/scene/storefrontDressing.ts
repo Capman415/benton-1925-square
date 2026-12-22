@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
+import { AD_ASPECT, getAdTexture } from './windowDisplays';
 import {
   bladeSignTexture,
   ghostSignTexture,
@@ -479,16 +480,40 @@ export function addWindowBoxProps(
  */
 export function addGhostSigns(group: THREE.Group, spec: BuildingSpec): void {
   if (spec.id === 's902') {
-    const tex = ghostSignTexture(['DRINK', 'Coca-Cola', 'DELICIOUS · 5¢'], '#7a1f1c', '#f2e6cc');
+    // Weathered 1924 Coca-Cola painted-brick side-wall mural (using public-domain 1924 artwork)
+    const cokeFile = 'cocacola-1924-policeman.jpg';
+    const aspect = AD_ASPECT[cokeFile] ?? 0.88;
+    const mh = 15.5;
+    const mw = mh * aspect;
     const mat = new THREE.MeshStandardMaterial({
-      map: tex,
+      map: getAdTexture(cokeFile),
+      color: 0xe2d3ba,
       transparent: true,
-      roughness: 0.92,
+      opacity: 0.8,
+      roughness: 0.95,
       depthWrite: false,
     });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(24, 11.2), mat);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mat);
     sign.rotation.y = -Math.PI / 2;
-    sign.position.set(spec.x0 - 0.08, 43.0, spec.z0 + 18);
+    sign.position.set(spec.x0 - 0.09, 41.5, spec.z0 + 18);
+    group.add(sign);
+  } else if (spec.id === 'n307') {
+    // Weathered 1925 Sundblom Coca-Cola brick side-wall mural facing the NW corner exit
+    const cokeFile = 'cocacola-1925-sundblom.jpg';
+    const aspect = AD_ASPECT[cokeFile] ?? 0.79;
+    const mh = 13.8;
+    const mw = mh * aspect;
+    const mat = new THREE.MeshStandardMaterial({
+      map: getAdTexture(cokeFile),
+      color: 0xe0d1b8,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.95,
+      depthWrite: false,
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mat);
+    sign.rotation.y = -Math.PI / 2;
+    sign.position.set(spec.x0 - 0.09, 16.5, spec.z1 - 14);
     group.add(sign);
   } else if (spec.id === 's905') {
     const tex = ghostSignTexture(['READ THE', 'BENTON EVENING NEWS', 'DAILY · 2¢'], '#243040', '#efe4c8');

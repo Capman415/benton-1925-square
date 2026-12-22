@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
 import type { StoreTheme } from './textures';
+import { buildShadowboxDisplay } from './windowDisplays';
 import {
   addTransomLettering,
-  addWindowBoxProps,
   type NightGlowEntry,
   type getStorefrontConfig,
 } from './storefrontDressing';
@@ -363,17 +363,6 @@ function parapetTabletTexture(text: string, bg: string, fg: string, border = tru
 }
 
 /** Creates a PlaneGeometry mapped to a UV sub-rectangle of themedStorefrontTexture (display glass only!). */
-function makeSubUvPlane(w: number, h: number, u0: number, u1: number, v0: number, v1: number): THREE.PlaneGeometry {
-  const geo = new THREE.PlaneGeometry(w, h);
-  const uv = geo.attributes.uv;
-  uv.setXY(0, u0, v1);
-  uv.setXY(1, u1, v1);
-  uv.setXY(2, u0, v0);
-  uv.setXY(3, u1, v0);
-  uv.needsUpdate = true;
-  return geo;
-}
-
 /** Cached 3D extruded curved arch hood mold (round or segmental). */
 function getArchHoodGeometry(innerSpan: number, rise: number, thickness: number, depth: number): THREE.ExtrudeGeometry {
   const key = [innerSpan, rise, thickness, depth].map((v) => v.toFixed(2)).join('_');
@@ -419,11 +408,14 @@ function addShowcaseSegment(
   yTop: number,
   trimMat: THREE.Material,
   panelInnerMat: THREE.Material,
-  storeMat: THREE.Material,
+  _storeMat: THREE.Material,
   uvSide: 'left' | 'right',
   storeTheme: StoreTheme,
   buildingId: string,
-  storefronts: THREE.Mesh[],
+  _storefronts: THREE.Mesh[],
+  nightGlows: NightGlowEntry[],
+  insetLeft = 0,
+  insetRight = 0,
 ): void {
   const dx = x1 - x0;
   const dz = z1 - z0;
@@ -465,20 +457,23 @@ function addShowcaseSegment(
     seg.add(inner);
   }
 
-  // 2) Framed Plate-Glass Display Window (y = bulkH + 0.08 .. yTop)
+  // 2) Realistic 3D Shadowbox Display Window behind Clear Plate Glass (y = bulkH + 0.08 .. yTop)
   const glassY = bulkH + 0.08 + glassH / 2;
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(len, glassH, 0.22), getDarkBackMat());
-  backWall.position.set(0, glassY, -0.18);
-  seg.add(backWall);
-
-  const [u0, u1] = uvSide === 'left' ? [0.025, 0.362] : [0.638, 0.975];
-  const paneGeo = makeSubUvPlane(Math.max(0.5, len - 0.24), Math.max(0.5, glassH - 0.2), u0, u1, 0.198, 0.785);
-  const pane = new THREE.Mesh(paneGeo, storeMat);
-  pane.position.set(0, glassY, -0.05);
-  pane.userData.buildingId = buildingId;
-  pane.userData.storeTheme = storeTheme;
-  seg.add(pane);
-  storefronts.push(pane);
+  const isFront = Math.abs(dz) < 0.05;
+  buildShadowboxDisplay({
+    seg,
+    len,
+    bulkH,
+    glassH,
+    yTop,
+    isFront,
+    sideSlot: uvSide,
+    buildingId,
+    storeTheme,
+    nightGlows,
+    insetLeft,
+    insetRight,
+  });
 
   for (const mx of [-len / 2 + 0.09, len / 2 - 0.09]) {
     const mull = new THREE.Mesh(new THREE.BoxGeometry(0.18, glassH + 0.12, 0.28), trimMat);
@@ -781,24 +776,16 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
 
       const xLFrontIn = bx - frontOpenW / 2;
       const xLBackIn = bx - doorW / 2;
-      addShowcaseSegment(facade, bLeft, frontZ, xLFrontIn, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
-      addShowcaseSegment(facade, xLFrontIn, frontZ, xLBackIn, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, bLeft, frontZ, xLFrontIn, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts, nightGlows);
+      addShowcaseSegment(facade, xLFrontIn, frontZ, xLBackIn, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts, nightGlows);
 
       const xRFrontIn = bx + frontOpenW / 2;
       const xRBackIn = bx + doorW / 2;
-      addShowcaseSegment(facade, xRBackIn, -recessD, xRFrontIn, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
-      addShowcaseSegment(facade, xRFrontIn, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, xRBackIn, -recessD, xRFrontIn, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
+      addShowcaseSegment(facade, xRFrontIn, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
 
       addRecessedShopDoor(facade, bx, -recessD, doorW, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, doorW >= 4.5);
       addVestibulePorchLight(facade, bx, transomBotY - 0.18, -recessD * 0.52, nightGlows);
-
-      if (dressing.windowPropKind && b === 0) {
-        const leftWinW = xLFrontIn - bLeft;
-        const leftWinCx = (bLeft + xLFrontIn) / 2;
-        if (leftWinW >= 3.2) {
-          addWindowBoxProps(facade, dressing.windowPropKind, leftWinCx, storeH, leftWinW, nightGlows, -0.02);
-        }
-      }
     } else if (arch.vestibule === 'straight') {
       const recessD = Math.min(4.2, cavityDepth - 0.6);
       const alcoveW = Math.min(5.8, Math.max(3.8, bayW * 0.3));
@@ -811,21 +798,13 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
 
       const xL = bx - alcoveW / 2;
       const xR = bx + alcoveW / 2;
-      addShowcaseSegment(facade, bLeft, frontZ, xL, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
-      addShowcaseSegment(facade, xL, frontZ, xL, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
-      addShowcaseSegment(facade, xR, -recessD, xR, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
-      addShowcaseSegment(facade, xR, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, bLeft, frontZ, xL, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts, nightGlows, 0, 0.34);
+      addShowcaseSegment(facade, xL, frontZ, xL, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts, nightGlows);
+      addShowcaseSegment(facade, xR, -recessD, xR, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
+      addShowcaseSegment(facade, xR, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows, 0.34, 0);
 
       addRecessedShopDoor(facade, bx, -recessD, alcoveW - 0.25, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, alcoveW >= 4.7);
       addVestibulePorchLight(facade, bx, transomBotY - 0.18, -recessD * 0.5, nightGlows);
-
-      if (dressing.windowPropKind && b === 0) {
-        const leftWinW = xL - bLeft;
-        const leftWinCx = (bLeft + xL) / 2;
-        if (leftWinW >= 3.2) {
-          addWindowBoxProps(facade, dressing.windowPropKind, leftWinCx, storeH, leftWinW, nightGlows, -0.02);
-        }
-      }
     } else {
       const recessD = Math.min(3.8, cavityDepth - 0.8);
       const doorW = Math.min(4.4, Math.max(3.4, bayW * 0.28));
@@ -837,20 +816,12 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
       floor.receiveShadow = true;
       facade.add(floor);
 
-      addShowcaseSegment(facade, bLeft, frontZ, xSplit - 0.8, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
-      addShowcaseSegment(facade, xSplit - 0.8, frontZ, xSplit, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, bLeft, frontZ, xSplit - 0.8, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts, nightGlows);
+      addShowcaseSegment(facade, xSplit - 0.8, frontZ, xSplit, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts, nightGlows);
 
       const doorCx = xSplit + doorW / 2;
       addRecessedShopDoor(facade, doorCx, -recessD, doorW - 0.2, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, false);
       addVestibulePorchLight(facade, doorCx, transomBotY - 0.18, -recessD * 0.5, nightGlows);
-
-      if (dressing.windowPropKind && b === 0) {
-        const winW = xSplit - 0.8 - bLeft;
-        const winCx = (bLeft + xSplit - 0.8) / 2;
-        if (winW >= 3.2) {
-          addWindowBoxProps(facade, dressing.windowPropKind, winCx, storeH, winW, nightGlows, -0.02);
-        }
-      }
     }
 
     if (dressing.transomText) {

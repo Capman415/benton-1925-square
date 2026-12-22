@@ -503,7 +503,7 @@ interface FacadeStyle {
   awning: boolean;
 }
 
-function distantFacadeTexture(s: FacadeStyle, seed: number): THREE.CanvasTexture {
+function distantFacadeTexture(s: FacadeStyle, seed: number, night = false): THREE.CanvasTexture {
   const W = 256;
   const H = 256;
   const [c, ctx] = makeCanvas(W, H);
@@ -542,10 +542,17 @@ function distantFacadeTexture(s: FacadeStyle, seed: number): THREE.CanvasTexture
         const w = bw * 0.6;
         ctx.fillStyle = '#cdbf9f';
         ctx.fillRect(x - 2, top - 3, w + 4, hgt + 5);
+        const lit = night && rnd() < 0.68;
         const wg = ctx.createLinearGradient(0, top, 0, top + hgt);
-        wg.addColorStop(0, '#4b5560');
-        wg.addColorStop(0.5, '#2d343c');
-        wg.addColorStop(1, '#3d444a');
+        if (lit) {
+          wg.addColorStop(0, '#f8d482');
+          wg.addColorStop(0.55, '#e8a848');
+          wg.addColorStop(1, '#c47c2a');
+        } else {
+          wg.addColorStop(0, night ? '#27303c' : '#4b5560');
+          wg.addColorStop(0.5, night ? '#1b212a' : '#2d343c');
+          wg.addColorStop(1, night ? '#232a34' : '#3d444a');
+        }
         ctx.fillStyle = wg;
         ctx.fillRect(x, top, w, hgt);
         ctx.fillStyle = 'rgba(220,210,180,0.6)';
@@ -571,8 +578,13 @@ function distantFacadeTexture(s: FacadeStyle, seed: number): THREE.CanvasTexture
   ctx.fillStyle = '#2a2420';
   ctx.fillRect(10, gy0, W - 20, H - gy0 - 4);
   const glass = ctx.createLinearGradient(0, gy0, 0, H);
-  glass.addColorStop(0, '#56606a');
-  glass.addColorStop(1, '#2b3138');
+  if (night) {
+    glass.addColorStop(0, '#f6c870');
+    glass.addColorStop(1, '#b8762c');
+  } else {
+    glass.addColorStop(0, '#56606a');
+    glass.addColorStop(1, '#2b3138');
+  }
   ctx.fillStyle = glass;
   ctx.fillRect(16, gy0 + 4, W * 0.36, H - gy0 - 12);
   ctx.fillRect(W * 0.6, gy0 + 4, W * 0.34, H - gy0 - 12);
@@ -789,7 +801,8 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
   const foliageMats = createFoliageMats();
   const rnd = mulberry32(2025);
 
-  const facadeCache = new Map<string, THREE.CanvasTexture>();
+  const facadeCache = new Map<string, { day: THREE.CanvasTexture; night: THREE.CanvasTexture }>();
+  const distantFacadeMats: Array<{ mat: THREE.MeshStandardMaterial; day: THREE.CanvasTexture; night: THREE.CanvasTexture }> = [];
   const brickSide = new Map<number, THREE.MeshStandardMaterial>();
   const sideMat = (col: number) => {
     let m = brickSide.get(col);
@@ -823,20 +836,29 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     const brick = BRICKS[Math.floor(rnd() * BRICKS.length)];
     const bays = Math.max(2, Math.round(Math.abs(s1 - s0) / 11));
     const key = [brick, stories, bays, signText].join('|');
-    let ft = facadeCache.get(key);
-    if (!ft) {
-      ft = distantFacadeTexture(
-        { brick, stories, bays, sign: signText, signBg: rnd() < 0.5 ? 0x241c15 : 0x5a1f1a, awning: rnd() < 0.6 },
-        seed,
-      );
-      facadeCache.set(key, ft);
+    let pair = facadeCache.get(key);
+    if (!pair) {
+      const fStyle: FacadeStyle = {
+        brick,
+        stories,
+        bays,
+        sign: signText,
+        signBg: rnd() < 0.5 ? 0x241c15 : 0x5a1f1a,
+        awning: rnd() < 0.6,
+      };
+      pair = {
+        day: distantFacadeTexture(fStyle, seed, false),
+        night: distantFacadeTexture(fStyle, seed, true),
+      };
+      facadeCache.set(key, pair);
     }
     const h = stories >= 3 ? 40 : stories === 2 ? 28 : 16;
     const a0 = side < 0 ? front - depth : front;
     const a1 = side < 0 ? front : front + depth;
     const [x0, z0] = toWorld(d, s0, a0);
     const [x1, z1] = toWorld(d, s1, a1);
-    const faceMat = new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9 });
+    const faceMat = new THREE.MeshStandardMaterial({ map: pair.day, roughness: 0.9 });
+    distantFacadeMats.push({ mat: faceMat, day: pair.day, night: pair.night });
     const sm = sideMat(brick);
     // BoxGeometry groups: +x, -x, +y, -y, +z, -z
     let mats: THREE.Material[];
@@ -1092,7 +1114,110 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     else house(x, z, 'S', treeSeed++);
   }
 
-  const wireGeo = new THREE.BufferGeometry();
+  // ---- 1925 Brick Commercial Streetscape Backdrops closing ALL FOUR corner gaps (NW, NE, SW, SE)
+  const addCornerBlock = (
+    x0: number,
+    x1: number,
+    z0: number,
+    z1: number,
+    h: number,
+    faces: Array<'+x' | '-x' | '+z' | '-z'>,
+    brick: number,
+    signText: string,
+    seed: number,
+  ) => {
+    const bw = Math.abs(x1 - x0);
+    const bd = Math.abs(z1 - z0);
+    const sm = sideMat(brick);
+    const stories = h >= 34 ? 3 : h >= 22 ? 2 : 1;
+    const primarySpan = faces.includes('+z') || faces.includes('-z') ? bw : bd;
+    const bays = Math.max(2, Math.min(6, Math.round(primarySpan / 11)));
+    const style: FacadeStyle = {
+      brick,
+      stories,
+      bays,
+      sign: signText,
+      signBg: seed % 2 === 0 ? 0x241c15 : 0x56201a,
+      awning: true,
+    };
+    const dayTex = distantFacadeTexture(style, seed, false);
+    const nightTex = distantFacadeTexture(style, seed, true);
+    const faceMat = new THREE.MeshStandardMaterial({ map: dayTex, roughness: 0.88 });
+    distantFacadeMats.push({ mat: faceMat, day: dayTex, night: nightTex });
+
+    // BoxGeometry material order: +x, -x, +y, -y, +z, -z
+    const mats: THREE.Material[] = [
+      faces.includes('+x') ? faceMat : sm,
+      faces.includes('-x') ? faceMat : sm,
+      roofMat,
+      sm,
+      faces.includes('+z') ? faceMat : sm,
+      faces.includes('-z') ? faceMat : sm,
+    ];
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, h, bd), mats);
+    mesh.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+
+    // Stepped brick parapet + limestone coping along the exposed cornice edge
+    const copingMat = new THREE.MeshStandardMaterial({ color: 0xc8bba2, roughness: 0.78 });
+    const parH = 2.4;
+    const par = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, parH, bd + 0.4), sm);
+    par.position.set((x0 + x1) / 2, h + parH / 2, (z0 + z1) / 2);
+    group.add(par);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.0, 0.75, bd + 1.0), copingMat);
+    cap.position.set((x0 + x1) / 2, h + parH + 0.35, (z0 + z1) / 2);
+    group.add(cap);
+
+    // Dark cloth storefront awning on the primary street-facing wall
+    const awMat = new THREE.MeshStandardMaterial({ color: seed % 3 === 0 ? 0x263428 : 0x382820, roughness: 0.88 });
+    if (faces.includes('+z')) {
+      rect(awMat, x0 + 2, x1 - 2, z1, z1 + 3.8, 9.2, 9.6);
+    }
+    if (faces.includes('-z')) {
+      rect(awMat, x0 + 2, x1 - 2, z0 - 3.8, z0, 9.2, 9.6);
+    }
+    if (faces.includes('+x')) {
+      rect(awMat, x1, x1 + 3.8, z0 + 2, z1 - 2, 9.2, 9.6);
+    }
+    if (faces.includes('-x')) {
+      rect(awMat, x0 - 3.8, x0, z0 + 2, z1 - 2, 9.2, 9.6);
+    }
+  };
+
+  // 1) NW CORNER GAP (past n307 & w501)
+  rect(paving, -248, -144, -248, -153.5, -0.02, 0.04);
+  addCornerBlock(-238, -162, -214, -174, 28, ['+z', '+x'], 0x7b3b2c, 'NORTH SIDE GROCERY', 9101);
+  addCornerBlock(-248, -194, -264, -214, 30, ['+x', '+z'], 0x6c3328, 'FRANKLIN FEED & FLOUR', 9102);
+  addCornerBlock(-194, -162, -268, -214, 26, ['+x'], 0x874532, 'BENTON DRY GOODS', 9103);
+  addCornerBlock(-296, -238, -248, -154, 26, ['+x', '+z'], 0x63352a, 'WEST END HARDWARE', 9104);
+  pole(-168, -171, false);
+  distantLamp(-164, -172);
+
+  // 2) NE CORNER GAP (past street opening between n201 & n101)
+  rect(paving, 141, 163, -292, -153.5, -0.02, 0.04);
+  addCornerBlock(102, 142, -286, -230, 26, ['+x'], 0x78392b, 'CITY BAKERY', 9201);
+  addCornerBlock(162, 206, -286, -230, 28, ['-x'], 0x683226, 'BENTON PRODUCE', 9202);
+  addCornerBlock(110, 215, -334, -290, 30, ['+z'], 0x844331, 'NORTH MAIN GARAGE', 9203);
+  distantLamp(159, -228);
+
+  // 3) SW CORNER GAP (past w606 & s801)
+  rect(paving, -248, -144, 152, 258, -0.02, 0.04);
+  addCornerBlock(-238, -162, 176, 218, 28, ['-z', '+x'], 0x74382a, 'SOUTHWEST HARDWARE', 9301);
+  addCornerBlock(-248, -194, 218, 268, 26, ['+x', '-z'], 0x864433, 'BENTON MILLINERY', 9302);
+  addCornerBlock(-296, -238, 152, 246, 28, ['+x'], 0x653328, 'STAR GROCERY', 9303);
+  pole(-168, 173, false);
+  distantLamp(-164, 174);
+
+  // 4) SE CORNER GAP (Ward Alley south & East Main past e1101 / Capitol)
+  rect(paving, 144, 168, 167, 275, -0.02, 0.04);
+  rect(paving, 214, 296, 150, 177, -0.02, 0.04);
+  addCornerBlock(120, 186, 268, 314, 28, ['-z'], 0x793b2c, 'SOUTH END FEED & SEED', 9401);
+  addCornerBlock(254, 306, 126, 202, 28, ['-x'], 0x6c3529, 'EAST SIDE MEATS', 9402);
+  distantLamp(156, 258);
+
+    const wireGeo = new THREE.BufferGeometry();
   wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(wirePoints, 3));
   group.add(new THREE.LineSegments(wireGeo, wireMat));
 
@@ -1101,6 +1226,13 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     for (const l of cloudLayers) l.mesh.material = l.mats[t];
     ring.material = ringMats[t];
     for (const gm of distantLampGlobes) gm.emissiveIntensity = t === 'evening' ? 1.6 : t === 'golden' ? 0.45 : 0.08;
+    const isEve = t === 'evening';
+    for (const df of distantFacadeMats) {
+      df.mat.map = isEve ? df.night : df.day;
+      df.mat.emissive.setHex(isEve ? 0x663f12 : 0x000000);
+      df.mat.emissiveIntensity = isEve ? 0.42 : 0;
+      df.mat.needsUpdate = true;
+    }
   };
   setTime(tod);
 
