@@ -4,6 +4,7 @@ import { NPCS } from '../data/npcs';
 import { evidenceColor } from '../data/layout';
 import { TextureBank } from './textures';
 import { buildCourthouse, setCourthouseNight, type CourthouseBuild } from './courthouse';
+import { buildLawnFlags, type LawnFlags } from './flags';
 import {
   buildCommercial,
   setBuildingNight,
@@ -50,6 +51,7 @@ export class World {
   readonly npcs: BuiltNpc[] = [];
   readonly pickables: THREE.Object3D[] = [];
   courthouse!: CourthouseBuild;
+  lawnFlags!: LawnFlags;
   capitol!: CapitolBuild;
   streets!: Streetscape;
   southMain!: SouthMainBuild;
@@ -70,6 +72,10 @@ export class World {
     this.scene.add(this.skyHorizon.group);
     this.streets = buildStreetscape(this.bank);
     this.scene.add(this.streets.group);
+
+    // 1925 48-star U.S. flag and 1915-design Illinois state flag on the south courthouse lawn.
+    this.lawnFlags = buildLawnFlags();
+    this.scene.add(this.lawnFlags.group);
 
     this.southMain = buildSouthMainArchitecture(this.bank);
     this.scene.add(this.southMain.group);
@@ -138,6 +144,7 @@ export class World {
   }
 
   update(dt: number, t: number, px: number, pz: number): void {
+    this.lawnFlags.update(t);
     this.skyHorizon.update(t);
     updateSidewalkProps(this.sidewalkProps, dt);
     updateVehicles(this.vehicles, dt, t, px, pz);

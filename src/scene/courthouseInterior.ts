@@ -1040,11 +1040,36 @@ export class CourthouseInterior {
     const finial = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), brassMat);
     finial.position.set(-7.6, benchY + 10.8, 38.6);
     g.add(finial);
+    // Relaxed, resting indoor flag: the 48-star flag hangs from its hoist beside the staff and
+    // drapes downward in soft vertical folds instead of sticking straight out.
+    const drapeW = 4.4; // horizontal reach from the staff
+    const drapeH = 3.0;
+    const drapeGeo = new THREE.PlaneGeometry(drapeW, drapeH, 28, 14);
+    drapeGeo.translate(drapeW / 2, 0, 0); // hoist edge at local x = 0
+    {
+      const pos = drapeGeo.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const u = Math.max(0, x / drapeW); // 0 hoist -> 1 fly
+        const v = y / drapeH + 0.5; // 0 bottom -> 1 top
+        // gravity drape: the cloth sags progressively toward the fly edge, more at the loose bottom
+        const sag = 3.6 * Math.pow(u, 1.2) + 0.7 * u * (1 - v);
+        // soft vertical pleats that deepen toward the bottom and the fly
+        const fold = Math.sin(u * Math.PI * 5.0) * (0.10 + 0.20 * u) * (1.15 - 0.35 * v)
+          + Math.sin(u * Math.PI * 9.0 + 0.7) * 0.035 * u;
+        // cloth pulls in slightly toward the staff as it falls
+        const pull = 1.5 * Math.pow(u, 1.5);
+        pos.setXYZ(i, x - pull, y - sag, fold);
+      }
+      pos.needsUpdate = true;
+      drapeGeo.computeVertexNormals();
+    }
     const flagMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.2, 3.0),
-      new THREE.MeshStandardMaterial({ map: flag48Texture(), side: THREE.DoubleSide, roughness: 0.72 }),
+      drapeGeo,
+      new THREE.MeshStandardMaterial({ map: flag48Texture(), side: THREE.DoubleSide, roughness: 0.78 }),
     );
-    flagMesh.position.set(-5.0, benchY + 8.6, 38.6);
+    flagMesh.position.set(-7.6 + 0.12, benchY + 10.15 - drapeH / 2, 38.6);
     flagMesh.rotation.y = 0.24;
     g.add(flagMesh);
 

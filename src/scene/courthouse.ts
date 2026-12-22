@@ -54,28 +54,58 @@ function addMansardSection(
   group.add(deckCap);
 }
 
-/** Adds alternating long-and-short pale limestone corner quoins matching the 1916 & 2018 photos. */
+/** Adds alternating long-and-short pale limestone corner quoins matching the 1916 & 2018 photos.
+ *  Slim dressed-stone blocks: short runs along each wall face so there is clear brick between every
+ *  quoin and the nearest window sill/lintel, and only ~0.16 ft proud of the brick. */
 function addQuoins(group: THREE.Group, limestone: THREE.Material): void {
-  const corners: Array<[number, number]> = [
-    [-11, -38], [11, -38],
-    [40, -7], [40, 17],
-    [12, 38], [-12, 38],
-    [-40, 17], [-40, -7],
-    [25, -24], [-25, -24],
-    [25, 34], [-25, 34],
+  // [x, z, outward normal of face A, outward normal of face B]
+  const corners: Array<[number, number, [number, number], [number, number]]> = [
+    [-11, -38, [-1, 0], [0, -1]],
+    [11, -38, [1, 0], [0, -1]],
+    [40, -7, [1, 0], [0, -1]],
+    [40, 17, [1, 0], [0, 1]],
+    [12, 38, [1, 0], [0, 1]],
+    [-12, 38, [-1, 0], [0, 1]],
+    [-40, 17, [-1, 0], [0, 1]],
+    [-40, -7, [-1, 0], [0, -1]],
+    [25, -24, [1, 0], [0, -1]],
+    [-25, -24, [-1, 0], [0, -1]],
+    [25, 34, [1, 0], [0, 1]],
+    [-25, 34, [-1, 0], [0, 1]],
   ];
+  const PROUD = 0.16;
+  const EMBED = 0.3;
+  const depth = PROUD + EMBED;
+  const LONG = 1.25;
+  const SHORT = 0.72;
+  const COURSE_H = 1.42;
   let idx = 0;
-  for (const [x, z] of corners) {
+  for (const [x, z, nA, nB] of corners) {
     let row = 0;
     for (let y = 4.2; y < 35.2; y += 1.65) {
-      const wide = row % 2 === 0;
-      const sx = wide ? 2.1 : 1.35;
-      const sz = wide ? 1.35 : 2.1;
-      const q = new THREE.Mesh(new THREE.BoxGeometry(sx, 1.35, sz), limestone);
-      q.position.set(x, y, z);
-      q.castShadow = idx % 2 === 0;
-      q.userData.buildingId = 'courthouse';
-      group.add(q);
+      const aLong = row % 2 === 0;
+      // Each course: one block on each adjoining face; lengths alternate so the corner reads long/short.
+      const faces: Array<[[number, number], [number, number], number]> = [
+        [nA, nB, aLong ? LONG : SHORT],
+        [nB, nA, aLong ? SHORT : LONG],
+      ];
+      for (const [n, along, len] of faces) {
+        // 'along' is the direction from this corner along the wall face (opposite of the other face's outward normal)
+        const ax = -along[0];
+        const az = -along[1];
+        // span from slightly past the corner (wrapping it by PROUD) to `len` along the wall
+        const span = len + PROUD;
+        const sizeX = n[0] !== 0 ? depth : span;
+        const sizeZ = n[0] !== 0 ? span : depth;
+        const q = new THREE.Mesh(new THREE.BoxGeometry(sizeX, COURSE_H, sizeZ), limestone);
+        const mid = (len - PROUD) / 2; // centre of the span measured along the wall from the corner
+        const off = (PROUD - EMBED) / 2; // centre offset outward from the wall plane
+        q.position.set(x + ax * mid + n[0] * off, y, z + az * mid + n[1] * off);
+        q.castShadow = idx % 3 === 0;
+        q.receiveShadow = true;
+        q.userData.buildingId = 'courthouse';
+        group.add(q);
+      }
       row++;
     }
     idx++;
@@ -214,19 +244,28 @@ function addEntrance(
     pane.userData.courthouseDoor = true;
     eg.add(pane);
   }
-  const transom = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 1.3), glassMat);
-  transom.position.set(0, 9.35, 0.72);
-  eg.add(transom);
-  // Semicircular fanlight / arched transom over the double doors (1874 courthouse photos)
-  const fan = new THREE.Mesh(new THREE.CircleGeometry(3.9, 20, 0, Math.PI), glassMat);
-  fan.position.set(0, 9.95, 1.3);
+  // Semicircular fanlight over the double doors (1874 courthouse photos), set inside the stone
+  // doorway surround in place of the old rectangular transom. Its arched hood tops out at y ~ 12.75,
+  // safely below the entrance cap (top ~13.15) and the "FRANKLIN COUNTY COURTHOUSE" plaque
+  // (bottom ~13.45), so the sign stays completely unobstructed.
+  const FAN_Y = 8.95; // spring line just above the door tops (~8.6)
+  const FAN_R = 3.35;
+  const fan = new THREE.Mesh(new THREE.CircleGeometry(FAN_R, 24, 0, Math.PI), glassMat);
+  fan.position.set(0, FAN_Y, 0.72);
   eg.add(fan);
-  const fanHood = new THREE.Mesh(new THREE.RingGeometry(3.9, 4.4, 20, 1, 0, Math.PI), stoneMat);
-  fanHood.position.set(0, 9.95, 1.33);
+  const fanHood = new THREE.Mesh(new THREE.RingGeometry(FAN_R, FAN_R + 0.45, 24, 1, 0, Math.PI), stoneMat);
+  fanHood.position.set(0, FAN_Y, 0.76);
   eg.add(fanHood);
-  const fanBar = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.28, 0.2), stoneMat);
-  fanBar.position.set(0, 9.95, 1.36);
+  const fanBar = new THREE.Mesh(new THREE.BoxGeometry(FAN_R * 2 + 0.3, 0.26, 0.18), stoneMat);
+  fanBar.position.set(0, FAN_Y, 0.78);
   eg.add(fanBar);
+  // radiating muntins in the fanlight
+  for (const ang of [Math.PI / 6, Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3, (5 * Math.PI) / 6]) {
+    const muntin = new THREE.Mesh(new THREE.BoxGeometry(0.09, FAN_R - 0.1, 0.06), stoneMat);
+    muntin.position.set(Math.cos(ang) * (FAN_R / 2), FAN_Y + Math.sin(ang) * (FAN_R / 2), 0.75);
+    muntin.rotation.z = ang - Math.PI / 2;
+    eg.add(muntin);
+  }
 
   const cap = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.1, 1.3), stoneMat);
   cap.position.set(0, 12.6, 0.55);
