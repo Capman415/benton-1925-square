@@ -537,6 +537,7 @@ export function buildShadeTree(
   return g;
 }
 
+
 // ---------------------------------------------------------------- shrubs, tufts, mulch
 
 function shrubTexture(): THREE.CanvasTexture {
@@ -706,6 +707,77 @@ function insideOutline(x: number, z: number): boolean {
   return inside;
 }
 
+// ---------------------------------------------------------------- concrete-clearance guard
+
+/**
+ * Every piece of lawn foliage must sit strictly on grass. Concrete surfaces on and around
+ * the courthouse lawn:
+ *  - the raised perimeter sidewalk ring around the lawn (LW = 6 ft),
+ *  - the N–S entrance walk (x −4..4) and the E–W entrance walk (z 4..12),
+ *  - the storefront sidewalks (well outside the lawn).
+ * TREE_CLEARANCE: trunk / mulch-ring outer edge stays ≥ 6 ft from any concrete.
+ * PLANT_CLEARANCE: shrub / tuft outer edge stays ≥ 3 ft from any concrete.
+ */
+export const TREE_CLEARANCE = 6;
+export const PLANT_CLEARANCE = 3;
+const PERIMETER_WALK = 6;
+
+type Rect = [number, number, number, number]; // x0, x1, z0, z1
+
+function concreteRects(): Rect[] {
+  const lW = LAYOUT.lawnWest;
+  const lE = LAYOUT.lawnEast;
+  const lN = LAYOUT.lawnNorth;
+  const lS = LAYOUT.lawnSouth;
+  const P = PERIMETER_WALK;
+  return [
+    [lW, lE, lN, lN + P],
+    [lW, lE, lS - P, lS],
+    [lW, lW + P, lN, lS],
+    [lE - P, lE, lN, lS],
+    [-4, 4, lN, lS],
+    [lW, lE, 4, 12],
+  ];
+}
+
+const CONCRETE = concreteRects();
+const GRASS = {
+  x0: LAYOUT.lawnWest + PERIMETER_WALK,
+  x1: LAYOUT.lawnEast - PERIMETER_WALK,
+  z0: LAYOUT.lawnNorth + PERIMETER_WALK,
+  z1: LAYOUT.lawnSouth - PERIMETER_WALK,
+};
+
+/** Shortest distance from a point to a rectangle (0 if inside). */
+function distToRect(x: number, z: number, [x0, x1, z0, z1]: Rect): number {
+  const dx = Math.max(x0 - x, 0, x - x1);
+  const dz = Math.max(z0 - z, 0, z - z1);
+  return Math.hypot(dx, dz);
+}
+
+/** True if a disc of radius `r` centred at (x, z) lies on grass, at least `clearance` ft from all concrete, and outside the courthouse footprint. */
+export function isOnGrass(x: number, z: number, r: number, clearance: number): boolean {
+  const m = r + clearance;
+  if (x - m < GRASS.x0 || x + m > GRASS.x1 || z - m < GRASS.z0 || z + m > GRASS.z1) return false;
+  for (const rect of CONCRETE) if (distToRect(x, z, rect) < m) return false;
+  if (insideOutline(x, z) || distToOutline(x, z) < r) return false;
+  return true;
+}
+
+/** Move a tree the shortest distance so its mulch ring clears every concrete surface by TREE_CLEARANCE. */
+function nudgeTreeToGrass(x: number, z: number, ringR: number): [number, number] {
+  if (isOnGrass(x, z, ringR, TREE_CLEARANCE)) return [x, z];
+  for (let step = 0.5; step <= 60; step += 0.5) {
+    const cands: Array<[number, number]> = [
+      [x, z + step], [x, z - step], [x + step, z], [x - step, z],
+      [x + step, z + step], [x - step, z + step], [x + step, z - step], [x - step, z - step],
+    ];
+    for (const [cx, cz] of cands) if (isOnGrass(cx, cz, ringR, TREE_CLEARANCE)) return [cx, cz];
+  }
+  return [x, z];
+}
+
+
 export function buildLawnLandscaping(
   group: THREE.Group,
   trees: Array<[number, number, number]>,
@@ -714,8 +786,11 @@ export function buildLawnLandscaping(
   const rnd = mulberry32(1875);
   // mature shade trees + mulch rings
   const kinds: LeafKind[] = ['oak', 'elm', 'maple'];
-  trees.forEach(([x, z, s], i) => {
+  const placedTrees: Array<[number, number, number]> = [];
+  trees.forEach(([ox, oz, s], i) => {
     const kind = kinds[i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : 2];
+    const [x, z] = nudgeTreeToGrass(ox, oz, 3.4 * s);
+    placedTrees.push([x, z, s]);
     const t = buildShadeTree(kind, s * 1.05, 1000 + i * 97, mats);
     t.position.set(x, LAWN_Y, z);
     t.rotation.y = rnd() * Math.PI * 2;
@@ -739,12 +814,11 @@ export function buildLawnLandscaping(
       if (z > 1.5 && z < 14.5) continue;
       if (rnd() < 0.45) continue;
       const big = rnd();
-      shrubs.push({
-        x: x + (rnd() - 0.5) * 0.5,
-        z: z + (rnd() - 0.5) * 0.5,
-        w: 3.2 + big * 2.2,
-        h: 2.4 + big * 1.8,
-      });
+      const sx0 = x + (rnd() - 0.5) * 0.5;
+      const sz0 = z + (rnd() - 0.5) * 0.5;
+      const sw = 3.2 + big * 2.2;
+      if (!isOnGrass(sx0, sz0, sw / 2, PLANT_CLEARANCE)) continue;
+      shrubs.push({ x: sx0, z: sz0, w: sw, h: 2.4 + big * 1.8 });
     }
   }
   if (shrubs.length) group.add(crossedCards(mats.shrub, shrubs, 3));
@@ -759,11 +833,12 @@ export function buildLawnLandscaping(
     beds.push({ x: sx * 30, z: 1.6, w: 3.2, h: 2.8 });
     beds.push({ x: sx * 30, z: 14.4, w: 3.2, h: 2.8 });
   }
-  group.add(crossedCards(mats.shrub, beds, 3));
+  const safeBeds = beds.filter((b) => isOnGrass(b.x, b.z, b.w / 2, PLANT_CLEARANCE));
+  if (safeBeds.length) group.add(crossedCards(mats.shrub, safeBeds, 3));
 
   // grass tufts near tree bases and along walkway borders
   const tufts: Array<{ x: number; z: number; w: number; h: number }> = [];
-  for (const [x, z, s] of trees) {
+  for (const [x, z, s] of placedTrees) {
     for (let k = 0; k < 7; k++) {
       const a = rnd() * Math.PI * 2;
       const rr = (3.6 + rnd() * 3.5) * s;
@@ -775,16 +850,30 @@ export function buildLawnLandscaping(
   const lN = LAYOUT.lawnNorth + 6;
   const lS = LAYOUT.lawnSouth - 6;
   for (let x = lW; x < lE; x += 5) {
-    for (const z of [lN + 0.9, lS - 0.9]) {
+    for (const z of [lN + 3.6, lS - 3.6]) {
       if (Math.abs(x) < 6) continue;
       if (rnd() < 0.5) tufts.push({ x: x + rnd() * 2, z: z + (rnd() - 0.5) * 0.6, w: 1.5 + rnd(), h: 0.9 + rnd() * 0.6 });
     }
   }
   for (let z = lN; z < lS; z += 5) {
-    for (const x of [lW + 0.9, lE - 0.9]) {
+    for (const x of [lW + 3.6, lE - 3.6]) {
       if (z > 2 && z < 14) continue;
       if (rnd() < 0.5) tufts.push({ x: x + (rnd() - 0.5) * 0.6, z: z + rnd() * 2, w: 1.5 + rnd(), h: 0.9 + rnd() * 0.6 });
     }
   }
-  group.add(crossedCards(mats.tuft, tufts, 2));
+  const safeTufts = tufts.filter((t) => isOnGrass(t.x, t.z, t.w / 2, PLANT_CLEARANCE));
+  if (safeTufts.length) group.add(crossedCards(mats.tuft, safeTufts, 2));
+
+  // Audit (available in the browser console / automated checks).
+  const audit = {
+    trees: placedTrees.map(([x, z, s], i) => ({
+      from: trees[i],
+      at: [x, z],
+      ok: isOnGrass(x, z, 3.4 * s, TREE_CLEARANCE),
+    })),
+    shrubsRejected: shrubs.length,
+    bedsRejected: beds.length - safeBeds.length,
+    tuftsRejected: tufts.length - safeTufts.length,
+  };
+  (globalThis as unknown as { __foliageAudit?: unknown }).__foliageAudit = audit;
 }
