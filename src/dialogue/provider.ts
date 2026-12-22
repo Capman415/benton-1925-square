@@ -1,109 +1,323 @@
-export interface DialogueQuestion {
-  id: string;
+export interface DialogueChoice {
   label: string;
+  nextId: string;
+}
+
+export interface DialogueNode {
+  id: string;
+  text: string;
+  choices: DialogueChoice[];
 }
 
 export interface DialogueProvider {
-  greeting(npcId: string): string;
-  questions(npcId: string): DialogueQuestion[];
-  answer(npcId: string, questionId: string): string;
+  getNode(npcId: string, nodeId?: string): DialogueNode;
 }
 
-const QUESTIONS: DialogueQuestion[] = [
-  { id: 'square', label: "What's going on around the square?" },
-  { id: 'neighbor', label: "Who's next door?" },
-  { id: 'buzz', label: "What's the buzz in 1925 Benton?" },
-  { id: 'place', label: 'Tell me about this building.' },
-];
+const TREES: Record<string, Record<string, DialogueNode>> = {
+  sheriff: {
+    root: {
+      id: 'root',
+      text: 'Afternoon. Sheriff Robert Watkins, Franklin County. Sixty-four years old and still keeping an eye on this Square from the courthouse steps. What brings you by?',
+      choices: [
+        { label: 'How is law and order in 1925?', nextId: 'prohibition' },
+        { label: 'Hear anything about Charlie Birger?', nextId: 'birger' },
+        { label: 'What are these new Square traffic rules?', nextId: 'traffic' },
+      ],
+    },
+    prohibition: {
+      id: 'prohibition',
+      text: 'Between Prohibition liquor runs and busy Saturday coal-town crowds, my deputies stay moving. Folks talk plenty about Williamson County to the south, so we keep a steady hand right here at the county seat.',
+      choices: [
+        { label: 'What about the County Jail & court cases?', nextId: 'jail' },
+        { label: 'Ask about Charlie Birger', nextId: 'birger' },
+        { label: 'Something else, Sheriff', nextId: 'root' },
+      ],
+    },
+    birger: {
+      id: 'birger',
+      text: 'Back in March, Circuit Judge D. T. Hartwell down in Marion released Charlie Birger from a year’s jail sentence as a confessed liquor-law violator—after he paid a $1,000 fine and $60 in court costs. Plenty of whispering about Birger and the Shelton brothers, though I deal in warrants, not barbershop rumors.',
+      choices: [
+        { label: 'Are bootleggers active around here?', nextId: 'prohibition' },
+        { label: 'Tell me about the new traffic rules', nextId: 'traffic' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    traffic: {
+      id: 'traffic',
+      text: 'The Evening News printed the new traffic rules back in February. Too many Model Ts double-parking on the brick Square and blocking farm wagons! Keep to the right-hand lane, park clean by the curb, and leave the crosswalks open.',
+      choices: [
+        { label: 'What about the County Jail & courthouse?', nextId: 'jail' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    jail: {
+      id: 'jail',
+      text: 'Circuit court meets right upstairs inside this 1874 courthouse. Most days it’s property disputes, minor liquor fines, and traffic dockets—nothing like the headlines coming out of Herrin, and I intend to keep it that way.',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
 
-const GREETINGS: Record<string, string> = {
-  usher:
-    'Evening, or morning — whichever it is for you. Welcome to the Capitol. Reid, Yemm and Hayes call it Southern Illinois’ most beautiful play-house, and after last year’s remodeling I won’t argue.',
-  campbell:
-    'Hardware, furniture, and radios — W. E. Campbell, southeast corner of the square. Come in out of the street if you need a stove bolt or a Victrola needle.',
-  teller:
-    'First National Bank, north side. Six floors of fireproof brick and concrete, put up in 1919. Resources over a million six, if you read our 1925 card.',
-  librarian:
-    'Benton Public Library, upstairs in the Ward Building. We opened to the public on August 15, 1924, in rooms 27 to 29. Mind the stairs.',
-  nolen:
-    'Northwest corner. Nolen Building, Union House Furnishing, and Browning-Threewitt undertaking just along the west side. Quality, service, courtesy — that’s the furniture motto.',
-  newsboy:
-    'Evening News! Courthouse steps are the best stand on the square. Ask me what’s printed, or where anything sits in 1925 Benton.',
+  mayor: {
+    root: {
+      id: 'root',
+      text: 'Good day—George Lampley, Mayor of Benton. Always glad to welcome someone to the Franklin County seat. Look around: brick paving, six stories at First National Bank, and the Square humming.',
+      choices: [
+        { label: 'How did Benton respond to the March tornado?', nextId: 'tornado' },
+        { label: 'How is Benton growing these days?', nextId: 'growth' },
+        { label: 'What about the rivalry with West Frankfort?', nextId: 'rivalry' },
+      ],
+    },
+    tornado: {
+      id: 'tornado',
+      text: 'Wednesday, March 18th was the darkest afternoon Southern Illinois has ever known—Gorham, Murphysboro, De Soto, and West Frankfort hit hard. Benton’s hospitals took in twenty-seven injured, and the Evening News opened a relief fund right away. Folks here gave everything they could spare.',
+      choices: [
+        { label: 'How are the mines and town holding up?', nextId: 'growth' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    growth: {
+      id: 'growth',
+      text: 'Coal put Franklin County on the map. We paved this Square back in 1911–12, First National put up its fireproof bank building in 1919, and the Ward Building just opened our public library upstairs last August. Even with Benton No. 1 closing last year, the county trade still flows right through this Square.',
+      choices: [
+        { label: 'How does Benton compare with West Frankfort?', nextId: 'rivalry' },
+        { label: 'Ask about the March tornado relief', nextId: 'tornado' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    rivalry: {
+      id: 'rivalry',
+      text: 'West Frankfort boomed from two thousand folks to over eight thousand in ten years, and they love reminding us of it on the basketball court! Still, Benton holds the courthouse, the county records, and the finest public square in Southern Illinois.',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
+
+  saddler: {
+    root: {
+      id: 'root',
+      text: 'Mind the harness oil! A. D. Jackson Saddlery, right here on the South Side. That bay horse hitched at the curb belongs to a farmer who came in off the dirt roads this morning.',
+      choices: [
+        { label: 'Do farmers still bring horse teams in 1925?', nextId: 'teams' },
+        { label: 'Are Model Ts hurting the harness trade?', nextId: 'cars' },
+        { label: 'What’s the word from the county farms?', nextId: 'farms' },
+      ],
+    },
+    teams: {
+      id: 'teams',
+      text: 'You bet they do! The Square has brick paving and Route 37 is improving, but get two miles off the hard road after a rain and a Model T sinks to its axles. A good team and sturdy leather traces still haul Franklin County’s grain and produce.',
+      choices: [
+        { label: 'How are Model Ts changing the Square?', nextId: 'cars' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    cars: {
+      id: 'cars',
+      text: 'Nine out of ten rigs around the Square are Fords now—touring cars, coupes, delivery trucks. We still stitch collars, reins, and farm harnesses, plus leather bags and repairs, so A. D. Jackson isn’t closing its doors anytime soon.',
+      choices: [
+        { label: 'How are local farms doing this year?', nextId: 'farms' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    farms: {
+      id: 'farms',
+      text: 'Folks haul in corn, peaches, and feed sacks every week, and everyone’s still pitching in for neighbors whose barns went down in the March tornado. Come county fair time, the whole South Side smells like fresh leather and sweet corn.',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
+
+  clerk: {
+    root: {
+      id: 'root',
+      text: 'Step right up—Franklin County Courthouse, built in 1874. If you’re looking for land deeds, coal-mineral leases, or marriage licenses, the clerk’s office is just inside the front doors.',
+      choices: [
+        { label: 'Tell me about the inside of the courthouse', nextId: 'interior' },
+        { label: 'What records keep you busiest?', nextId: 'records' },
+        { label: 'Who else works around the Square?', nextId: 'square' },
+      ],
+    },
+    interior: {
+      id: 'interior',
+      text: 'Go on inside—you can walk right through the main hallway and climb the cast-iron spiral stairs up to the second-floor courtroom. That clock tower above us has been keeping Benton time for over fifty years.',
+      choices: [
+        { label: 'What county records are busiest in 1925?', nextId: 'records' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    records: {
+      id: 'records',
+      text: 'Coal rights and town lots! Every time a shaft mine expands or a family builds a bungalow off Main Street, the deeds cross our desk. We also file tax rolls and circuit court dockets.',
+      choices: [
+        { label: 'Tell me about the courthouse building', nextId: 'interior' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    square: {
+      id: 'square',
+      text: 'Sheriff Watkins keeps watch right across the steps, Mayor Lampley is often over on the north walk, and the attorneys have offices upstairs in First National Bank and the Ward Building.',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
+
+  usher: {
+    root: {
+      id: 'root',
+      text: 'Welcome to the Capitol Theatre—Reid, Yemm and Hayes call it Southern Illinois’ Most Beautiful Play-House! Evening shows fill up fast once the marquee bulbs come on.',
+      choices: [
+        { label: 'What silent pictures and shows are playing?', nextId: 'films' },
+        { label: 'Tell me about the live music inside', nextId: 'music' },
+        { label: 'Any entertainment rumors from Chicago or St. Louis?', nextId: 'rumors' },
+      ],
+    },
+    films: {
+      id: 'films',
+      text: 'We run first-run silent features, vaudeville, and road attractions—back in February the schoolkids packed the house for “Abraham Lincoln,” and Manager Keigley brings in musical groups like the Capps Family. Over at the Star Theatre they run Hoot Gibson westerns for ten and twenty cents.',
+      choices: [
+        { label: 'How does the live accompaniment work?', nextId: 'music' },
+        { label: 'Hear any big-city theatre rumors?', nextId: 'rumors' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    music: {
+      id: 'music',
+      text: 'Nothing beats a full house with our organist and pit piano following every chase and love scene live. Between reels, you’ll hear folks humming the latest Victor foxtrots they bought over at Stegmeyer-Woolard’s Victrola counter.',
+      choices: [
+        { label: 'Will pictures ever actually talk?', nextId: 'rumors' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    rumors: {
+      id: 'rumors',
+      text: 'Road managers coming down from St. Louis and Chicago keep talking about De Forest Phonofilm shorts where sound is printed right onto the film! Folks also argue whether home radio sets—tuning in WGN and KYW Chicago—will steal theatre crowds. Not if you see our marquee lit up tonight!',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
+
+  miner: {
+    root: {
+      id: 'root',
+      text: 'Just came off shift and walked up to the Square for a breather. Hard work underground, but Franklin County coal keeps the whole Midwest warm.',
+      choices: [
+        { label: 'Which mines are working around here?', nextId: 'mines' },
+        { label: 'How is mine safety after the tornado?', nextId: 'safety' },
+        { label: 'Following Benton vs. West Frankfort sports?', nextId: 'sports' },
+      ],
+    },
+    mines: {
+      id: 'mines',
+      text: 'Benton No. 1 closed in March ’24 and No. 2 the year before, so plenty of us commute to Orient No. 1 and No. 2, Old Ben, Zeigler, or Valier. New Orient No. 2 near West Frankfort is called the biggest coal mine in the world.',
+      choices: [
+        { label: 'Did the March tornado hit Orient No. 2?', nextId: 'safety' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    safety: {
+      id: 'safety',
+      text: 'The March 18th tornado tore up Orient No. 2’s surface tipple and knocked down its water tower, though the men underground were spared the funnel. Still, coal falls happen—the Evening News just ran word of a fatal fall at Orient No. 2, and another mine shut down indefinitely in March. We watch out for each other.',
+      choices: [
+        { label: 'What do miners do to unwind?', nextId: 'sports' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    sports: {
+      id: 'sports',
+      text: 'Half the shift is from Benton and half from West Frankfort, so you can imagine the ribbing! We still bring up Benton’s 9–6 Turkey Day football win last November, and they bring back that 13–10 district basketball final in March.',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
+
+  newsboy: {
+    root: {
+      id: 'root',
+      text: 'Benton Evening News! Read all about it—Egyptian Conference sports, county-seat news, and dispatches from St. Louis to Cairo! What headline are you after?',
+      choices: [
+        { label: 'How did Benton High do against West Frankfort?', nextId: 'rivalry' },
+        { label: 'Who are Southern Illinois’ big sports heroes?', nextId: 'heroes' },
+        { label: 'What’s the word from Cairo, St. Louis & Chicago?', nextId: 'rumors' },
+      ],
+    },
+    rivalry: {
+      id: 'rivalry',
+      text: 'Our Benton High “Red Devils”—the Maroon and White—beat West Frankfort 9–6 on Thanksgiving ’24 even with Capt. R. Z. Hickman out! Carmi “Cat” Ross scored all nine points with a field goal and a late touchdown. Then in March ’25 Frankfort edged us 13–10 in the district basketball final—closest game you ever saw!',
+      choices: [
+        { label: 'Tell me about our track & regional heroes', nextId: 'heroes' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    heroes: {
+      id: 'heroes',
+      text: 'Mount Vernon’s own Ray Blades is tearing up National League pitching for the St. Louis Cardinals this season! And everybody still talks about Harold Osborn—cleared 6 feet 7 inches in the high jump and won Olympic gold in Paris last summer. Plus our own Benton track squad won the Franklin County meet four straight years!',
+      choices: [
+        { label: 'What about the Benton–West Frankfort games?', nextId: 'rivalry' },
+        { label: 'Any river or big-city dispatches?', nextId: 'rumors' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    rumors: {
+      id: 'rumors',
+      text: 'Down at Cairo, cars still wait on ferries across the Ohio and Mississippi, though Congress issued a report in February on private toll bridges! Illinois Central is building huge locomotive shops at Paducah, Red Grange is the talk of Illinois football, and folks wonder if WGN radio will ever replace us paperboys—fat chance!',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
+
+  sodajerk: {
+    root: {
+      id: 'root',
+      text: 'Welcome to Abney Drug Co., Northeast Corner—Phone 715! Step out of that Southern Illinois heat. Cherry phosphate, chocolate ice cream soda, or just catching up on Square gossip?',
+      choices: [
+        { label: 'What’s the latest town gossip?', nextId: 'gossip' },
+        { label: 'Who passes through on Route 37?', nextId: 'travelers' },
+        { label: 'What’s popular at the soda fountain?', nextId: 'fountain' },
+      ],
+    },
+    gossip: {
+      id: 'gossip',
+      text: 'Everybody’s talking about two things at the counter: who’s buying a new radio set to pull in Chicago jazz, and whether Florida land prices can really keep climbing forever. Oh—and the young folks all gather here before walking down to the Capitol Theatre.',
+      choices: [
+        { label: 'Tell me about travelers passing through', nextId: 'travelers' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    travelers: {
+      id: 'travelers',
+      text: 'We get motorists rolling down Route 37 toward Cairo and Paducah, plus drummers off the Illinois Central and C. & E. I. trains. Last spring folks were heading down to Shawneetown for the Lafayette river celebration—and plenty of Benton families camp along the Ohio on weekends.',
+      choices: [
+        { label: 'What’s cold at the fountain today?', nextId: 'fountain' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    fountain: {
+      id: 'fountain',
+      text: 'Nickel cherry phosphates, ten-cent malted milks, and fresh vanilla ice cream sodas! On a warm September afternoon you can barely hear the Victrola over the clink of soda spoons.',
+      choices: [
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
 };
 
-const ANSWERS: Record<string, Record<string, string>> = {
-  usher: {
-    square:
-      'The Capitol sits on the southeast block, behind the one-story shops at 1001–1002. The marquee faces north toward the square. Across the corner is W. E. Campbell’s hardware at 1101.',
-    neighbor:
-      'Campbell’s hardware is the southeast corner of the square proper. Stegmeyer-Woolard Drug is just north of him on the east side, with the Victrola Shop and ice cream. Hudson Hotel is further north, three stories, above E. Main.',
-    buzz:
-      'We run pictures, vaudeville, and road attractions. A Benton school diary for February 16, 1925, notes “Abraham Lincoln” at the Capitol. The Star Theatre, Will Keigley manager, is pictures only — Hoot Gibson bills at ten and twenty cents showed up in the January paper.',
-    place:
-      'Sanborn marks the house three stories and forty feet at the office end: steam heat, electric lights, concrete floor, steel-truss roof, pilastered walls, stage at the east with an asbestos curtain. The 1924 photograph shows the brick front, stone trim, poster case, and the bulb-lined CAPITOL THEATRE marquee.',
-  },
-  campbell: {
-    square:
-      'Southeast corner is a busy corner. Folks come off the south sidewalk for hardware, then walk east to the Capitol. Pope’s and the Capitol Cafe have also advertised this corner.',
-    neighbor:
-      'Next north is 1102, the drug store Sanborn marks “Drugs.” The 1925 roster puts Stegmeyer-Woolard Drug Company on the East Side Square — sundries, stationery, cigars, ice cream, and Victor records. Further north you’ll find banks at 1103 and 1106, then the Hudson Hotel.',
-    buzz:
-      'Radios are the new trade. Our card says headquarters for radios and radio supplies. Coal is still the county’s backbone, and the square is where Franklin County comes to buy.',
-    place:
-      '1101 is a two-story brick store, twenty-eight feet, on the Sanborn sheet. The Odd Fellows building of about 1886 is remembered as Campbell’s hardware in the county history notes. By 1951 Lampley Furniture advertised this same number — that is later, not 1925.',
-  },
-  teller: {
-    square:
-      'Look north and you can’t miss us. Six stories, built 1919, brick walls with a reinforced-concrete frame. The 1922 Scarab printed a small halftone: dark brick, light bands between floors, bracketed cornice, awnings on the ground floor.',
-    neighbor:
-      'West across N. Main is 301, the office front. Rea Realty has advertised 301 Public Square. East of the bank the north row drops back to two-story stores, then Abney Drug on the northeast corner.',
-    buzz:
-      'Moonlight Cafe advertised in this building. Office rooms run up into the 600s — attorneys and dentists take suites here. Some later accounts call a six-story 1919 block the Wood Building; the Sanborn sheet itself labels this corner the Bank Building. We treat that identification as unconfirmed.',
-    place:
-      'Sanborn: “Bank Bldg. Built 1919. Fireproof Const’n. Brick walls, reinforced conc. frame roof & floors.” About seventy-seven feet of front on the north side. It is the tallest building on the square.',
-  },
-  librarian: {
-    square:
-      'The south side east of S. Main is the tall three-story row. Halls occupy the third floor. West of S. Main the buildings drop to two stories, and A. D. Jackson’s saddlery runs a long canopy over the walk.',
-    neighbor:
-      'J. V. Walker and Sons, men’s clothing, advertise the south side — quality clothes, phone 374. Jackson Saddlery is the long canopy west of S. Main. The Ward Building is the large block; county notes call it the largest on the square.',
-    buzz:
-      'The library is new. The board leased rooms 27–29 in January 1924, and the public opening was August 15. Before that, Benton had no public library in this building. Come upstairs if you want a quiet hour off the square.',
-    place:
-      'Sanborn gives 902–903 three stories and fifty feet, with a third-floor hall. We match that massing to the Ward Building. No south-side facade photograph turned up in the research, so the brick, windows, and signs follow the map and the 1920s roster.',
-  },
-  nolen: {
-    square:
-      'West side is two-story brick from the northwest corner down past W. Main. No period photograph of these fronts has been found, so what you see is Sanborn massing with 1920s storefronts.',
-    neighbor:
-      'Union House Furnishing is in the Nolen Building, northwest corner, phone 600. Browning-Threewitt Undertaking also advertised that corner in 1925. Further south, west-side names from the early twenties include J. E. Webster, druggist, and Benton Hardware and Furniture. Lampley Drug appears on the west side in 1927.',
-    buzz:
-      'The Hart block is the west side south of W. Main. Dr. Hart’s Drug Store advertised a new building on the west side in 1923. Paul Hochman’s Daylight Store was another west-side name that year.',
-    place:
-      '501 is a narrow two-story brick front, about sixteen feet, twenty-four feet high. The corner businesses are documented; which door belonged to the furniture store and which to the undertaker is still uncertain.',
-  },
-  newsboy: {
-    square:
-      'You’re on the Franklin County Courthouse lawn. The 1874–75 house is brick, two and a half stories, thirty-eight feet to the walls, built on a stepped cross plan. John J. St. Clair took the contract. Walk the four sidewalks and you’ll see every side of the square.',
-    neighbor:
-      'North side: First National Bank, six stories. East: Hudson Hotel and Campbell’s corner. South: Ward Building and the new library. West: Nolen Building. Southeast, off the corner: Capitol Theatre.',
-    buzz:
-      'From the 1925 papers and yearbook ads: First National Bank, resources over $1,600,000. Capitol Theatre, Reid, Yemm and Hayes. Abney Drug on the northeast corner. Library open in the Ward Building since August 1924. Star Theatre showing pictures. Coal money still fills these stores.',
-    place:
-      'Sanborn draws the courthouse in pink brick with no tower. The 1916 postcard shows pale brick, stone quoins, paired arched windows, a bracketed cornice, steps, lawn trees, and globe lamps. Which face held the main door is not labeled on that card — these south steps are our best placement, not a proven fact.',
-  },
+const FALLBACK_NODE: DialogueNode = {
+  id: 'root',
+  text: 'Good day on the Benton Public Square, September 1925.',
+  choices: [],
 };
 
 export class LocalHistoricalDialogue implements DialogueProvider {
-  greeting(npcId: string): string {
-    return GREETINGS[npcId] ?? 'Good day. Welcome to the square.';
-  }
-
-  questions(_npcId: string): DialogueQuestion[] {
-    return QUESTIONS;
-  }
-
-  answer(npcId: string, questionId: string): string {
-    return ANSWERS[npcId]?.[questionId] ?? 'I don’t have a note on that.';
+  getNode(npcId: string, nodeId = 'root'): DialogueNode {
+    const tree = TREES[npcId];
+    if (!tree) return FALLBACK_NODE;
+    return tree[nodeId] ?? tree.root ?? FALLBACK_NODE;
   }
 }

@@ -37,6 +37,7 @@ world.build(renderer);
 interior.build();
 hud.mountLandmarks();
 hud.bindChrome();
+hud.onCloseDialogue = () => { world.activeDialogueNpcId = null; };
 
 let inInterior = false;
 let savedExterior = { x: 0, z: 58, yaw: Math.PI, pitch: -0.02 };
@@ -183,7 +184,10 @@ canvas.addEventListener('pointerup', (e) => {
       }
       if (obj.userData.npcId) {
         const npc = NPCS.find((n) => n.id === obj?.userData.npcId);
-        if (npc) hud.openDialogue(npc, dialogue);
+        if (npc) {
+          world.activeDialogueNpcId = npc.id;
+          hud.openDialogue(npc, dialogue);
+        }
         return;
       }
       if (obj.userData.buildingId) {
@@ -218,17 +222,17 @@ function frame(): void {
     hud.setPrompt(nearInteriorExit() ? 'Press E or click doors to exit to Public Square' : null);
     renderer.render(interior.scene, camera);
   } else {
-    world.update(t, player.x, player.z);
+    world.update(dt, t, player.x, player.z);
     hud.drawMinimap(
       player.mode === 'walk' ? player.x : camera.position.x,
       player.mode === 'walk' ? player.z : camera.position.z,
       player.yaw,
     );
-    const nearNpc = world.npcs.find((n) => Math.hypot(n.spec.x - player.x, n.spec.z - player.z) < 16);
+    const nearNpc = world.npcs.find((n) => Math.hypot(n.x - player.x, n.z - player.z) < 16);
     if (player.mode === 'walk' && nearCourthouseEntrance()) {
       hud.setPrompt('Press E or click doors to enter Franklin County Courthouse');
     } else if (player.mode === 'walk' && nearNpc) {
-      hud.setPrompt(`Click to speak with ${nearNpc.spec.name}`);
+      hud.setPrompt(`Press E or click to speak with ${nearNpc.spec.name}`);
     } else {
       hud.setPrompt(null);
     }
@@ -247,6 +251,8 @@ declare global {
       jumpPos: (x: number, z: number, yaw: number) => void;
       enterCourthouse: (view?: InteriorViewId) => void;
       exitCourthouse: () => void;
+      openDialogue: (npcId: string) => void;
+      getNpcPos: (npcId: string) => { x: number; z: number } | null;
     };
   }
 }
@@ -269,4 +275,15 @@ window.__benton = {
   },
   enterCourthouse: (view = 'hallway') => enterCourthouse(view),
   exitCourthouse: () => exitCourthouse(),
+  openDialogue: (npcId) => {
+    const npc = NPCS.find((n) => n.id === npcId);
+    if (npc) {
+      world.activeDialogueNpcId = npc.id;
+      hud.openDialogue(npc, dialogue);
+    }
+  },
+  getNpcPos: (npcId) => {
+    const found = world.npcs.find((n) => n.spec.id === npcId);
+    return found ? { x: found.x, z: found.z } : null;
+  },
 };

@@ -79,9 +79,16 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   max-height: calc(100vh - 6rem); overflow: auto; padding: 1rem 1.1rem 1.2rem;
 }
 .dialogue {
-  left: 50%; bottom: 1rem; transform: translateX(-50%);
-  width: min(560px, calc(100vw - 1.4rem)); padding: 1rem 1.1rem 1.2rem;
+  left: 50%; bottom: 0.9rem; transform: translateX(-50%);
+  width: min(640px, calc(100vw - 1.4rem)); padding: 0.85rem 1.05rem 0.95rem;
 }
+.dialogue-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem;
+}
+.dialogue-head .drawer-close { float: none; flex-shrink: 0; }
+.dialogue .speech { margin: 0.45rem 0 0.65rem; font-size: 0.96rem; line-height: 1.45; }
+.dialogue .questions { margin: 0; gap: 0.4rem; }
+.dialogue .questions button { font-size: 0.86rem; padding: 0.36rem 0.68rem; }
 .drawer-close { float: right; color: var(--ink); background: #efe4cc; }
 .badge { display: inline-block; margin: 0.4rem 0 0.7rem; padding: 0.15rem 0.5rem; font-size: 0.78rem; border: 1px solid #8a7040; }
 .badge-A { background: #f0d78a; }

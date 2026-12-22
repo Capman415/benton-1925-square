@@ -12,7 +12,21 @@ import {
 } from './commercial';
 import { buildCapitolDetails, setCapitolNight, type CapitolBuild } from './capitol';
 import { buildStreetscape, setStreetNight, type Streetscape } from './streetscape';
-import { buildNpc, updateNpcIdle, type BuiltNpc } from './people';
+import {
+  buildVehicles,
+  setVehiclesNight,
+  updateVehicles,
+  type VehicleSystem,
+} from './vehicles';
+import {
+  buildCrowd,
+  buildNpc,
+  setCrowdTime,
+  updateCrowd,
+  updateNpc,
+  type BuiltNpc,
+  type CrowdSystem,
+} from './people';
 import { buildSkyAndHorizon, type SkyHorizon } from './skyAndHorizon';
 import {
   applyTimeOfDay,
@@ -30,10 +44,13 @@ export class World {
   courthouse!: CourthouseBuild;
   capitol!: CapitolBuild;
   streets!: Streetscape;
+  vehicles!: VehicleSystem;
+  crowd!: CrowdSystem;
   atmosphere!: Atmosphere;
   skyHorizon!: SkyHorizon;
   tod: TimeOfDay = 'day';
   evidenceOn = false;
+  activeDialogueNpcId: string | null = null;
 
   build(renderer: THREE.WebGLRenderer): void {
     this.atmosphere = buildAtmosphere(this.scene);
@@ -42,6 +59,9 @@ export class World {
     this.scene.add(this.skyHorizon.group);
     this.streets = buildStreetscape(this.bank);
     this.scene.add(this.streets.group);
+
+    this.vehicles = buildVehicles();
+    this.scene.add(this.vehicles.group);
 
     this.courthouse = buildCourthouse(this.bank);
     this.scene.add(this.courthouse.group);
@@ -66,17 +86,23 @@ export class World {
       this.pickables.push(npc.group);
     }
 
+    this.crowd = buildCrowd();
+    this.scene.add(this.crowd.group);
+
     applyTimeOfDay(this.atmosphere, this.tod, renderer);
   }
 
   setTime(tod: TimeOfDay, renderer: THREE.WebGLRenderer): void {
     this.tod = tod;
     const night = tod === 'evening';
+    const golden = tod === 'golden';
     applyTimeOfDay(this.atmosphere, tod, renderer);
     setCourthouseNight(this.courthouse.windows, night, this.bank);
     for (const b of this.buildings) setBuildingNight(b, night, this.bank);
     setCapitolNight(this.capitol, night, this.bank);
-    setStreetNight(this.streets, night, tod === 'golden');
+    setStreetNight(this.streets, night, golden);
+    setVehiclesNight(this.vehicles, night, golden);
+    setCrowdTime(this.crowd, tod);
     this.skyHorizon.setTime(tod);
   }
 
@@ -91,12 +117,14 @@ export class World {
     courtMat.emissiveIntensity = on ? 0.28 : 0;
   }
 
-  update(t: number, px: number, pz: number): void {
+  update(dt: number, t: number, px: number, pz: number): void {
     this.skyHorizon.update(t);
+    updateVehicles(this.vehicles, dt, t, px, pz);
+    updateCrowd(this.crowd, dt, t);
     for (const npc of this.npcs) {
-      updateNpcIdle(npc, t);
-      const d = Math.hypot(npc.spec.x - px, npc.spec.z - pz);
-      npc.label.visible = d < 18;
+      updateNpc(npc, dt, t, px, pz, this.activeDialogueNpcId === npc.spec.id);
+      const d = Math.hypot(npc.x - px, npc.z - pz);
+      npc.label.visible = d < 22;
     }
   }
 }

@@ -1,0 +1,982 @@
+import * as THREE from 'three';
+import { LAYOUT } from '../data/layout';
+
+export type VehicleKind = 'touring' | 'sedan' | 'coupe' | 'truck';
+
+export interface BuiltVehicle {
+  group: THREE.Group;
+  wheels: THREE.Object3D[];
+  headlightMats: THREE.MeshStandardMaterial[];
+  tailLampMats: THREE.MeshStandardMaterial[];
+  headlightLight?: THREE.PointLight;
+}
+
+export interface CruisingCar {
+  vehicle: BuiltVehicle;
+  s: number; // distance along loop in feet
+  speed: number; // target speed in ft/s
+  currentSpeed: number;
+}
+
+export interface HorseCart {
+  group: THREE.Group;
+  headPivot: THREE.Group;
+  tailPivot: THREE.Group;
+  earL: THREE.Object3D;
+  earR: THREE.Object3D;
+}
+
+export interface VehicleSystem {
+  group: THREE.Group;
+  parked: BuiltVehicle[];
+  cruising: CruisingCar[];
+  horseCart: HorseCart;
+  loop: LoopPoint[];
+  loopLength: number;
+}
+
+interface LoopPoint {
+  x: number;
+  z: number;
+  dist: number;
+}
+
+const WHEEL_RADIUS = 1.28;
+const SPOKE_COUNT = 10;
+
+function makeArtilleryWheel(
+  tireMat: THREE.Material,
+  woodMat: THREE.Material,
+  brassMat: THREE.Material,
+  radius = WHEEL_RADIUS,
+  width = 0.42,
+): THREE.Group {
+  const wheel = new THREE.Group();
+  const tire = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, width, 16),
+    tireMat,
+  );
+  tire.rotation.x = Math.PI / 2;
+  tire.castShadow = true;
+  wheel.add(tire);
+
+  const rim = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 0.78, radius * 0.78, width + 0.03, 14),
+    woodMat,
+  );
+  rim.rotation.x = Math.PI / 2;
+  wheel.add(rim);
+
+  const innerCut = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 0.66, radius * 0.66, width + 0.05, 14),
+    tireMat,
+  );
+  innerCut.rotation.x = Math.PI / 2;
+  // Use spokes visibly protruding on both faces
+  for (let i = 0; i < SPOKE_COUNT; i++) {
+    const a = (i / SPOKE_COUNT) * Math.PI * 2;
+    const spoke = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, radius * 1.48, width * 0.55),
+      woodMat,
+    );
+    spoke.rotation.z = a;
+    wheel.add(spoke);
+  }
+  // Suppress unused variable by not adding innerCut (spokes look cleaner against dark rim)
+  void innerCut;
+
+  const hub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.24, width + 0.14, 10),
+    brassMat,
+  );
+  hub.rotation.x = Math.PI / 2;
+  wheel.add(hub);
+
+  return wheel;
+}
+
+function build1920sCar(kind: VehicleKind, bodyColor: number, withPointLight = false): BuiltVehicle {
+  const group = new THREE.Group();
+  const wheels: THREE.Object3D[] = [];
+  const headlightMats: THREE.MeshStandardMaterial[] = [];
+  const tailLampMats: THREE.MeshStandardMaterial[] = [];
+
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyColor,
+    roughness: 0.42,
+    metalness: 0.25,
+  });
+  const fenderMat = new THREE.MeshStandardMaterial({
+    color: 0x161719,
+    roughness: 0.38,
+    metalness: 0.3,
+  });
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.92 });
+  const woodWheelMat = new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.72 });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xb8964c,
+    roughness: 0.35,
+    metalness: 0.75,
+  });
+  const darkTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x222326,
+    roughness: 0.55,
+    metalness: 0.35,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x8ea8b8,
+    roughness: 0.12,
+    metalness: 0.4,
+    transparent: true,
+    opacity: 0.62,
+  });
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x2e211a, roughness: 0.85 });
+  const canvasMat = new THREE.MeshStandardMaterial({ color: 0x2a2722, roughness: 0.92 });
+  const woodBedMat = new THREE.MeshStandardMaterial({ color: 0x765536, roughness: 0.86 });
+
+  const headlightMat = new THREE.MeshStandardMaterial({
+    color: 0xf4ecd8,
+    emissive: 0xffd27a,
+    emissiveIntensity: 0.05,
+    roughness: 0.2,
+  });
+  headlightMats.push(headlightMat);
+
+  const tailLampMat = new THREE.MeshStandardMaterial({
+    color: 0x6a1818,
+    emissive: 0xff2a1a,
+    emissiveIntensity: 0.05,
+    roughness: 0.3,
+  });
+  tailLampMats.push(tailLampMat);
+
+  const isTruck = kind === 'truck';
+  const wheelBaseHalf = isTruck ? 4.6 : 4.15;
+  const trackHalf = 2.38;
+
+  // Chassis frame rails
+  const chassisLen = isTruck ? 12.6 : 11.2;
+  const chassis = new THREE.Mesh(
+    new THREE.BoxGeometry(chassisLen, 0.45, 3.3),
+    fenderMat,
+  );
+  chassis.position.set(isTruck ? -0.3 : 0, 1.35, 0);
+  chassis.castShadow = true;
+  group.add(chassis);
+
+  // Running boards (between front and rear wheels)
+  for (const sz of [-1, 1]) {
+    const rb = new THREE.Mesh(
+      new THREE.BoxGeometry(isTruck ? 5.2 : 5.4, 0.16, 0.72),
+      fenderMat,
+    );
+    rb.position.set(isTruck ? 0.9 : 0.1, 1.22, sz * 2.38);
+    rb.castShadow = true;
+    group.add(rb);
+
+    // Front curved fender (3 segments forming a period arch)
+    const ffFront = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.14, 0.82), fenderMat);
+    ffFront.position.set(wheelBaseHalf + 0.9, 2.25, sz * 2.38);
+    ffFront.rotation.z = -0.58;
+    group.add(ffFront);
+
+    const ffTop = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 0.82), fenderMat);
+    ffTop.position.set(wheelBaseHalf - 0.1, 2.7, sz * 2.38);
+    group.add(ffTop);
+
+    const ffBack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.82), fenderMat);
+    ffBack.position.set(wheelBaseHalf - 1.25, 2.0, sz * 2.38);
+    ffBack.rotation.z = 0.75;
+    group.add(ffBack);
+
+    // Rear curved fender
+    const rfFront = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 0.82), fenderMat);
+    rfFront.position.set(-wheelBaseHalf + 1.25, 2.0, sz * 2.38);
+    rfFront.rotation.z = -0.75;
+    group.add(rfFront);
+
+    const rfTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.82), fenderMat);
+    rfTop.position.set(-wheelBaseHalf + 0.1, 2.7, sz * 2.38);
+    group.add(rfTop);
+
+    const rfBack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.82), fenderMat);
+    rfBack.position.set(-wheelBaseHalf - 0.95, 2.25, sz * 2.38);
+    rfBack.rotation.z = 0.55;
+    group.add(rfBack);
+  }
+
+  // Tall upright brass/black radiator shell (+X is front of car)
+  const radX = wheelBaseHalf + 0.55;
+  const radiator = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 2.35, 2.05),
+    darkTrimMat,
+  );
+  radiator.position.set(radX, 2.58, 0);
+  radiator.castShadow = true;
+  group.add(radiator);
+
+  const radBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.48, 2.42, 2.12),
+    brassMat,
+  );
+  radBezel.position.set(radX - 0.04, 2.58, 0);
+  group.add(radBezel);
+
+  const radCore = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 2.0, 1.72),
+    new THREE.MeshStandardMaterial({ color: 0x1e1d1a, roughness: 0.85 }),
+  );
+  radCore.position.set(radX + 0.2, 2.54, 0);
+  group.add(radCore);
+
+  const radCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.14, 0.22, 8),
+    brassMat,
+  );
+  radCap.position.set(radX, 3.88, 0);
+  group.add(radCap);
+
+  // Tapered narrow hood
+  const hoodLen = 3.25;
+  const hoodX = radX - hoodLen * 0.5 - 0.15;
+  const hood = new THREE.Mesh(
+    new THREE.BoxGeometry(hoodLen, 1.9, 2.18),
+    bodyMat,
+  );
+  hood.position.set(hoodX, 2.68, 0);
+  hood.castShadow = true;
+  group.add(hood);
+
+  // Rounded hood crown
+  const hoodTop = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.06, 1.06, hoodLen, 12, 1, false, 0, Math.PI),
+    bodyMat,
+  );
+  hoodTop.rotation.z = Math.PI / 2;
+  hoodTop.rotation.x = Math.PI / 2;
+  hoodTop.scale.set(1, 1, 0.32);
+  hoodTop.position.set(hoodX, 3.55, 0);
+  group.add(hoodTop);
+
+  // Front bumper bar
+  const bumper = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.28, 4.9),
+    darkTrimMat,
+  );
+  bumper.position.set(radX + 0.95, 1.65, 0);
+  group.add(bumper);
+
+  // Round glass headlights with brass rims
+  for (const sz of [-1, 1]) {
+    const housing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.26, 0.52, 12),
+      fenderMat,
+    );
+    housing.rotation.z = Math.PI / 2;
+    housing.position.set(radX + 0.35, 2.9, sz * 1.48);
+    group.add(housing);
+
+    const bezel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.39, 0.39, 0.1, 12),
+      brassMat,
+    );
+    bezel.rotation.z = Math.PI / 2;
+    bezel.position.set(radX + 0.6, 2.9, sz * 1.48);
+    group.add(bezel);
+
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.06, 12),
+      headlightMat,
+    );
+    lens.rotation.z = Math.PI / 2;
+    lens.position.set(radX + 0.64, 2.9, sz * 1.48);
+    group.add(lens);
+  }
+
+  let headlightLight: THREE.PointLight | undefined;
+  if (withPointLight) {
+    headlightLight = new THREE.PointLight(0xffd788, 0, 26, 1.8);
+    headlightLight.position.set(radX + 2.2, 2.7, 0);
+    group.add(headlightLight);
+  }
+
+  // Cowl / firewall behind hood
+  const cowlX = hoodX - hoodLen * 0.5 - 0.55;
+  const cowl = new THREE.Mesh(
+    new THREE.BoxGeometry(1.15, 2.05, 3.65),
+    bodyMat,
+  );
+  cowl.position.set(cowlX, 2.78, 0);
+  cowl.castShadow = true;
+  group.add(cowl);
+
+  // Body & cabin by vehicle kind
+  if (kind === 'touring') {
+    // Open touring tub
+    const tubLen = 5.4;
+    const tubX = cowlX - tubLen * 0.5 - 0.35;
+    // Lower side panels & back
+    const tubFloor = new THREE.Mesh(new THREE.BoxGeometry(tubLen, 0.75, 3.9), bodyMat);
+    tubFloor.position.set(tubX, 2.0, 0);
+    tubFloor.castShadow = true;
+    group.add(tubFloor);
+
+    for (const sz of [-1, 1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(tubLen, 1.35, 0.28), bodyMat);
+      side.position.set(tubX, 3.0, sz * 1.84);
+      side.castShadow = true;
+      group.add(side);
+    }
+    const rearWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.45, 3.9), bodyMat);
+    rearWall.position.set(tubX - tubLen * 0.5 + 0.15, 3.05, 0);
+    group.add(rearWall);
+
+    // Bench seats
+    const frontSeat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 3.4), seatMat);
+    frontSeat.position.set(tubX + 1.4, 2.85, 0);
+    group.add(frontSeat);
+    const rearSeat = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.2, 3.4), seatMat);
+    rearSeat.position.set(tubX - 1.5, 2.95, 0);
+    group.add(rearSeat);
+
+    // Folded canvas top resting at the rear
+    const foldedTop = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.72, 4.05), canvasMat);
+    foldedTop.position.set(tubX - tubLen * 0.5 - 0.2, 3.95, 0);
+    foldedTop.castShadow = true;
+    group.add(foldedTop);
+
+    // Upright brass-framed windshield
+    const wsFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.75, 3.6), darkTrimMat);
+    wsFrame.position.set(cowlX - 0.45, 4.55, 0);
+    group.add(wsFrame);
+    const wsGlass = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.5, 3.32), glassMat);
+    wsGlass.position.set(cowlX - 0.45, 4.55, 0);
+    group.add(wsGlass);
+
+    // Steering column & wooden wheel
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.7, 6), darkTrimMat);
+    col.position.set(cowlX - 0.75, 3.65, -0.82);
+    col.rotation.z = 0.75;
+    group.add(col);
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 6, 14), woodWheelMat);
+    sw.position.set(cowlX - 1.25, 4.15, -0.82);
+    sw.rotation.y = Math.PI / 2;
+    sw.rotation.x = 0.75;
+    group.add(sw);
+  } else if (kind === 'sedan' || kind === 'coupe') {
+    const isCoupe = kind === 'coupe';
+    const cabLen = isCoupe ? 3.5 : 5.4;
+    const cabX = cowlX - cabLen * 0.5 - 0.35;
+
+    // Lower body
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(cabLen, 2.05, 4.0), bodyMat);
+    lower.position.set(cabX, 2.75, 0);
+    lower.castShadow = true;
+    group.add(lower);
+
+    // Upright tall greenhouse cabin
+    const winH = 2.05;
+    const winY = 4.78;
+    const winCore = new THREE.Mesh(
+      new THREE.BoxGeometry(cabLen - 0.3, winH, 3.75),
+      glassMat,
+    );
+    winCore.position.set(cabX, winY, 0);
+    group.add(winCore);
+
+    // Corner & center vertical pillars
+    const pillarXs = isCoupe
+      ? [cabX + cabLen * 0.5 - 0.14, cabX - cabLen * 0.5 + 0.14]
+      : [cabX + cabLen * 0.5 - 0.14, cabX + 0.2, cabX - cabLen * 0.5 + 0.14];
+    for (const px of pillarXs) {
+      for (const sz of [-1, 1]) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.24, winH + 0.1, 0.24), bodyMat);
+        p.position.set(px, winY, sz * 1.85);
+        group.add(p);
+      }
+    }
+    // Solid rear panel
+    const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.28, winH + 0.1, 3.92), bodyMat);
+    backPanel.position.set(cabX - cabLen * 0.5 + 0.14, winY, 0);
+    group.add(backPanel);
+
+    // Flat 1920s roof with subtle sun visor over windshield
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(cabLen + 0.35, 0.28, 4.18), canvasMat);
+    roof.position.set(cabX + 0.1, winY + winH * 0.5 + 0.12, 0);
+    roof.castShadow = true;
+    group.add(roof);
+
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 3.85), fenderMat);
+    visor.position.set(cabX + cabLen * 0.5 + 0.38, winY + winH * 0.5 - 0.08, 0);
+    visor.rotation.z = -0.35;
+    group.add(visor);
+
+    // Coupe rear turtledeck trunk
+    if (isCoupe) {
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.55, 3.55), bodyMat);
+      trunk.position.set(cabX - cabLen * 0.5 - 1.0, 2.55, 0);
+      trunk.castShadow = true;
+      group.add(trunk);
+    }
+  } else {
+    // 1920s Model TT Flatbed / Stake Delivery Truck
+    const cabLen = 2.6;
+    const cabX = cowlX - cabLen * 0.5 - 0.3;
+    const cabLower = new THREE.Mesh(new THREE.BoxGeometry(cabLen, 2.0, 3.8), bodyMat);
+    cabLower.position.set(cabX, 2.75, 0);
+    cabLower.castShadow = true;
+    group.add(cabLower);
+
+    const cabWin = new THREE.Mesh(new THREE.BoxGeometry(cabLen - 0.25, 1.95, 3.55), glassMat);
+    cabWin.position.set(cabX, 4.72, 0);
+    group.add(cabWin);
+
+    for (const px of [cabX + cabLen * 0.5 - 0.12, cabX - cabLen * 0.5 + 0.12]) {
+      for (const sz of [-1, 1]) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.05, 0.22), bodyMat);
+        p.position.set(px, 4.72, sz * 1.75);
+        group.add(p);
+      }
+    }
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(cabLen + 0.45, 0.26, 4.05), canvasMat);
+    cabRoof.position.set(cabX + 0.1, 5.82, 0);
+    cabRoof.castShadow = true;
+    group.add(cabRoof);
+
+    // Wooden stake flatbed
+    const bedLen = 5.4;
+    const bedX = cabX - cabLen * 0.5 - bedLen * 0.5 - 0.15;
+    const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(bedLen, 0.32, 4.7), woodBedMat);
+    bedFloor.position.set(bedX, 2.38, 0);
+    bedFloor.castShadow = true;
+    group.add(bedFloor);
+
+    // Stake side rails
+    for (const sz of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const sx = bedX - bedLen * 0.45 + (i / 4) * bedLen * 0.9;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.15, 0.14), woodBedMat);
+        post.position.set(sx, 3.55, sz * 2.24);
+        group.add(post);
+      }
+      for (const ry of [3.05, 3.7, 4.35]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(bedLen - 0.1, 0.18, 0.1), woodBedMat);
+        rail.position.set(bedX, ry, sz * 2.24);
+        group.add(rail);
+      }
+    }
+    // Cargo crates in truck bed
+    const crateMat = new THREE.MeshStandardMaterial({ color: 0x9c7b52, roughness: 0.9 });
+    const crate1 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.4, 1.6), crateMat);
+    crate1.position.set(bedX + 1.0, 3.24, -0.65);
+    crate1.castShadow = true;
+    group.add(crate1);
+    const crate2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.4), crateMat);
+    crate2.position.set(bedX - 0.9, 3.09, 0.55);
+    crate2.rotation.y = 0.22;
+    crate2.castShadow = true;
+    group.add(crate2);
+  }
+
+  // Rear-mounted spare tire (on passenger cars)
+  const rearX = isTruck ? -6.55 : -5.68;
+  if (!isTruck) {
+    const spare = makeArtilleryWheel(tireMat, woodWheelMat, brassMat, WHEEL_RADIUS * 0.92, 0.36);
+    spare.rotation.y = Math.PI / 2;
+    spare.position.set(rearX - 0.2, 2.7, 0);
+    group.add(spare);
+  }
+
+  // Tiny red tail lamp at rear left
+  const tailHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.22, 8), fenderMat);
+  tailHousing.rotation.z = Math.PI / 2;
+  tailHousing.position.set(rearX - 0.05, 2.1, -1.35);
+  group.add(tailHousing);
+
+  const tailLens = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 8), tailLampMat);
+  tailLens.rotation.z = Math.PI / 2;
+  tailLens.position.set(rearX - 0.17, 2.1, -1.35);
+  group.add(tailLens);
+
+  // 4 spoked artillery wheels
+  const wheelCoords: Array<[number, number]> = [
+    [wheelBaseHalf, -trackHalf],
+    [wheelBaseHalf, trackHalf],
+    [-wheelBaseHalf, -trackHalf],
+    [-wheelBaseHalf, trackHalf],
+  ];
+  for (const [wx, wz] of wheelCoords) {
+    const w = makeArtilleryWheel(tireMat, woodWheelMat, brassMat);
+    w.position.set(wx, WHEEL_RADIUS, wz);
+    group.add(w);
+    wheels.push(w);
+  }
+
+  return { group, wheels, headlightMats, tailLampMats, headlightLight };
+}
+
+function buildHorseDrawnCart(): HorseCart {
+  const group = new THREE.Group();
+
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6e4e32, roughness: 0.9 });
+  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x4b3420, roughness: 0.88 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x262628, roughness: 0.65, metalness: 0.55 });
+  const sackMat = new THREE.MeshStandardMaterial({ color: 0xb59b72, roughness: 0.95 });
+  const crateMat = new THREE.MeshStandardMaterial({ color: 0x8f6e48, roughness: 0.9 });
+
+  const bayMat = new THREE.MeshStandardMaterial({ color: 0x6c3a20, roughness: 0.82 });
+  const maneMat = new THREE.MeshStandardMaterial({ color: 0x1e1510, roughness: 0.92 });
+  const hoofMat = new THREE.MeshStandardMaterial({ color: 0x241d18, roughness: 0.78 });
+  const harnessMat = new THREE.MeshStandardMaterial({ color: 0x2b1d12, roughness: 0.7 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xb8964c, roughness: 0.38, metalness: 0.7 });
+
+  // ---- Wooden Farm Wagon / Cart (centered around x = -3.8) ----
+  const cartX = -3.8;
+  const bedLen = 7.4;
+  const bedW = 4.2;
+  const bedY = 2.65;
+
+  const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(bedLen, 0.28, bedW), woodMat);
+  bedFloor.position.set(cartX, bedY, 0);
+  bedFloor.castShadow = true;
+  group.add(bedFloor);
+
+  // Slatted wooden side panels
+  for (const sz of [-1, 1]) {
+    for (const ry of [0.42, 0.92, 1.42]) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(bedLen, 0.32, 0.14), woodMat);
+      plank.position.set(cartX, bedY + ry, sz * (bedW * 0.5 - 0.08));
+      plank.castShadow = true;
+      group.add(plank);
+    }
+    for (let i = 0; i < 4; i++) {
+      const px = cartX - bedLen * 0.44 + (i / 3) * bedLen * 0.88;
+      const cleat = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.7, 0.18), darkWoodMat);
+      cleat.position.set(px, bedY + 0.85, sz * (bedW * 0.5 + 0.02));
+      group.add(cleat);
+    }
+  }
+  // Front & tailgate boards
+  for (const fx of [cartX + bedLen * 0.5 - 0.08, cartX - bedLen * 0.5 + 0.08]) {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.45, bedW - 0.12), woodMat);
+    board.position.set(fx, bedY + 0.82, 0);
+    group.add(board);
+  }
+
+  // Driver's bench seat at front of wagon
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, bedW - 0.2), darkWoodMat);
+  seat.position.set(cartX + bedLen * 0.36, bedY + 1.85, 0);
+  seat.castShadow = true;
+  group.add(seat);
+  const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, bedW - 0.3), darkWoodMat);
+  seatBack.position.set(cartX + bedLen * 0.36 - 0.5, bedY + 2.25, 0);
+  group.add(seatBack);
+
+  // Burlap grain sacks & produce crate in cart bed
+  const sack1 = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), sackMat);
+  sack1.scale.set(1.25, 0.72, 0.85);
+  sack1.position.set(cartX - 1.1, bedY + 0.72, -0.7);
+  sack1.castShadow = true;
+  group.add(sack1);
+
+  const sack2 = new THREE.Mesh(new THREE.SphereGeometry(0.88, 10, 8), sackMat);
+  sack2.scale.set(1.2, 0.68, 0.88);
+  sack2.position.set(cartX - 1.5, bedY + 0.68, 0.85);
+  sack2.rotation.y = 0.4;
+  sack2.castShadow = true;
+  group.add(sack2);
+
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 1.45), crateMat);
+  crate.position.set(cartX + 0.65, bedY + 0.72, 0.55);
+  crate.castShadow = true;
+  group.add(crate);
+
+  // Tall wooden spoked wagon wheels (rear slightly taller than front)
+  const makeWagonWheel = (radius: number) => {
+    const wg = new THREE.Group();
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.12, 8, 20), ironMat);
+    rim.castShadow = true;
+    wg.add(rim);
+    const felloe = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.14, 0.1, 8, 20), woodMat);
+    wg.add(felloe);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.08, radius * 1.88, 0.08), woodMat);
+      sp.rotation.z = a;
+      wg.add(sp);
+    }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.52, 10), darkWoodMat);
+    hub.rotation.x = Math.PI / 2;
+    wg.add(hub);
+    return wg;
+  };
+
+  const frontR = 1.68;
+  const rearR = 2.02;
+  for (const sz of [-1, 1]) {
+    const fw = makeWagonWheel(frontR);
+    fw.position.set(cartX + 2.35, frontR, sz * 2.42);
+    group.add(fw);
+
+    const rw = makeWagonWheel(rearR);
+    rw.position.set(cartX - 2.35, rearR, sz * 2.42);
+    group.add(rw);
+  }
+  // Axles
+  const fAxle = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 5.0), darkWoodMat);
+  fAxle.position.set(cartX + 2.35, frontR, 0);
+  group.add(fAxle);
+  const rAxle = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 5.0), darkWoodMat);
+  rAxle.position.set(cartX - 2.35, rearR, 0);
+  group.add(rAxle);
+
+  // Twin wooden shafts extending forward to the hitched horse
+  for (const sz of [-1, 1]) {
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.14, 0.14), darkWoodMat);
+    shaft.position.set(cartX + bedLen * 0.5 + 3.2, 2.95, sz * 1.18);
+    shaft.rotation.z = 0.07;
+    shaft.castShadow = true;
+    group.add(shaft);
+  }
+
+  // ---- Hitched Bay Horse (centered around x = +3.9, facing +X) ----
+  const horseX = 3.9;
+  const horse = new THREE.Group();
+  horse.position.set(horseX, 0, 0);
+  group.add(horse);
+
+  // Barrel torso
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.06, 3.6, 12), bayMat);
+  barrel.rotation.z = Math.PI / 2;
+  barrel.position.set(0, 3.85, 0);
+  barrel.castShadow = true;
+  horse.add(barrel);
+
+  // Rounded chest & rump
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(1.04, 12, 10), bayMat);
+  chest.position.set(1.68, 3.92, 0);
+  chest.castShadow = true;
+  horse.add(chest);
+
+  const rump = new THREE.Mesh(new THREE.SphereGeometry(1.08, 12, 10), bayMat);
+  rump.position.set(-1.68, 3.92, 0);
+  rump.castShadow = true;
+  horse.add(rump);
+
+  // 4 legs with hooves
+  const legCoords: Array<[number, number]> = [
+    [1.45, -0.58],
+    [1.45, 0.58],
+    [-1.45, -0.58],
+    [-1.45, 0.58],
+  ];
+  for (const [lx, lz] of legCoords) {
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 1.75, 8), bayMat);
+    upper.position.set(lx, 2.65, lz);
+    upper.castShadow = true;
+    horse.add(upper);
+
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 1.55, 8), bayMat);
+    lower.position.set(lx, 1.05, lz);
+    lower.castShadow = true;
+    horse.add(lower);
+
+    const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.3, 8), hoofMat);
+    hoof.position.set(lx, 0.15, lz);
+    horse.add(hoof);
+  }
+
+  // Leather harness collar, saddle pad & breeching strap
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.16, 8, 14), harnessMat);
+  collar.rotation.y = Math.PI / 2;
+  collar.rotation.x = 0.25;
+  collar.position.set(2.05, 4.35, 0);
+  horse.add(collar);
+
+  const girth = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.08, 6, 16), harnessMat);
+  girth.rotation.y = Math.PI / 2;
+  girth.position.set(0.35, 3.85, 0);
+  horse.add(girth);
+
+  const brassBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), brassMat);
+  brassBuckle.position.set(2.1, 4.75, 0.72);
+  horse.add(brassBuckle);
+
+  // Pivoting neck + head (for subtle idle nod)
+  const headPivot = new THREE.Group();
+  headPivot.position.set(1.95, 4.3, 0);
+  horse.add(headPivot);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.72, 2.05, 10), bayMat);
+  neck.position.set(0.55, 0.78, 0);
+  neck.rotation.z = -0.52;
+  neck.castShadow = true;
+  headPivot.add(neck);
+
+  const mane = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.8, 0.18), maneMat);
+  mane.position.set(0.18, 1.0, 0);
+  mane.rotation.z = -0.52;
+  headPivot.add(mane);
+
+  const skull = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.66, 0.62), bayMat);
+  skull.position.set(1.45, 1.48, 0);
+  skull.rotation.z = -0.35;
+  skull.castShadow = true;
+  headPivot.add(skull);
+
+  const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.5), maneMat);
+  muzzle.position.set(2.18, 1.2, 0);
+  muzzle.rotation.z = -0.35;
+  headPivot.add(muzzle);
+
+  // Bridle strap
+  const bridle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.56, 0.56), harnessMat);
+  bridle.position.set(1.9, 1.32, 0);
+  bridle.rotation.z = -0.35;
+  headPivot.add(bridle);
+
+  // Ears
+  const earGeo = new THREE.ConeGeometry(0.1, 0.42, 6);
+  const earL = new THREE.Mesh(earGeo, bayMat);
+  earL.position.set(1.02, 1.98, -0.2);
+  earL.rotation.z = 0.12;
+  headPivot.add(earL);
+
+  const earR = new THREE.Mesh(earGeo, bayMat);
+  earR.position.set(1.02, 1.98, 0.2);
+  earR.rotation.z = 0.12;
+  headPivot.add(earR);
+
+  // Pivoting flowing tail (for subtle idle sway)
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(-2.55, 4.15, 0);
+  horse.add(tailPivot);
+
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 2.25, 8), maneMat);
+  tail.position.set(-0.22, -1.05, 0);
+  tail.rotation.z = -0.18;
+  tailPivot.add(tail);
+
+  return { group, headPivot, tailPivot, earL, earR };
+}
+
+function buildSquareRoadLoop(): { loop: LoopPoint[]; loopLength: number } {
+  // Counterclockwise US right-hand lane around the brick Square roadway:
+  // South (heading East, +X): z = 146.7
+  // East  (heading North, -Z): x = 136.4
+  // North (heading West, -X): z = -129.6
+  // West  (heading South, +Z): x = -137.0
+  const xW = -137.0;
+  const xE = 136.4;
+  const zN = -129.6;
+  const zS = 146.7;
+  const r = 6.5;
+
+  const raw: Array<[number, number]> = [];
+  const pushArc = (cx: number, cz: number, a0: number, a1: number, steps = 8) => {
+    for (let i = 0; i <= steps; i++) {
+      const a = a0 + ((a1 - a0) * i) / steps;
+      raw.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
+    }
+  };
+
+  // SE corner (turning from East to North)
+  pushArc(xE - r, zS - r, Math.PI / 2, 0);
+  // NE corner (turning from North to West)
+  pushArc(xE - r, zN + r, 0, -Math.PI / 2);
+  // NW corner (turning from West to South)
+  pushArc(xW + r, zN + r, -Math.PI / 2, -Math.PI);
+  // SW corner (turning from South to East)
+  pushArc(xW + r, zS - r, Math.PI, Math.PI / 2);
+
+  const loop: LoopPoint[] = [];
+  let total = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const [x, z] = raw[i];
+    if (i > 0) {
+      const [px, pz] = raw[i - 1];
+      total += Math.hypot(x - px, z - pz);
+    }
+    loop.push({ x, z, dist: total });
+  }
+  const last = raw[raw.length - 1];
+  const first = raw[0];
+  total += Math.hypot(first[0] - last[0], first[1] - last[1]);
+  return { loop, loopLength: total };
+}
+
+function sampleLoop(
+  loop: LoopPoint[],
+  loopLength: number,
+  s: number,
+): { x: number; z: number; yaw: number } {
+  const d = ((s % loopLength) + loopLength) % loopLength;
+  let i = 0;
+  while (i < loop.length - 1 && loop[i + 1].dist < d) i++;
+  const a = loop[i];
+  const b = loop[(i + 1) % loop.length];
+  const segLen = i === loop.length - 1 ? loopLength - a.dist : b.dist - a.dist;
+  const f = segLen > 0.0001 ? (d - a.dist) / segLen : 0;
+  const x = a.x + (b.x - a.x) * f;
+  const z = a.z + (b.z - a.z) * f;
+  // Car's front is +X in local space; rotation.y = atan2(-dz, dx) aligns +X with (dx, dz)
+  const yaw = Math.atan2(-(b.z - a.z), b.x - a.x);
+  return { x, z, yaw };
+}
+
+export function buildVehicles(): VehicleSystem {
+  const group = new THREE.Group();
+  const parked: BuiltVehicle[] = [];
+  const cruising: CruisingCar[] = [];
+
+  const nWalkS = LAYOUT.northFront + LAYOUT.sidewalk; // -142.1
+  const sWalkN = LAYOUT.southFront - LAYOUT.sidewalk; // 156.3
+  const wWalkE = LAYOUT.westFront + LAYOUT.sidewalk;  // -149.6
+  const eWalkW = LAYOUT.eastFront - LAYOUT.sidewalk;  // 149.2
+
+  // Flush curb parking positions (leaving full clear cruising lane)
+  const nCarZ = nWalkS + 3.6;  // -138.5
+  const sCarZ = sWalkN - 3.2;  // 153.1 (keeps South cruising lane at z=146.7 completely clear)
+  const wCarX = wWalkE + 3.6;  // -146.0
+  const eCarX = eWalkW - 3.6;  // 145.6
+
+  const parkedSpecs: Array<{
+    x: number;
+    z: number;
+    yaw: number;
+    kind: VehicleKind;
+    color: number;
+  }> = [
+    // North Side (facing West along right-hand curb, or East)
+    { x: -96, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x18191b },
+    { x: -58, z: nCarZ, yaw: Math.PI, kind: 'touring', color: 0x1c2e24 },
+    { x: 44, z: nCarZ, yaw: Math.PI, kind: 'coupe', color: 0x1c2638 },
+    { x: 92, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x1b1c1e },
+    // South Side (x=-105..-55 left open for the hitched horse-drawn farm cart!)
+    { x: -128, z: sCarZ, yaw: 0, kind: 'touring', color: 0x18191b },
+    { x: 56, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x3d1e20 },
+    { x: 102, z: sCarZ, yaw: 0, kind: 'truck', color: 0x263128 },
+    // West Side (facing South)
+    { x: wCarX, z: -86, yaw: -Math.PI / 2, kind: 'coupe', color: 0x18191b },
+    { x: wCarX, z: -48, yaw: -Math.PI / 2, kind: 'touring', color: 0x2b2e33 },
+    { x: wCarX, z: 76, yaw: -Math.PI / 2, kind: 'sedan', color: 0x1c2638 },
+    // East Side (facing North)
+    { x: eCarX, z: -82, yaw: Math.PI / 2, kind: 'sedan', color: 0x18191b },
+    { x: eCarX, z: 72, yaw: Math.PI / 2, kind: 'touring', color: 0x3d1e20 },
+    { x: eCarX, z: 112, yaw: Math.PI / 2, kind: 'coupe', color: 0x1c2e24 },
+    // Capitol Theatre block
+    { x: 176, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x18191b },
+  ];
+
+  for (const s of parkedSpecs) {
+    const v = build1920sCar(s.kind, s.color, false);
+    v.group.position.set(s.x, 0, s.z);
+    v.group.rotation.y = s.yaw;
+    group.add(v.group);
+    parked.push(v);
+  }
+
+  // ---- Hitched Horse-Drawn Farm Cart along South Side outside A. D. Jackson Saddlery ----
+  const horseCart = buildHorseDrawnCart();
+  horseCart.group.position.set(-82, 0, sCarZ);
+  horseCart.group.rotation.y = 0; // facing East along the South Side curb
+  group.add(horseCart.group);
+
+  // ---- 3 Gently Cruising 1925 Model Ts ----
+  const { loop, loopLength } = buildSquareRoadLoop();
+  const cruisingSpecs: Array<{ frac: number; kind: VehicleKind; color: number; speed: number }> = [
+    { frac: 0.08, kind: 'touring', color: 0x18191b, speed: 12.5 },
+    { frac: 0.42, kind: 'sedan', color: 0x1c2e24, speed: 11.8 },
+    { frac: 0.76, kind: 'coupe', color: 0x3d1e20, speed: 13.0 },
+  ];
+  for (const c of cruisingSpecs) {
+    const v = build1920sCar(c.kind, c.color, true);
+    const startS = c.frac * loopLength;
+    const pose = sampleLoop(loop, loopLength, startS);
+    v.group.position.set(pose.x, 0, pose.z);
+    v.group.rotation.y = pose.yaw;
+    group.add(v.group);
+    cruising.push({
+      vehicle: v,
+      s: startS,
+      speed: c.speed,
+      currentSpeed: c.speed,
+    });
+  }
+
+  return { group, parked, cruising, horseCart, loop, loopLength };
+}
+
+export function setVehiclesNight(sys: VehicleSystem, night: boolean, golden: boolean): void {
+  const headEmissive = night ? 2.4 : golden ? 0.65 : 0.05;
+  const tailEmissive = night ? 1.8 : golden ? 0.5 : 0.05;
+  const lightIntensity = night ? 18 : golden ? 4 : 0;
+
+  const apply = (v: BuiltVehicle, isCruising: boolean) => {
+    for (const m of v.headlightMats) {
+      m.emissiveIntensity = isCruising ? headEmissive : night ? 1.4 : golden ? 0.3 : 0.05;
+    }
+    for (const m of v.tailLampMats) {
+      m.emissiveIntensity = isCruising ? tailEmissive : night ? 1.0 : 0.05;
+    }
+    if (v.headlightLight) {
+      v.headlightLight.intensity = lightIntensity;
+    }
+  };
+
+  for (const v of sys.parked) apply(v, false);
+  for (const c of sys.cruising) apply(c.vehicle, true);
+}
+
+export function updateVehicles(
+  sys: VehicleSystem,
+  dt: number,
+  t: number,
+  px: number,
+  pz: number,
+): void {
+  // Subtle idle motion on the hitched horse
+  const hc = sys.horseCart;
+  hc.headPivot.rotation.z = Math.sin(t * 0.85) * 0.065;
+  hc.headPivot.rotation.y = Math.sin(t * 0.42) * 0.08;
+  hc.tailPivot.rotation.x = Math.sin(t * 1.4) * 0.14;
+  hc.earL.rotation.x = Math.sin(t * 2.1) * 0.08;
+  hc.earR.rotation.x = Math.sin(t * 2.1 + 0.9) * 0.08;
+
+  // Update cruising Model Ts
+  for (const car of sys.cruising) {
+    const pos = car.vehicle.group.position;
+    const yaw = car.vehicle.group.rotation.y;
+    // Forward direction (+X rotated by yaw)
+    const fx = Math.cos(yaw);
+    const fz = -Math.sin(yaw);
+
+    // Yield smoothly if player walks right in front of the car
+    const dx = px - pos.x;
+    const dz = pz - pos.z;
+    const ahead = dx * fx + dz * fz;
+    const lateral = Math.abs(-dx * fz + dz * fx);
+    const blocked = ahead > 2.5 && ahead < 18 && lateral < 5.5;
+
+    const target = blocked ? 0 : car.speed;
+    car.currentSpeed += (target - car.currentSpeed) * Math.min(1, dt * 4.5);
+
+    const ds = car.currentSpeed * dt;
+    car.s = (car.s + ds) % sys.loopLength;
+
+    const pose = sampleLoop(sys.loop, sys.loopLength, car.s);
+    car.vehicle.group.position.set(pose.x, 0, pose.z);
+
+    // Smooth yaw wrap
+    let diff = pose.yaw - car.vehicle.group.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    car.vehicle.group.rotation.y += diff * Math.min(1, dt * 8);
+
+    // Rotate spoked wheels
+    const dAngle = ds / WHEEL_RADIUS;
+    for (const w of car.vehicle.wheels) {
+      w.rotation.z -= dAngle;
+    }
+  }
+}

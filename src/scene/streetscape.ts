@@ -409,50 +409,6 @@ function addFiveGlobeLamp(
   group.add(lamp);
 }
 
-function addCar(group: THREE.Group, x: number, z: number, rot: number, color: number): void {
-  const car = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.25 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(12.5, 2.4, 5.4), bodyMat);
-  body.position.y = 2.1;
-  body.castShadow = true;
-  car.add(body);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.3, 5.1), bodyMat);
-  cabin.position.set(-0.6, 4.2, 0);
-  car.add(cabin);
-  const glass = new THREE.Mesh(
-    new THREE.BoxGeometry(5.6, 1.6, 5.15),
-    new THREE.MeshStandardMaterial({ color: 0x8aa4b4, roughness: 0.2, metalness: 0.3 }),
-  );
-  glass.position.set(-0.6, 4.3, 0);
-  car.add(glass);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.8 });
-  for (const [wx, wz] of [[-4, 2.6], [4, 2.6], [-4, -2.6], [4, -2.6]] as const) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.7, 10), wheelMat);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(wx, 1.15, wz);
-    car.add(wheel);
-  }
-  const lamp = new THREE.Mesh(
-    new THREE.SphereGeometry(0.35, 8, 8),
-    new THREE.MeshStandardMaterial({ color: 0xf0e6c0, emissive: 0x554411, emissiveIntensity: 0.2 }),
-  );
-  lamp.position.set(6.3, 2.4, 1.6);
-  car.add(lamp);
-  const lamp2 = lamp.clone();
-  lamp2.position.z = -1.6;
-  car.add(lamp2);
-  // Running boards
-  const boardMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.7 });
-  for (const bz of [2.95, -2.95]) {
-    const rb = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 0.7), boardMat);
-    rb.position.set(-0.4, 1.05, bz);
-    car.add(rb);
-  }
-  car.position.set(x, 0, z);
-  car.rotation.y = rot;
-  group.add(car);
-}
-
 function addHydrant(group: THREE.Group, x: number, z: number, baseY: number): void {
   const hyd = new THREE.Mesh(
     new THREE.CylinderGeometry(0.45, 0.55, 2.2, 8),
@@ -721,21 +677,7 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   addHydrant(group, wLampX - 1, sLampZ + 2, WALK_TOP);
   addHydrant(group, eLampX + 1, sLampZ + 2, WALK_TOP);
 
-  // ---- Parked 1920s cars: parallel to the curb, on the roadway ----
-  const carHalfW = 2.95; // includes running boards
-  const gap = 0.9;
-  const nCarZ = nWalkS + GW + gap + carHalfW;
-  const sCarZ = sWalkN - GW - gap - carHalfW;
-  const wCarX = wWalkE + CW + GW + gap + carHalfW;
-  const eCarX = eWalkW - CW - GW - gap - carHalfW;
-  const cars: Array<[number, number, number, number]> = [
-    [-90, nCarZ, 0, 0x3a2a22], [-60, nCarZ, 0, 0x2a3a4a], [40, nCarZ, 0, 0x4a3020],
-    [90, nCarZ, 0, 0x2c2c28], [-80, sCarZ, Math.PI, 0x3a3030], [50, sCarZ, Math.PI, 0x243040],
-    [wCarX, -60, Math.PI / 2, 0x3a2c24], [wCarX, 70, Math.PI / 2, 0x2a3840],
-    [eCarX, -70, -Math.PI / 2, 0x403028], [eCarX, 80, -Math.PI / 2, 0x2c3034],
-    [170, 158, 0, 0x3a2820],
-  ];
-  for (const [x, z, r, c] of cars) addCar(group, x, z, r, c);
+  // 1925 vehicles & South Side horse-drawn farm cart are built by src/scene/vehicles.ts
 
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.18, 0.22, 28, 8),

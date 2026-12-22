@@ -155,24 +155,35 @@ export class Hud {
 
   openDialogue(npc: NpcSpec, provider: DialogueProvider): void {
     this.closeInspect();
-    const qs = provider.questions(npc.id);
-    this.dialogueEl.innerHTML = `
-      <button type="button" class="drawer-close" data-close="dialogue">Close</button>
-      <p class="eyebrow">${npc.role}</p>
-      <h2>${npc.name}</h2>
-      <p class="speech">${provider.greeting(npc.id)}</p>
-      <div class="questions">
-        ${qs.map((q) => `<button type="button" data-q="${q.id}">${q.label}</button>`).join('')}
-      </div>
-      <p class="answer" id="dialogue-answer"></p>
-    `;
+    const renderNode = (nodeId: string) => {
+      const node = provider.getNode(npc.id, nodeId);
+      this.dialogueEl.innerHTML = `
+        <div class="dialogue-head">
+          <div>
+            <p class="eyebrow">${npc.role}</p>
+            <h2>${npc.name}</h2>
+          </div>
+          <button type="button" class="drawer-close" data-close="dialogue">Close</button>
+        </div>
+        <p class="speech">${node.text}</p>
+        <div class="questions">
+          ${node.choices
+            .map((c) => `<button type="button" data-next="${c.nextId}">${c.label}</button>`)
+            .join('')}
+        </div>
+      `;
+    };
+    renderNode('root');
     this.dialogueEl.classList.remove('hidden');
     this.dialogueEl.onclick = (e) => {
-      const t = e.target as HTMLElement;
-      if (t.dataset.close === 'dialogue') this.closeDialogue();
-      if (t.dataset.q) {
-        const ans = document.getElementById('dialogue-answer');
-        if (ans) ans.textContent = provider.answer(npc.id, t.dataset.q);
+      const t = (e.target as HTMLElement).closest('button') as HTMLElement | null;
+      if (!t) return;
+      if (t.dataset.close === 'dialogue') {
+        this.closeDialogue();
+        return;
+      }
+      if (t.dataset.next) {
+        renderNode(t.dataset.next);
       }
     };
   }
