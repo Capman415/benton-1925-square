@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HAZE } from './skyAndHorizon';
 
 export type TimeOfDay = 'day' | 'golden' | 'evening';
 
@@ -27,7 +28,8 @@ export function buildAtmosphere(scene: THREE.Scene): Atmosphere {
   const fill = new THREE.AmbientLight(0xfff4e0, 0.22);
   scene.add(fill);
 
-  const fog = new THREE.Fog(0xb9d0e4, 280, 720);
+  // Distance haze: the Square stays crisp; extended Main Street blocks and the treeline melt into the horizon.
+  const fog = new THREE.Fog(HAZE.day, 260, 1350);
   scene.fog = fog;
 
   const skyMat = new THREE.ShaderMaterial({
@@ -72,7 +74,7 @@ export function applyTimeOfDay(atm: Atmosphere, tod: TimeOfDay, renderer: THREE.
     atm.sun.intensity = 1.35;
     atm.sun.position.set(120, 180, 80);
     atm.fill.intensity = 0.22;
-    atm.fog.color.set(0xb9d0e4);
+    atm.fog.color.set(HAZE.day);
     renderer.toneMappingExposure = 1.05;
   } else if (tod === 'golden') {
     sky.uniforms.top.value.set(0x6a7ea8);
@@ -84,7 +86,7 @@ export function applyTimeOfDay(atm: Atmosphere, tod: TimeOfDay, renderer: THREE.
     atm.sun.intensity = 1.15;
     atm.sun.position.set(180, 48, 40);
     atm.fill.intensity = 0.18;
-    atm.fog.color.set(0xe0b080);
+    atm.fog.color.set(HAZE.golden);
     renderer.toneMappingExposure = 1.0;
   } else {
     sky.uniforms.top.value.set(0x0c1424);
@@ -92,11 +94,15 @@ export function applyTimeOfDay(atm: Atmosphere, tod: TimeOfDay, renderer: THREE.
     atm.hemi.color.set(0x6a7a9a);
     atm.hemi.groundColor.set(0x1a1814);
     atm.hemi.intensity = 0.42;
-    atm.sun.color.set(0x8899bb);
-    atm.sun.intensity = 0.22;
-    atm.sun.position.set(-40, 80, -60);
-    atm.fill.intensity = 0.16;
-    atm.fog.color.set(0x1a2230);
+    // 1925 Evening: dusk / sunset (warm western glow), streetlamps lit.
+    atm.hemi.color.set(0xb9a3c4);
+    atm.hemi.groundColor.set(0x3a2c2a);
+    atm.hemi.intensity = 0.5;
+    atm.sun.color.set(0xffa870);
+    atm.sun.intensity = 0.45;
+    atm.sun.position.set(-180, 22, 40);
+    atm.fill.intensity = 0.14;
+    atm.fog.color.set(HAZE.evening);
     renderer.toneMappingExposure = 1.05;
   }
 }

@@ -23,7 +23,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
-const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 1200);
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 4200);
 const world = new World();
 const interior = new CourthouseInterior();
 const hud = new Hud();

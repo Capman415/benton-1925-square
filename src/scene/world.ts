@@ -13,6 +13,7 @@ import {
 import { buildCapitolDetails, setCapitolNight, type CapitolBuild } from './capitol';
 import { buildStreetscape, setStreetNight, type Streetscape } from './streetscape';
 import { buildNpc, updateNpcIdle, type BuiltNpc } from './people';
+import { buildSkyAndHorizon, type SkyHorizon } from './skyAndHorizon';
 import {
   applyTimeOfDay,
   buildAtmosphere,
@@ -30,11 +31,15 @@ export class World {
   capitol!: CapitolBuild;
   streets!: Streetscape;
   atmosphere!: Atmosphere;
+  skyHorizon!: SkyHorizon;
   tod: TimeOfDay = 'day';
   evidenceOn = false;
 
   build(renderer: THREE.WebGLRenderer): void {
     this.atmosphere = buildAtmosphere(this.scene);
+    this.atmosphere.sky.visible = false;
+    this.skyHorizon = buildSkyAndHorizon(this.bank, this.tod);
+    this.scene.add(this.skyHorizon.group);
     this.streets = buildStreetscape(this.bank);
     this.scene.add(this.streets.group);
 
@@ -72,6 +77,7 @@ export class World {
     for (const b of this.buildings) setBuildingNight(b, night, this.bank);
     setCapitolNight(this.capitol, night, this.bank);
     setStreetNight(this.streets, night, tod === 'golden');
+    this.skyHorizon.setTime(tod);
   }
 
   setEvidence(on: boolean): void {
@@ -86,6 +92,7 @@ export class World {
   }
 
   update(t: number, px: number, pz: number): void {
+    this.skyHorizon.update(t);
     for (const npc of this.npcs) {
       updateNpcIdle(npc, t);
       const d = Math.hypot(npc.spec.x - px, npc.spec.z - pz);
