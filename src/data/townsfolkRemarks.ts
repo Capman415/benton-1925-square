@@ -39,6 +39,22 @@ export const TOWNSFOLK_REMARKS: readonly string[] = [
   "Mark my words, the Benton High Maroons are going to run West Frankfort right off the field this fall.",
   "Nothing gets Franklin County folks louder than a Benton-versus-West Frankfort game—the whole square talks about it for a week.",
   "Good to see those Benton High boys wearing the maroon 'B' around town; gives the whole square a bit of spirit.",
+
+  // Benton churches & pastors, 1925 (Benton Evening News; Official Catholic Directory)
+  "The new Baptist preacher, Reverend Cox, came down from Iowa this summer, and he's putting on drama services Sunday nights.",
+  "Have you seen the Baptist church at Main and Church? Those limestone columns went up in '22, and she's still the finest front in town.",
+  "Reverend Fisher over at the Christian church on South Main preached the baccalaureate this spring. Fine speaker.",
+  "The Christian church marked thirty-six years this January, and their Bible school is running bigger than ever.",
+  "Reverend Terhune at the First Methodist keeps the church column in the Evening News every week. Never misses.",
+  "You could hear the bells from the Methodist and Baptist churches clear across the square Sunday morning.",
+  "Benton boy James Durham sang at the Baptist church back in April. They call him 'Egypt's Songbird,' and he earned it.",
+
+  // Prohibition, Herrin shootout & Klan-era tensions, 1924-25 (rumor and talk around the square)
+  "Folks still talk about that shootout in Herrin last January, when Glenn Young and Deputy Thomas killed each other. Four men dead in a cigar store.",
+  "They say thousands went to Young's funeral over in Herrin. Nobody around here agrees on whether he was a hero or a troublemaker.",
+  "The Klan's been holding rallies over in Zeigler and Christopher, but there's plenty of union men who'd just as soon see them gone.",
+  "Keep your voice down about who's buying liquor. Between the raiders and the bootleggers, a body can't tell who's on which side.",
+  "I hear Birger got out of that jail sentence by paying a fine. With the Shelton boys still around, I don't expect the trouble's over.",
 ];
 
 export const STUDENT_REMARKS: readonly string[] = [
