@@ -67,6 +67,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'How did Benton respond to the March tornado?', nextId: 'tornado' },
         { label: 'How is Benton growing these days?', nextId: 'growth' },
         { label: 'What about the rivalry with West Frankfort?', nextId: 'rivalry' },
+        { label: 'Who founded Benton?', nextId: 'founders' },
+      ],
+    },
+    founders: {
+      id: 'founders',
+      text: 'Benton owes its start to Walter S. Akin, our county assessor, and John Ewing, who donated the twenty-two acres for the town site. I’ve been mayor since 1923, following Mayor Skinner, and I mean to keep this Square the pride of Franklin County through my term.',
+      choices: [
+        { label: 'How is Benton growing these days?', nextId: 'growth' },
+        { label: 'Back to other topics', nextId: 'root' },
       ],
     },
     tornado: {
@@ -79,7 +88,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     growth: {
       id: 'growth',
-      text: 'Coal put Franklin County on the map. We paved this Square back in 1911–12, First National put up its fireproof bank building in 1919, and the Ward Building just opened our public library upstairs last August. Even with Benton No. 1 closing last year, the county trade still flows right through this Square.',
+      text: 'Coal put Franklin County on the map. We paved this Square back in 1911–12, First National put up its fireproof bank building in 1919, and the Ward Building just opened our public library upstairs last August. Just this January the commissioners contracted for a new American-LaFrance fire truck, and I expect we can pay it off without direct taxation. Even with Benton No. 1 closing last year, the county trade still flows right through this Square.',
       choices: [
         { label: 'How does Benton compare with West Frankfort?', nextId: 'rivalry' },
         { label: 'Ask about the March tornado relief', nextId: 'tornado' },

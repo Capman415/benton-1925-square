@@ -364,6 +364,7 @@ export class Soundscape {
 
   private buildVictrola(): void {
     const e = this.makeEmitter(VICTROLA_POS, 14, 1.25, 0.85, { near: 9000, far: 1800 });
+    this.victrolaEmitter = e;
     (e as Emitter & { input?: GainNode }).input = this.ctx!.createGain();
     const input = (e as Emitter & { input?: GainNode }).input!;
     this.hornFilter(input).connect(e.gain);
@@ -391,6 +392,7 @@ export class Soundscape {
   }
 
   private capitolEmitter: Emitter | null = null;
+  private victrolaEmitter: Emitter | null = null;
 
   private buildCar(): void {
     const ctx = this.ctx!;
@@ -624,6 +626,23 @@ export class Soundscape {
     const rz = fx;
     const ly = f.overview ? 0 : f.y;
 
+    // Capitol Theatre vs. Victrola: never let the two pieces of music cover each other.
+    // Each fades out completely well before the halfway line between them, and whichever
+    // one the listener is farther from is smoothly ducked to silence.
+    const dVictrola = Math.hypot(VICTROLA_POS.x - f.x, VICTROLA_POS.z - f.z);
+    const dCapitol = Math.hypot(CAPITOL_POS.x - f.x, CAPITOL_POS.z - f.z);
+    const smoothstep = (a: number, b: number, v: number) => {
+      const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    // Separation between the two doorways is ~62 ft; silence each by 29 ft.
+    const victrolaRange = 1 - smoothstep(17, 29, dVictrola);
+    const capitolRange = 1 - smoothstep(19, 29, dCapitol);
+    // Positive => listener is closer to the Victrola.
+    const closerToVictrola = smoothstep(-4, 4, dCapitol - dVictrola);
+    const victrolaDuck = victrolaRange * closerToVictrola;
+    const capitolDuck = capitolRange * (1 - closerToVictrola);
+
     for (const e of this.emitters) {
       const dx = e.x - f.x;
       const dy = e.y - ly;
@@ -631,7 +650,10 @@ export class Soundscape {
       const horiz = Math.hypot(dx, dz);
       const dist = Math.hypot(horiz, dy);
       const att = e.refDist / (e.refDist + e.rolloff * Math.max(0, dist - e.refDist));
-      e.gain.gain.setTargetAtTime(e.maxGain * att * att * 0.5 + e.maxGain * att * 0.5, now, smooth);
+      let duck = 1;
+      if (e === this.victrolaEmitter) duck = victrolaDuck;
+      else if (e === this.capitolEmitter) duck = capitolDuck;
+      e.gain.gain.setTargetAtTime((e.maxGain * att * att * 0.5 + e.maxGain * att * 0.5) * duck, now, smooth);
       if (e.pan) {
         const side = horiz > 0.01 ? (dx * rx + dz * rz) / horiz : 0;
         const ahead = horiz > 0.01 ? Math.min(1, horiz / 6) : 0;

@@ -214,9 +214,19 @@ function addEntrance(
     pane.userData.courthouseDoor = true;
     eg.add(pane);
   }
-  const transom = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 2.0), glassMat);
-  transom.position.set(0, 10.1, 0.72);
+  const transom = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 1.3), glassMat);
+  transom.position.set(0, 9.35, 0.72);
   eg.add(transom);
+  // Semicircular fanlight / arched transom over the double doors (1874 courthouse photos)
+  const fan = new THREE.Mesh(new THREE.CircleGeometry(3.9, 20, 0, Math.PI), glassMat);
+  fan.position.set(0, 9.95, 1.3);
+  eg.add(fan);
+  const fanHood = new THREE.Mesh(new THREE.RingGeometry(3.9, 4.4, 20, 1, 0, Math.PI), stoneMat);
+  fanHood.position.set(0, 9.95, 1.33);
+  eg.add(fanHood);
+  const fanBar = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.28, 0.2), stoneMat);
+  fanBar.position.set(0, 9.95, 1.36);
+  eg.add(fanBar);
 
   const cap = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.1, 1.3), stoneMat);
   cap.position.set(0, 12.6, 0.55);
@@ -392,13 +402,26 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
   // (none is visible on the 1916 postcard or indicated on the 1925 Sanborn map). The roof
   // reads as the plain raised central mansard/hipped roof section above.
 
-  const chimney = new THREE.Mesh(new THREE.BoxGeometry(3.2, 9.5, 3.2), brick);
-  chimney.position.set(17, 45.5, -14);
-  chimney.castShadow = true;
-  group.add(chimney);
-  const chimCap = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.7, 3.8), limestone);
-  chimCap.position.set(17, 50.4, -14);
-  group.add(chimCap);
+  // Two red-brick chimneys rising from the roof, as in the Sesquicentennial photos of the
+  // 1874 courthouse (front view and horse-and-buggy three-quarter view).
+  for (const [chx, chz] of [[17, -14], [-17, -14]] as const) {
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(2.8, 16, 2.8), brick);
+    chimney.position.set(chx, 46.5, chz);
+    chimney.castShadow = true;
+    chimney.userData.buildingId = 'courthouse';
+    group.add(chimney);
+    const chimBand = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.55, 3.25), brick);
+    chimBand.position.set(chx, 53.4, chz);
+    group.add(chimBand);
+    const chimCap = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.6, 3.6), brick);
+    chimCap.position.set(chx, 53.95, chz);
+    group.add(chimCap);
+    for (const dx of [-0.6, 0.6]) {
+      const pot = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.1, 0.75), brick);
+      pot.position.set(chx + dx, 54.75, chz);
+      group.add(pot);
+    }
+  }
 
   const windows: THREE.Mesh[] = [];
   const dayArch = new THREE.MeshStandardMaterial({ map: bank.archDay, roughness: 0.3 });

@@ -405,6 +405,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       ? new THREE.MeshStandardMaterial({ color: 0xc89a38, roughness: 0.38, metalness: 0.55 })
       : woodMat;
     const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.42, 0.44), frameMat);
+    signFrame.userData.signboard = true;
     signFrame.position.set(0, signY, 0.22);
     facade.add(signFrame);
 
@@ -436,6 +437,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     }
 
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+    sign.userData.signboard = true;
     sign.position.set(0, signY, 0.46);
     facade.add(sign);
   }
@@ -573,6 +575,41 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   }
 
 
+  // 7b) Hart Building (w601, 602 Public Square) — 1912 Nolen Mercantile Co. photo:
+  // decorative recessed brick panels above the second-floor windows and striped awnings
+  // over the tripartite upper windows.
+  if (spec.id === 'w601') {
+    const panelMat = new THREE.MeshStandardMaterial({ color: 0x5c2a20, roughness: 0.9 });
+    const panelFrame = new THREE.MeshStandardMaterial({ color: 0x8a4a38, roughness: 0.85 });
+    const stripeMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.8, side: THREE.DoubleSide });
+    const upperTop = h - 2.6;
+    const winTop = storeH + (h - storeH) * 0.86;
+    for (const bcx of [-width / 3, 0, width / 3]) {
+      const baySpan = width / 3 - 4.2;
+      const pTop = upperTop;
+      const pBot = Math.min(upperTop - 1.2, Math.max(storeH + 9.2, winTop + 0.6));
+      if (pTop - pBot > 1.0) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(baySpan + 0.8, pTop - pBot + 0.8, 0.18), panelFrame);
+        frame.position.set(bcx, (pTop + pBot) / 2, 0.1);
+        facade.add(frame);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(baySpan, pTop - pBot, 0.22), panelMat);
+        panel.position.set(bcx, (pTop + pBot) / 2, 0.16);
+        facade.add(panel);
+      }
+      // Striped awning over each upper-floor window group
+      const aw = Math.min(baySpan, 15);
+      const ay = storeH + (h - storeH) * 0.74;
+      const slope = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.16, 3.0), stripeMat);
+      slope.position.set(bcx, ay, 1.5);
+      slope.rotation.x = 0.42;
+      slope.castShadow = true;
+      facade.add(slope);
+      const val = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.8, 0.12), stripeMat);
+      val.position.set(bcx, ay - 0.95, 2.95);
+      facade.add(val);
+    }
+  }
+
   // 8) East Main Street Corner Building (e1201) South Side Elevation (facing +Z onto East Main Street)
   // Photo-matched to Google Street View: 6 tall narrow segmental-arched white-trimmed 2nd-floor windows
   // (single, paired twin, single, single, single) + 4 distinctive diamond-shaped 1st-floor windows!
@@ -682,8 +719,65 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     }
   }
 
+  // 9) Signboard clearance: keep 2nd-story window sills, belt/string courses and bay bases
+  //    from cutting across the storefront signboard. Any upper-facade piece of the lowest
+  //    upper floor that dips into the sign band is raised (together with its whole floor
+  //    group) until it clears the top of the sign frame.
+  if (spec.sign && spec.id !== 'capitol' && !isWofford) {
+    const signTop = storeH + (dressing.isWoolworth ? 2.2 + (2.65 + 0.42) / 2 : 2.1 + (2.05 + 0.42) / 2);
+    raiseUpperTrimAboveSign(facade, storeH, h, signTop + 0.3);
+  }
+
   return { spec, group, windows, storefronts, wallMats: [wallMat], nightGlows };
 }
+
+const _signBox = new THREE.Box3();
+const _signCorner = new THREE.Vector3();
+
+/** Bounding box of `obj` expressed in the facade's local coordinates. */
+function boxInFacadeSpace(facade: THREE.Object3D, obj: THREE.Object3D): THREE.Box3 {
+  facade.updateWorldMatrix(true, true);
+  obj.updateWorldMatrix(true, true);
+  const toLocal = new THREE.Matrix4().copy(facade.matrixWorld).invert();
+  _signBox.setFromObject(obj);
+  const out = new THREE.Box3();
+  if (_signBox.isEmpty()) return out;
+  for (let i = 0; i < 8; i++) {
+    _signCorner.set(
+      i & 1 ? _signBox.max.x : _signBox.min.x,
+      i & 2 ? _signBox.max.y : _signBox.min.y,
+      i & 4 ? _signBox.max.z : _signBox.min.z,
+    );
+    out.expandByPoint(_signCorner.applyMatrix4(toLocal));
+  }
+  return out;
+}
+
+function raiseUpperTrimAboveSign(facade: THREE.Group, storeH: number, h: number, clearY: number): void {
+  facade.updateWorldMatrix(true, true);
+  // Lowest upper-floor band: above the storefront header, below the upper cornice/frieze zone,
+  // and below any 3rd-floor windows.
+  const bandTop = Math.min(h - 3.2, storeH + (h - storeH) * 0.62 + 2.0);
+  const members: Array<{ obj: THREE.Object3D; box: THREE.Box3 }> = [];
+  for (const child of facade.children) {
+    if (child.userData.signboard) continue;
+    const box = boxInFacadeSpace(facade, child);
+    if (box.isEmpty()) continue;
+    const sizeY = box.max.y - box.min.y;
+    if (sizeY > h * 0.55) continue; // full-height pilasters
+    if (box.max.z < 0.02) continue; // recessed inside the wall
+    const cy = (box.min.y + box.max.y) / 2;
+    if (cy <= storeH + 0.6 || cy >= bandTop) continue;
+    if (box.min.y < storeH - 1.0) continue; // ground-floor pieces
+    members.push({ obj: child, box });
+  }
+  if (!members.length) return;
+  const lowest = Math.min(...members.map((m) => m.box.min.y));
+  const lift = clearY - lowest;
+  if (lift <= 0) return;
+  for (const m of members) m.obj.position.y += lift;
+}
+
 
 export function setBuildingNight(built: BuiltBuilding, night: boolean, bank: TextureBank): void {
   const seenWin = new Set<THREE.MeshStandardMaterial>();

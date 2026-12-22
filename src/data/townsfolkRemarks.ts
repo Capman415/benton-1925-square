@@ -55,6 +55,22 @@ export const TOWNSFOLK_REMARKS: readonly string[] = [
   "The Klan's been holding rallies over in Zeigler and Christopher, but there's plenty of union men who'd just as soon see them gone.",
   "Keep your voice down about who's buying liquor. Between the raiders and the bootleggers, a body can't tell who's on which side.",
   "I hear Birger got out of that jail sentence by paying a fine. With the Shelton boys still around, I don't expect the trouble's over.",
+
+  // Benton library finds, Dec 2026: mayors, founders, new buildings & neighborhood lore
+  "Mayor Lampley’s been in the mayor’s office since ’23, and folks say G. N. Lampley keeps a close eye on the Square’s traffic.",
+  "Old-timers tell how Walter S. Akin and John Ewing gave the twenty-two acres that Benton was laid out on.",
+  "The old courthouse before this one had a little wooden cupola on top; the ’74 courthouse never did have a bell tower.",
+  "That six-story First National Bank Building went up in 1920, and half the lawyers and doctors in town keep offices upstairs.",
+  "Plenty of lawyers and doctors hang their shingles upstairs in that new First National Bank Building—six stories of offices over the bank.",
+  "The Moonlight Cafe in the First National Bank Building feeds every convention and party that comes to Benton.",
+  "Down South Main, the Baptists put up that new church with the limestone columns in ’22, right where the old steepled church stood.",
+  "Out in Boneyard Woods, August and Netta Cavalli opened their grocery on South Wilson Street in ’23—first telephone in that neighborhood.",
+  "The miners out by Cavalli’s Grocery trade there after shift, and Dr. Vise still stops by in his horse and buggy.",
+  "Saw the Standard Oil horse-drawn tank wagon rolling down South Main this morning, delivering coal oil door to door.",
+  "The Stamper-Meyer Grocery Company’s stake-bed trucks were lined up at their wholesale warehouse—‘Our Pet Brand, Good Things to Eat.’",
+  "Kroger’s on the North Side of the Square has its shelves stacked to the ceiling; the clerks know every miner’s family by name.",
+  "Benton State Bank says it’s the oldest and largest in Franklin County—established in 1875, so that’s fifty years this year.",
+  "The high school Scarab is full of Square ads again: Hart & Hart in the Hart Building, Browning’s Book Store, McFall Hardware.",
 ];
 
 export const STUDENT_REMARKS: readonly string[] = [
@@ -66,6 +82,7 @@ export const STUDENT_REMARKS: readonly string[] = [
   "Trying to save up enough dimes for a ticket to the Capitol and a cherry phosphate—prices around the square are rough on a student's pocket!",
   "My dad still won't let me drive his Model T around the square, says traffic's too thick on market day.",
   "Benton Township High School pride—maroon and white forever! You coming out to cheer against West Frankfort?",
+  "Our Scarab yearbook staff is chasing ads from every store on the Square again this year.",
 ];
 
 // Non-repeating shuffle-bag cursors so consecutive chats feel fresh

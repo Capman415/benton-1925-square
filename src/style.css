@@ -146,3 +146,14 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 @media (max-width: 800px) {
   .hover-pill { bottom: 4.2rem; font-size: 0.78rem; white-space: normal; }
 }
+
+.tenant-roster { margin: 0.7rem 0; border: 1px solid #c8b48a; background: #fbf4e3; }
+.tenant-roster h3 { margin: 0; padding: 0.4rem 0.6rem; font-size: 0.92rem; font-weight: 600; background: #efe1bf; border-bottom: 1px solid #c8b48a; color: #4a3418; }
+.tenant-roster .tenant-src-note { margin: 0; padding: 0.35rem 0.6rem 0.1rem; font-size: 0.76rem; font-style: italic; color: #6a5430; }
+.tenant-roster ul { list-style: none; margin: 0; padding: 0.25rem 0.6rem 0.45rem; max-height: 15rem; overflow-y: auto; }
+.tenant-roster li { padding: 0.3rem 0; border-bottom: 1px dotted #d8c6a0; line-height: 1.3; }
+.tenant-roster li:last-child { border-bottom: 0; }
+.tenant-name { display: block; font-weight: 600; font-size: 0.88rem; }
+.tenant-detail { display: block; font-size: 0.8rem; }
+.tenant-source { display: inline-block; margin-top: 0.1rem; font-size: 0.7rem; color: #6a5430; }
+@media (max-width: 720px) { .tenant-roster ul { max-height: 11rem; } }

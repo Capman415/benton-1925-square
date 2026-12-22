@@ -6,6 +6,28 @@ import { evidenceLabel, type BuildingSpec } from '../data/layout';
 import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
 
+function renderTenants(spec: BuildingSpec): string {
+  if (!spec.tenants || spec.tenants.length === 0) return '';
+  const items = spec.tenants
+    .map(
+      (t) =>
+        `<li><span class="tenant-name">${esc(t.name)}</span>${
+          t.detail ? `<span class="tenant-detail">${esc(t.detail)}</span>` : ''
+        }<span class="tenant-source">${esc(t.source)}</span></li>`,
+    )
+    .join('');
+  return `
+      <section class="tenant-roster" aria-label="Tenants and offices inside">
+        <h3>Tenants &amp; Offices Inside</h3>
+        ${spec.tenantSource ? `<p class="tenant-src-note">${esc(spec.tenantSource)}</p>` : ''}
+        <ul>${items}</ul>
+      </section>`;
+}
+
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 export class Hud {
   private inspectEl = document.getElementById('inspect')!;
   private dialogueEl = document.getElementById('dialogue')!;
@@ -155,6 +177,7 @@ export class Hud {
         <div><dt>1925 business</dt><dd>${spec.business}</dd></div>
       </dl>
       <p>${spec.businessNote}</p>
+      ${renderTenants(spec)}
       <p class="note">${spec.notes}</p>
       ${spec.id === 'courthouse' ? '<button type="button" class="hud-btn" data-enter-courthouse="1" style="margin-top:0.6rem;width:100%">Enter 1925 Courthouse Interior</button>' : ''}
     `;

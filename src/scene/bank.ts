@@ -315,6 +315,55 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     }
   }
 
+  // 1920s Sesquicentennial photo: tall, plain light-brick east side wall rising above the
+  // neighbouring 2-story stores (visible above their roofs).
+  const lightSideMat = new THREE.MeshStandardMaterial({
+    map: bank.brickFor(0xc9a27e),
+    bumpMap: bank.brickBump,
+    bumpScale: 0.12,
+    roughness: 0.88,
+  });
+  const eastSkin = new THREE.Mesh(new THREE.PlaneGeometry(d - 1.0, h - baseH - 2.0), lightSideMat);
+  eastSkin.rotation.y = Math.PI / 2;
+  eastSkin.position.set(spec.x1 + 0.06, baseH + 1.2 + (h - baseH - 2.0) / 2, cz);
+  group.add(eastSkin);
+
+  // Classical fluted stone columns framing the ground-floor banking entrance (bay 2)
+  const flutedCol = (x: number) => {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, baseH - 4.2, 18), limestone);
+    col.position.set(x, 1.6 + (baseH - 4.2) / 2, zFront + 0.75);
+    col.castShadow = true;
+    group.add(col);
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI - Math.PI / 2;
+      const flute = new THREE.Mesh(new THREE.BoxGeometry(0.12, baseH - 5.0, 0.12), darkBronze);
+      flute.position.set(x + Math.cos(a) * 0.98, 1.6 + (baseH - 4.2) / 2, zFront + 0.75 + Math.sin(a) * 0.98);
+      group.add(flute);
+    }
+    const colBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 2.4), limestone);
+    colBase.position.set(x, 0.8, zFront + 0.75);
+    group.add(colBase);
+    const colCap = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.9, 2.5), limestone);
+    colCap.position.set(x, baseH - 2.15, zFront + 0.75);
+    group.add(colCap);
+  };
+  const entranceX = spec.x0 + 4 + 1.5 * bayW;
+  flutedCol(entranceX - (bayW - 4.8) / 2 - 1.3);
+  flutedCol(entranceX + (bayW - 4.8) / 2 + 1.3);
+
+  // Right-hand (east bay) storefront awning on the south front, as in the 1920s bunting photo
+  const bankAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningDark, roughness: 0.8, side: THREE.DoubleSide });
+  const rightBayX = spec.x0 + 4 + 3.5 * bayW;
+  const awnW = bayW - 3.0;
+  const awnSlope = new THREE.Mesh(new THREE.BoxGeometry(awnW, 0.2, 5.0), bankAwnMat);
+  awnSlope.position.set(rightBayX, 12.4, zFront + 2.5);
+  awnSlope.rotation.x = 0.28;
+  awnSlope.castShadow = true;
+  group.add(awnSlope);
+  const awnVal = new THREE.Mesh(new THREE.BoxGeometry(awnW, 1.0, 0.14), bankAwnMat);
+  awnVal.position.set(rightBayX, 11.25, zFront + 4.95);
+  group.add(awnVal);
+
   for (const s of storefronts) s.userData.storeTheme = 'bank';
 
   // Projecting wrought-iron BANK blade sign on the South front near the SW corner pier (y = 14.2 ft)

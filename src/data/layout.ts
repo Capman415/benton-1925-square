@@ -48,6 +48,14 @@ export type EvidenceLevel = 'A' | 'B' | 'C';
 export type BuildingSide = 'north' | 'south' | 'east' | 'west' | 'center' | 'capitol';
 export type MaterialKind = 'brick' | 'fireproof' | 'frame' | 'mixed';
 
+export interface BuildingTenant {
+  name: string;
+  /** Suite / room number and trade, as printed in the source. */
+  detail?: string;
+  /** Archival source and year, e.g. "1920 Scarab". */
+  source: string;
+}
+
 export interface BuildingSpec {
   id: string;
   address: string;
@@ -70,6 +78,10 @@ export interface BuildingSpec {
   brick: number;
   notes: string;
   photoRef?: string;
+  /** Verified upstairs / interior tenants, each with its archival source and year. */
+  tenants?: BuildingTenant[];
+  /** Short source note shown under the tenant roster heading. */
+  tenantSource?: string;
 }
 
 export function evidenceLabel(level: EvidenceLevel): string {

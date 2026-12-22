@@ -245,6 +245,16 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
     bulbs.push(botB);
   }
 
+  // Subtle scalloped lower fringe hanging below the marquee (Sesquicentennial matinee photo)
+  const fringeMat = new THREE.MeshStandardMaterial({ color: 0x2a1c16, roughness: 0.7, side: THREE.DoubleSide });
+  const scallops = 22;
+  for (let i = 0; i < scallops; i++) {
+    const fx = 198 - marqueeW / 2 + 0.9 + (i * (marqueeW - 1.8)) / (scallops - 1);
+    const sc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 12, Math.PI, Math.PI), fringeMat);
+    sc.position.set(fx, marqueeY - 2.1, marqueeZ - marqueeD / 2 - 0.1);
+    group.add(sc);
+  }
+
   // 5) Recessed Glazed Lobby Vestibule, Ticket Booth & 1924 Feature Banner
   const lobbyBack = new THREE.Mesh(
     new THREE.BoxGeometry(34, 11.8, 1.0),
