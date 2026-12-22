@@ -129,3 +129,20 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   .hint { display: none; }
   .drawer { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 48vh; }
 }
+
+.hover-pill {
+  position: fixed; left: 50%; bottom: 5.4rem; transform: translateX(-50%); z-index: 6;
+  max-width: min(88vw, 520px); padding: 0.34rem 0.85rem; pointer-events: none;
+  background: rgba(28, 24, 18, 0.86); border: 1px solid var(--brass); border-radius: 999px;
+  color: #f1dca6; font-size: 0.86rem; text-align: center; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 16px #0006;
+}
+.hover-pill.locked { bottom: auto; top: calc(50% + 2.1rem); }
+.aim-crosshair {
+  position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  z-index: 6; pointer-events: none; border: 1.5px solid rgba(243, 234, 214, 0.75); border-radius: 50%;
+}
+.aim-crosshair.active { border-color: #f2cd78; box-shadow: 0 0 6px #d4b36a99; }
+@media (max-width: 800px) {
+  .hover-pill { bottom: 4.2rem; font-size: 0.78rem; white-space: normal; }
+}

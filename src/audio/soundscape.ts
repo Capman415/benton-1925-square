@@ -45,7 +45,9 @@ interface Emitter {
 
 const VICTROLA_POS = { x: 157.5, y: 6, z: 123.2 }; // Stegmeyer-Woolard Drug (Victrola Shop) doorway, East Side
 const CAPITOL_POS = { x: 196, y: 8, z: 172 }; // Capitol Theatre entrance, north front of block 10
-const CLOCK_POS = { x: 0, y: 110, z: 0 }; // Courthouse clock tower
+// 1922 First Baptist Church bell tower, west side of South Main (z 308..382), ~1 block south of the Square.
+// (The 1874-75 Courthouse itself had no clock or bell tower.)
+const CHURCH_BELLS_POS = { x: -70, y: 45, z: 345 };
 const TRAIN_POS = { x: -900, y: 20, z: -700 }; // distant rail line NW of the Square
 const HORSE_POS = { x: -74, y: 4, z: 153 }; // hitched horse, South Side cart by A. D. Jackson Saddlery
 
@@ -185,7 +187,7 @@ export class Soundscape {
     this.buildCar();
     this.horseEmitter = this.makeEmitter(HORSE_POS, 10, 1.3, 0.5);
 
-    this.scheduleClock(9);
+    this.scheduleChurchBells(13 + Math.random() * 4);
     this.scheduleTrain(22);
     this.scheduleHorse(5);
   }
@@ -443,6 +445,7 @@ export class Soundscape {
       ['birds', assetUrl('audio/birds-1925.mp3'), this.birdsInput],
       ['crickets', assetUrl('audio/crickets-1925.mp3'), this.cricketsInput],
       ['train', assetUrl('audio/steam-train-1925.mp3'), null],
+      ['bells', assetUrl('audio/church-bells-1925.mp3'), null],
     ];
     await Promise.all(
       jobs.map(async ([key, url, input]) => {
@@ -476,49 +479,33 @@ export class Soundscape {
     this.timers.push(id);
   }
 
-  private scheduleClock(first: number): void {
+  private scheduleChurchBells(first: number): void {
     const run = () =>
       this.later(
-        () => this.clockChime(),
+        () => this.playChurchBells(),
         first,
-        () => this.scheduleClock(52 + Math.random() * 8),
+        () => this.scheduleChurchBells(75 + Math.random() * 35),
       );
     run();
   }
 
-  private clockChime(): void {
+  /**
+   * Soft, distant real church bells (church-bells-1925.mp3): a few slow bronze tolls
+   * drifting up South Main Street from the First Baptist Church a block or so south of
+   * the Square. Anchored at the church, so they grow subtly clearer when walking south
+   * down South Main and are muffled while inside the Courthouse (exterior bus).
+   */
+  private playChurchBells(): void {
     const ctx = this.ctx!;
-    const e = this.makeEmitter(CLOCK_POS, 90, 0.8, 0.5, { near: 7000, far: 3500 });
-    const t0 = ctx.currentTime + 0.05;
-    const strikes = 3;
-    for (let s = 0; s < strikes; s++) {
-      const ts = t0 + s * 2.1;
-      // Bronze bell partials (hum, prime, tierce, quint, nominal)
-      const partials: Array<[number, number, number]> = [
-        [0.5, 0.35, 7.5],
-        [1, 0.6, 6.5],
-        [1.2, 0.3, 4.5],
-        [1.5, 0.18, 3.5],
-        [2, 0.22, 3.0],
-        [2.67, 0.08, 1.8],
-        [3.01, 0.05, 1.2],
-      ];
-      const f0 = 392; // warm G4 tower bell
-      for (const [ratio, amp, decay] of partials) {
-        const o = ctx.createOscillator();
-        o.type = 'sine';
-        o.frequency.value = f0 * ratio * (1 + (Math.random() - 0.5) * 0.002);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, ts);
-        g.gain.exponentialRampToValueAtTime(amp, ts + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, ts + decay);
-        o.connect(g).connect(e.gain);
-        o.start(ts);
-        o.stop(ts + decay + 0.1);
-      }
-    }
-    const end = t0 + strikes * 2.1 + 8;
-    window.setTimeout(() => this.dropEmitter(e), (end - ctx.currentTime) * 1000 + 500);
+    const buf = this.buffers.get('bells');
+    if (!buf) return;
+    const e = this.makeEmitter(CHURCH_BELLS_POS, 240, 0.6, 0.34, { near: 3200, far: 1500 });
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(e.gain);
+    src.start(ctx.currentTime + 0.05);
+    src.onended = () => this.dropEmitter(e);
+    window.setTimeout(() => this.dropEmitter(e), (buf.duration + 3) * 1000);
   }
 
   private scheduleTrain(first: number): void {

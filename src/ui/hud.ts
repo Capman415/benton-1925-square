@@ -18,6 +18,9 @@ export class Hud {
   onToggleInterior: () => void = () => undefined;
   onOpenCourthouseNotes: () => void = () => undefined;
   onCloseDialogue: () => void = () => undefined;
+  onInspectOpen: (id: string) => void = () => undefined;
+  onInspectClose: () => void = () => undefined;
+  private hoverPillEl: HTMLElement | null = null;
 
   mountLandmarks(): void {
     this.landmarksEl.innerHTML = LANDMARKS.map(
@@ -156,10 +159,51 @@ export class Hud {
       ${spec.id === 'courthouse' ? '<button type="button" class="hud-btn" data-enter-courthouse="1" style="margin-top:0.6rem;width:100%">Enter 1925 Courthouse Interior</button>' : ''}
     `;
     this.inspectEl.classList.remove('hidden');
+    this.onInspectOpen(spec.id);
   }
 
   closeInspect(): void {
+    const wasOpen = !this.inspectEl.classList.contains('hidden');
     this.inspectEl.classList.add('hidden');
+    if (wasOpen) this.onInspectClose();
+  }
+
+  get inspectOpen(): boolean {
+    return !this.inspectEl.classList.contains('hidden');
+  }
+
+  /** Small warm pill naming the building currently hovered / aimed at. */
+  setHoverPill(text: string | null, locked = false): void {
+    if (!this.hoverPillEl) {
+      const el = document.createElement('div');
+      el.id = 'hover-pill';
+      el.className = 'hover-pill hidden';
+      el.setAttribute('aria-hidden', 'true');
+      document.getElementById('app')?.appendChild(el);
+      this.hoverPillEl = el;
+    }
+    const el = this.hoverPillEl;
+    el.classList.toggle('locked', locked);
+    if (!text) {
+      el.classList.add('hidden');
+      return;
+    }
+    if (el.textContent !== text) el.textContent = text;
+    el.classList.remove('hidden');
+  }
+
+  setCrosshair(visible: boolean, active: boolean): void {
+    let el = document.getElementById('aim-crosshair');
+    if (!el) {
+      if (!visible) return;
+      el = document.createElement('div');
+      el.id = 'aim-crosshair';
+      el.className = 'aim-crosshair';
+      el.setAttribute('aria-hidden', 'true');
+      document.getElementById('app')?.appendChild(el);
+    }
+    el.classList.toggle('hidden', !visible);
+    el.classList.toggle('active', active);
   }
 
   openDialogue(npc: NpcSpec, provider: DialogueProvider): void {

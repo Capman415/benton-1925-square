@@ -388,14 +388,9 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
   addMansardSection(group, roofMat, roofTrimMat, 0, 5, 54.6, 63.2, 38.2, 9.4);
   addMansardSection(group, roofMat, roofTrimMat, 0, 5, 84.6, 28.6, 38.2, 8.2);
 
-  const cupolaBase = new THREE.Mesh(new THREE.BoxGeometry(10.5, 3.2, 10.5), corniceCream);
-  cupolaBase.position.set(0, 52.2, 0);
-  cupolaBase.castShadow = true;
-  group.add(cupolaBase);
-  const cupolaCap = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 7.8, 3.8, 4), roofMat);
-  cupolaCap.rotation.y = Math.PI / 4;
-  cupolaCap.position.set(0, 55.6, 0);
-  group.add(cupolaCap);
+  // No central roof cupola / bell tower: the 1874-75 Franklin County Courthouse had none
+  // (none is visible on the 1916 postcard or indicated on the 1925 Sanborn map). The roof
+  // reads as the plain raised central mansard/hipped roof section above.
 
   const chimney = new THREE.Mesh(new THREE.BoxGeometry(3.2, 9.5, 3.2), brick);
   chimney.position.set(17, 45.5, -14);

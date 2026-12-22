@@ -16,6 +16,8 @@ import type { Pedestrian } from './scene/people';
 import { LocalHistoricalDialogue } from './dialogue/provider';
 import { nextTime, timeLabel } from './scene/atmosphere';
 import { Soundscape } from './audio/soundscape';
+import { BuildingHighlight } from './scene/buildingHighlight';
+import type { BuildingSpec } from './data/layout';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -47,6 +49,141 @@ hud.onCloseDialogue = () => {
 };
 
 let inInterior = false;
+
+const highlight = new BuildingHighlight(
+  world.scene,
+  window.innerWidth,
+  window.innerHeight,
+  renderer.getPixelRatio(),
+);
+highlight.buildFrom([world.scene]);
+let selectedBuildingId: string | null = null;
+
+hud.onInspectOpen = (id) => {
+  selectedBuildingId = id;
+  highlight.setSelected(id);
+  highlight.setHover(null);
+  hud.setHoverPill(null);
+  canvas.style.cursor = '';
+};
+hud.onInspectClose = () => {
+  selectedBuildingId = null;
+  highlight.setSelected(null);
+};
+
+function buildingLabel(spec: BuildingSpec): string {
+  const generic = /^(unnamed|.*storefront$|bank$|alley shops|southwest corner store|hart block store)/i;
+  const name = spec.business && !generic.test(spec.business.trim()) ? spec.business : spec.title;
+  return name;
+}
+
+type PickTarget =
+  | { kind: 'door' }
+  | { kind: 'npc'; id: string }
+  | { kind: 'pedestrian'; id: string }
+  | { kind: 'building'; id: string };
+
+/** Same priority as clicking: first tagged object along the ray wins (NPCs before buildings behind them). */
+function pickTarget(): PickTarget | null {
+  const hits = raycaster.intersectObjects(world.pickables, true);
+  for (const hit of hits) {
+    let obj: THREE.Object3D | null = hit.object;
+    while (obj) {
+      if (obj.userData.courthouseDoor) return { kind: 'door' };
+      if (obj.userData.npcId) return { kind: 'npc', id: String(obj.userData.npcId) };
+      if (obj.userData.pedestrianId) return { kind: 'pedestrian', id: String(obj.userData.pedestrianId) };
+      if (obj.userData.buildingId) return { kind: 'building', id: String(obj.userData.buildingId) };
+      obj = obj.parent;
+    }
+  }
+  return null;
+}
+
+let hoverDirty = false;
+let hoverX = 0;
+let hoverY = 0;
+let pointerHeld = false;
+let lastHoverCheck = 0;
+let hoverBuildingId: string | null = null;
+let hoverOverNpc = false;
+
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch') return;
+  hoverX = e.clientX;
+  hoverY = e.clientY;
+  hoverDirty = true;
+});
+canvas.addEventListener('pointerleave', () => {
+  hoverDirty = false;
+  clearHover();
+});
+window.addEventListener('pointerdown', () => {
+  pointerHeld = true;
+});
+window.addEventListener('pointerup', () => {
+  pointerHeld = false;
+  hoverDirty = true;
+});
+
+function clearHover(): void {
+  hoverBuildingId = null;
+  hoverOverNpc = false;
+  highlight.setHover(null);
+  hud.setHoverPill(null);
+  canvas.style.cursor = '';
+}
+
+function updateHover(now: number): void {
+  const locked = player.locked && player.mode === 'walk';
+  if (inInterior) {
+    if (hoverBuildingId || hoverOverNpc) clearHover();
+    highlight.setSelected(null);
+    hud.setCrosshair(false, false);
+    return;
+  }
+  highlight.setSelected(selectedBuildingId);
+  if (locked) {
+    if (now - lastHoverCheck < 60) {
+      hud.setCrosshair(true, hoverBuildingId !== null);
+      return;
+    }
+    lastHoverCheck = now;
+    pointer.set(0, 0);
+  } else {
+    hud.setCrosshair(false, false);
+    if (!hoverDirty || pointerHeld) return;
+    if (now - lastHoverCheck < 45) return;
+    lastHoverCheck = now;
+    hoverDirty = false;
+    pointer.x = (hoverX / window.innerWidth) * 2 - 1;
+    pointer.y = -(hoverY / window.innerHeight) * 2 + 1;
+  }
+  raycaster.setFromCamera(pointer, camera);
+  const target = pickTarget();
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  if (target?.kind === 'building') {
+    const spec = buildingById(target.id);
+    hoverBuildingId = spec ? target.id : null;
+    hoverOverNpc = false;
+    highlight.setHover(hoverBuildingId && hoverBuildingId !== selectedBuildingId ? hoverBuildingId : null);
+    if (spec && !hud.inspectOpen) {
+      const verb = coarse ? 'Tap to inspect' : 'Click to inspect';
+      hud.setHoverPill(`${buildingLabel(spec)} — ${verb}`, locked);
+    } else {
+      hud.setHoverPill(null);
+    }
+    canvas.style.cursor = locked ? '' : 'pointer';
+  } else if (target?.kind === 'npc' || target?.kind === 'pedestrian' || target?.kind === 'door') {
+    hoverBuildingId = null;
+    hoverOverNpc = true;
+    highlight.setHover(null);
+    hud.setHoverPill(null);
+    canvas.style.cursor = locked ? '' : 'pointer';
+  } else {
+    if (hoverBuildingId || hoverOverNpc) clearHover();
+  }
+  if (locked) hud.setCrosshair(true, hoverBuildingId !== null);
+}
 let savedExterior = { x: 0, z: 58, yaw: Math.PI, pitch: -0.02 };
 
 function jumpInteriorView(viewId: InteriorViewId): void {
@@ -226,8 +363,12 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointerup', (e) => {
   if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
-  pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-  pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  if (player.locked && player.mode === 'walk') {
+    pointer.set(0, 0);
+  } else {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  }
   raycaster.setFromCamera(pointer, camera);
 
   if (inInterior) {
@@ -273,12 +414,15 @@ canvas.addEventListener('pointerup', (e) => {
       obj = obj.parent;
     }
   }
+  // Clicked / tapped away from any building or neighbor: close the info card.
+  if (hud.inspectOpen) hud.closeInspect();
 });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  highlight.setSize(window.innerWidth, window.innerHeight, renderer.getPixelRatio());
 });
 
 hud.hideLoading();
@@ -297,6 +441,7 @@ function trackSoundMotion(): void {
 function frame(): void {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.05);
+  updateHover(performance.now());
   const t = timer.getElapsed();
   player.update(dt);
   trackSoundMotion();
@@ -361,6 +506,7 @@ declare global {
       openDialogue: (npcId: string) => void;
       openPedestrianRemark: (index?: number) => { id: string; name: string; role: string; remark: string; isStudent: boolean } | null;
       getNpcPos: (npcId: string) => { x: number; z: number } | null;
+      highlightState: () => { hover: string | null; selected: string | null };
       getPedestrianPos: (index: number) => { x: number; z: number; yaw: number; visible: boolean; isStudent: boolean; displayName: string } | null;
       soundStatus: () => Record<string, unknown>;
     };
@@ -405,6 +551,7 @@ window.__benton = {
     const found = world.npcs.find((n) => n.spec.id === npcId);
     return found ? { x: found.x, z: found.z } : null;
   },
+  highlightState: () => ({ hover: highlight.hover, selected: highlight.selected }),
   getPedestrianPos: (index) => {
     const p = world.crowd.pedestrians[index];
     if (!p) return null;

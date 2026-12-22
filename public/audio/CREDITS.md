@@ -57,8 +57,10 @@ Both transfers come from the **Internet Archive Great 78 Project**
    the loop is seamless. Any length works, though, because the app loops whatever
    file is there.
 
-The remaining ambient layers (breeze, square murmur, Model T chug, courthouse clock
-chime, horse hooves) are synthesized live with the Web Audio API. The synthesized
+The remaining ambient layers (breeze, square murmur, Model T chug, horse hooves) are
+synthesized live with the Web Audio API. The earlier synthesized courthouse clock chime
+was removed (the 1874-75 Courthouse had no clock or bell tower) and replaced by the
+recorded distant church bells described below. The synthesized
 footstep sound has been removed entirely.
 
 ---
@@ -105,3 +107,23 @@ Both from Internet Archive "GOLD TAPE: 47 48 49 Trains" (USC Cinema / Sunset Edi
 sound effects collection): <https://archive.org/details/GOLD_TAPE_47_48_49_Trains>.
 Low-passed for distance; the whistle opens the clip and the chugging pass-by swells in
 under it and fades away. Played every ~60–75 s from the rail line NW of the Square.
+
+### `church-bells-1925.mp3` — soft, distant church bells from South Main (25.7 s, mono 80 kbps)
+
+Replaces the earlier synthesized courthouse clock chime. A few slow, warm bronze bell
+tolls, heard as if drifting across the Square from the churches a block or two down
+South Main Street (e.g. the 1922 First Baptist Church at S. Main & W. Church).
+
+| Field | Detail |
+| --- | --- |
+| Title | "Chrurchbells" [sic] — Shove Chapel Church Bells (Colorado College, Colorado Springs, CO) |
+| Recordist | s_kellogg (aporee ::: maps) |
+| License | Public Domain Mark 1.0 |
+| Source | <https://archive.org/details/aporee_65527_75685> |
+
+Processing: a ~24.5 s excerpt of the slow tolling section (seven strikes about 3 s apart,
+plus the final decay), mixed to mono, high-passed at 150 Hz, low-passed twice at 2.4 kHz
+for distance, blended with a subtle open-air distance reverb (short reflections off nearby
+brick fronts plus a soft decaying tail), loudness normalized to about -20 LUFS, and faded
+out gently at the end. Played once about 13-17 s after sound is turned on, then every
+~75-110 s, positioned at the First Baptist Church on South Main.
