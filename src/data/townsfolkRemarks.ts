@@ -71,6 +71,10 @@ export const TOWNSFOLK_REMARKS: readonly string[] = [
   "Kroger’s on the North Side of the Square has its shelves stacked to the ceiling; the clerks know every miner’s family by name.",
   "Benton State Bank says it’s the oldest and largest in Franklin County—established in 1875, so that’s fifty years this year.",
   "The high school Scarab is full of Square ads again: Hart & Hart in the Hart Building, Browning’s Book Store, McFall Hardware.",
+
+  // 1925 Square events
+  "Remember Woolworth’s grand opening over at 504 West Side Square back on Saturday, April 25th? Orchestra music, and balloons for every child.",
+  "Back on March 5th a calliope truck rolled onto the Square and gave a concert—you never heard such a racket of steam whistles, and the kids loved it.",
 ];
 
 export const STUDENT_REMARKS: readonly string[] = [
@@ -83,6 +87,7 @@ export const STUDENT_REMARKS: readonly string[] = [
   "My dad still won't let me drive his Model T around the square, says traffic's too thick on market day.",
   "Benton Township High School pride—maroon and white forever! You coming out to cheer against West Frankfort?",
   "Our Scarab yearbook staff is chasing ads from every store on the Square again this year.",
+  "I still have the balloon I got at Woolworth’s grand opening on West Side Square last April—orchestra and all!",
 ];
 
 // Non-repeating shuffle-bag cursors so consecutive chats feel fresh

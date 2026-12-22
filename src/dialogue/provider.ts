@@ -90,8 +90,17 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       id: 'growth',
       text: 'Coal put Franklin County on the map. We paved this Square back in 1911–12, First National put up its fireproof bank building in 1919, and the Ward Building just opened our public library upstairs last August. Just this January the commissioners contracted for a new American-LaFrance fire truck, and I expect we can pay it off without direct taxation. Even with Benton No. 1 closing last year, the county trade still flows right through this Square.',
       choices: [
+        { label: 'What new business came to the Square this spring?', nextId: 'woolworth' },
         { label: 'How does Benton compare with West Frankfort?', nextId: 'rivalry' },
         { label: 'Ask about the March tornado relief', nextId: 'tornado' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    woolworth: {
+      id: 'woolworth',
+      text: 'F. W. Woolworth’s new five-and-ten opened at 504 West Side Square this spring. Folks were invited in to inspect the store on Friday, April 24th, and the grand opening came Saturday, April 25th, at eight in the morning, with orchestra music and balloons for the children. A fine addition to our Square’s trade. Earlier, on March 5th, a calliope truck even gave a concert right here on the Square.',
+      choices: [
+        { label: 'How is Benton growing these days?', nextId: 'growth' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
@@ -253,6 +262,23 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'How did Benton High do against West Frankfort?', nextId: 'rivalry' },
         { label: 'Who are Southern Illinois’ big sports heroes?', nextId: 'heroes' },
         { label: 'What’s the word from Cairo, St. Louis & Chicago?', nextId: 'rumors' },
+        { label: 'Anything new on the Square this year?', nextId: 'woolworth' },
+      ],
+    },
+    woolworth: {
+      id: 'woolworth',
+      text: 'Extra! The new F. W. Woolworth five-and-ten opened at 504 West Side Square! They let folks in to look around on Friday, April 24th, and threw the doors open for the grand opening Saturday, April 25th, at eight o’clock sharp. There was an orchestra playing, and every youngster in Benton went home with a balloon!',
+      choices: [
+        { label: 'Did the paper cover the March calliope concert?', nextId: 'calliope' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    calliope: {
+      id: 'calliope',
+      text: 'Sure did—the Evening News of March 5th told how a calliope truck rolled onto the Square and gave a concert, steam whistles tooting out tunes for everybody on the sidewalks. You could hear it clear across to the courthouse!',
+      choices: [
+        { label: 'Tell me about the Woolworth opening', nextId: 'woolworth' },
+        { label: 'Back to other topics', nextId: 'root' },
       ],
     },
     rivalry: {
@@ -293,7 +319,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     gossip: {
       id: 'gossip',
-      text: 'Everybody’s talking about two things at the counter: who’s buying a new radio set to pull in Chicago jazz, and whether Florida land prices can really keep climbing forever. Oh—and the young folks all gather here before walking down to the Capitol Theatre.',
+      text: 'Everybody’s talking about two things at the counter: who’s buying a new radio set to pull in Chicago jazz, and whether Florida land prices can really keep climbing forever. Back in April the whole town turned out for Woolworth’s grand opening over at 504 West Side Square—orchestra music and balloons for every kid. Oh—and the young folks all gather here before walking down to the Capitol Theatre.',
       choices: [
         { label: 'Tell me about travelers passing through', nextId: 'travelers' },
         { label: 'Back to other topics', nextId: 'root' },
