@@ -278,7 +278,7 @@ export class Soundscape {
     // Real daytime songbirds (birds-1925.mp3) ride the daylight bed, so they
     // fade out in Evening mode together with the breeze.
     const birds = ctx.createGain();
-    birds.gain.value = 0.55;
+    birds.gain.value = 0.18;
     birds.connect(day);
     this.birdsInput = birds;
 
