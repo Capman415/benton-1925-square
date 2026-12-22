@@ -13,6 +13,7 @@ import { buildingById } from './data/buildings';
 import { NPCS } from './data/npcs';
 import { LocalHistoricalDialogue } from './dialogue/provider';
 import { nextTime, timeLabel } from './scene/atmosphere';
+import { Soundscape } from './audio/soundscape';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -29,6 +30,7 @@ const interior = new CourthouseInterior();
 const hud = new Hud();
 const player = new PlayerRig(camera, canvas);
 const dialogue = new LocalHistoricalDialogue();
+const soundscape = new Soundscape();
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
@@ -119,6 +121,11 @@ document.getElementById('btn-tod')?.addEventListener('click', () => {
 document.getElementById('btn-evidence')?.addEventListener('click', () => {
   world.setEvidence(!world.evidenceOn);
   hud.setEvidenceLabel(world.evidenceOn);
+});
+const soundBtn = document.getElementById('btn-sound');
+if (soundBtn && !soundscape.supported) soundBtn.classList.add('hidden');
+soundBtn?.addEventListener('click', () => {
+  void soundscape.toggle().then((on) => hud.setSoundLabel(on));
 });
 document.getElementById('btn-lock')?.addEventListener('click', () => {
   player.toggleLock();
@@ -211,11 +218,20 @@ hud.showChrome();
 hud.setTimeLabel(timeLabel(world.tod));
 
 const timer = new THREE.Timer();
+const soundDir = new THREE.Vector3();
+let soundMoving = false;
+let soundPrev = { x: player.x, z: player.z };
+function trackSoundMotion(): void {
+  const moved = Math.hypot(player.x - soundPrev.x, player.z - soundPrev.z);
+  soundPrev = { x: player.x, z: player.z };
+  if (moved > 0.002 && moved < 4 && (inInterior || player.mode === 'walk')) soundMoving = true;
+}
 function frame(): void {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.05);
   const t = timer.getElapsed();
   player.update(dt);
+  trackSoundMotion();
   hud.setLockLabel(player.locked);
 
   if (inInterior) {
@@ -238,6 +254,26 @@ function frame(): void {
     }
     renderer.render(world.scene, camera);
   }
+  camera.getWorldDirection(soundDir);
+  const listenerYaw =
+    player.mode === 'walk' && !inInterior ? player.yaw : Math.atan2(soundDir.x, soundDir.z);
+  soundscape.update(dt, {
+    x: camera.position.x,
+    y: camera.position.y,
+    z: camera.position.z,
+    yaw: listenerYaw,
+    inside: inInterior,
+    tod: world.tod,
+    moving: soundMoving,
+    cars: inInterior
+      ? []
+      : world.vehicles.cruising.map((c) => ({
+          x: c.vehicle.group.position.x,
+          z: c.vehicle.group.position.z,
+        })),
+    overview: !inInterior && player.mode === 'orbit',
+  });
+  soundMoving = false;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -253,6 +289,7 @@ declare global {
       exitCourthouse: () => void;
       openDialogue: (npcId: string) => void;
       getNpcPos: (npcId: string) => { x: number; z: number } | null;
+      soundStatus: () => Record<string, unknown>;
     };
   }
 }
@@ -286,4 +323,5 @@ window.__benton = {
     const found = world.npcs.find((n) => n.spec.id === npcId);
     return found ? { x: found.x, z: found.z } : null;
   },
+  soundStatus: () => soundscape.status(),
 };

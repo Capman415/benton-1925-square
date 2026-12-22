@@ -120,6 +120,15 @@ export class Hud {
     btn?.classList.toggle('active', on);
   }
 
+  setSoundLabel(on: boolean): void {
+    const btn = document.getElementById('btn-sound');
+    if (btn) {
+      btn.textContent = on ? 'Sound: On' : 'Sound: Off';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    btn?.classList.toggle('active', on);
+  }
+
   setLockLabel(locked: boolean): void {
     const btn = document.getElementById('btn-lock');
     if (btn) btn.textContent = locked ? 'Look: locked' : 'Look: drag';
