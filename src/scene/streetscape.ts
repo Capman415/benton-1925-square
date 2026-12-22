@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { LAYOUT } from '../data/layout';
 import type { TextureBank } from './textures';
+import {
+  buildLawnLandscaping,
+  courthouseLawnTexture,
+  createFoliageMats,
+} from './foliage';
 
 export interface Streetscape {
   group: THREE.Group;
@@ -91,24 +96,6 @@ function slab(
   m.castShadow = cast;
   group.add(m);
   return m;
-}
-
-function addTree(group: THREE.Group, x: number, z: number, scale = 1): void {
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.55 * scale, 0.8 * scale, 8 * scale, 7),
-    new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 }),
-  );
-  trunk.position.set(x, LAWN_Y + 4 * scale, z);
-  trunk.castShadow = true;
-  group.add(trunk);
-  const leaf = new THREE.MeshStandardMaterial({ color: 0x3f6b2c, roughness: 0.85 });
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(5.4 * scale, 8, 7), leaf);
-  canopy.position.set(x, LAWN_Y + 10.5 * scale, z);
-  canopy.castShadow = true;
-  group.add(canopy);
-  const canopy2 = new THREE.Mesh(new THREE.SphereGeometry(3.8 * scale, 8, 7), leaf);
-  canopy2.position.set(x + 2.2 * scale, LAWN_Y + 9.2 * scale, z - 1.4 * scale);
-  group.add(canopy2);
 }
 
 function addBench(group: THREE.Group, x: number, z: number, rot = 0): void {
@@ -505,7 +492,7 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     color: 0xd9d4c8,
     roughness: 0.82,
   });
-  const grass = new THREE.MeshStandardMaterial({ map: bank.grass, roughness: 0.95 });
+  const lawnMat = new THREE.MeshStandardMaterial({ map: bank.grass, roughness: 0.95 });
 
   // Paved roadway (1911-12 paving) everywhere under the square and street stubs.
   const groundGeo = new THREE.PlaneGeometry(720, 720);
@@ -591,12 +578,13 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   const lS = LAYOUT.lawnSouth;
   const lawn = mesh(
     new THREE.PlaneGeometry(lE - lW, lS - lN),
-    grass,
+    lawnMat,
     (lW + lE) / 2,
     LAWN_Y,
     (lN + lS) / 2,
   );
   lawn.rotation.x = -Math.PI / 2;
+  lawn.receiveShadow = true;
   group.add(lawn);
 
   // perimeter concrete walk (ring of four slabs, slightly raised above the lawn)
@@ -646,7 +634,18 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     [-40, -90, 0.95], [42, -88, 1.0], [-48, 100, 1.1], [50, 108, 0.92],
     [-100, 10, 1.05], [102, 16, 1.0], [-20, 70, 0.9], [24, -50, 0.88],
   ];
-  for (const [x, z, s] of trees) addTree(group, x, z, s);
+  // Organic single-image lawn texture (no visible tiling) with darker walk edges and tree shade.
+  lawnMat.map = courthouseLawnTexture({
+    lawnWest: lW,
+    lawnEast: lE,
+    lawnNorth: lN,
+    lawnSouth: lS,
+    walkWidth: LW,
+    trees,
+  });
+  lawnMat.needsUpdate = true;
+  // Mature branching shade trees, mulch rings, foundation shrubs and grass tufts.
+  buildLawnLandscaping(group, trees, createFoliageMats());
 
   addBench(group, -16, 52, 0);
   addBench(group, 16, 52, 0);
