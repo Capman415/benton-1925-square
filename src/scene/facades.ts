@@ -1,0 +1,1421 @@
+import * as THREE from 'three';
+import type { BuildingSpec } from '../data/layout';
+import type { StoreTheme } from './textures';
+import {
+  addTransomLettering,
+  addWindowBoxProps,
+  type NightGlowEntry,
+  type getStorefrontConfig,
+} from './storefrontDressing';
+
+type StorefrontConfig = ReturnType<typeof getStorefrontConfig>;
+
+export type VestibuleStyle = 'angled' | 'straight' | 'asymmetric';
+
+export type FacadeArchetype =
+  | 'jackson-palladian'
+  | 'sawtooth-arched'
+  | 'wofford-balcony'
+  | 'italianate-2bay'
+  | 'ribbon-807'
+  | 'checkerboard-3bay'
+  | 'classical-medallion'
+  | 'chicago-triple'
+  | 'three-vent-parapet';
+
+export interface BuildingArchitecture {
+  vestibule: VestibuleStyle;
+  archetype: FacadeArchetype;
+  trimColor: number;
+  stairDoorColor?: number;
+  brickOverride?: number;
+  parapetText?: string;
+  datePlaqueText?: string;
+  addressBadge?: string;
+}
+
+/** Deterministic mapping of Benton Square commercial buildings to photo-matched facades & recessed vestibules. */
+export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitecture {
+  switch (spec.id) {
+    // --- SOUTH SIDE (iconic Photo 6, 7, 8 showcase along 801-807 + 3-story 901-905) ---
+    case 's801':
+      return {
+        vestibule: 'angled',
+        archetype: 'classical-medallion',
+        trimColor: 0x3b281c,
+        stairDoorColor: 0x8f201c,
+        brickOverride: 0xdad4c8,
+      };
+    case 's802':
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'jackson-palladian',
+        trimColor: 0x263a2c,
+        stairDoorColor: 0x3a2419,
+        brickOverride: 0x62666c,
+        parapetText: 'C. A. JACKSON',
+      };
+    case 's803':
+      return {
+        vestibule: 'angled',
+        archetype: 'sawtooth-arched',
+        trimColor: 0x263a2c,
+        brickOverride: 0x5c6066,
+      };
+    case 's804':
+      return {
+        vestibule: 'angled',
+        archetype: 'chicago-triple',
+        trimColor: 0x6e241d,
+      };
+    case 's806':
+      return {
+        vestibule: 'straight',
+        archetype: 'checkerboard-3bay',
+        trimColor: 0x1e1d1c,
+        brickOverride: 0x7d3629,
+      };
+    case 's807':
+      return {
+        vestibule: 'straight',
+        archetype: 'ribbon-807',
+        trimColor: 0xd8d2c6,
+        brickOverride: 0x8c3c2d,
+        addressBadge: '807',
+      };
+    case 's901':
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x2a221d };
+    case 's902':
+      return { vestibule: 'straight', archetype: 'jackson-palladian', trimColor: 0x3a261a };
+    case 's904':
+      return { vestibule: 'angled', archetype: 'checkerboard-3bay', trimColor: 0x6e241d };
+    case 's905':
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x223b2c };
+
+    // --- EAST SIDE (iconic Photo 9 Wofford 1883 + 2-Bay Italianate + Photo 5 3-Vent Corner) ---
+    case 'e1101':
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'three-vent-parapet',
+        trimColor: 0xd5cfc2,
+        stairDoorColor: 0x282522,
+        brickOverride: 0x82372a,
+      };
+    case 'e1102':
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };
+    case 'e1103':
+      return {
+        vestibule: 'straight',
+        archetype: 'italianate-2bay',
+        trimColor: 0x3b281c,
+        brickOverride: 0x8e4232,
+        datePlaqueText: '1883',
+      };
+    case 'e1104':
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'wofford-balcony',
+        trimColor: 0x2a221e,
+        stairDoorColor: 0x4b2418,
+        brickOverride: 0x994431,
+        parapetText: 'WOFFORD 1883',
+      };
+    case 'e1105':
+      return {
+        vestibule: 'straight',
+        archetype: 'checkerboard-3bay',
+        trimColor: 0x1f1d1b,
+        brickOverride: 0x7c3428,
+      };
+    case 'e1106':
+      return {
+        vestibule: 'angled',
+        archetype: 'classical-medallion',
+        trimColor: 0x28231f,
+        brickOverride: 0xd6cfc2,
+      };
+    case 'e1201':
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };
+    case 'e1203':
+      return {
+        vestibule: 'angled',
+        archetype: 'wofford-balcony',
+        trimColor: 0x382419,
+        brickOverride: 0xa34b36,
+        parapetText: 'SWOFFORD 1883',
+      };
+    case 'e1204':
+      return {
+        vestibule: 'straight',
+        archetype: 'italianate-2bay',
+        trimColor: 0x6c221d,
+        brickOverride: 0x8b3e2e,
+        datePlaqueText: '1889',
+      };
+    case 'e1205':
+    case 'e1206':
+    case 'e1207':
+      return { vestibule: 'straight', archetype: 'checkerboard-3bay', trimColor: 0x2e231c };
+
+    // --- NORTH SIDE ---
+    case 'n307':
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'three-vent-parapet',
+        trimColor: 0xd4cec0,
+        stairDoorColor: 0x7a1e1a,
+        brickOverride: 0x83382b,
+      };
+    case 'n305':
+      return { vestibule: 'straight', archetype: 'italianate-2bay', trimColor: 0x2d241e, datePlaqueText: '1892' };
+    case 'n303':
+      return { vestibule: 'angled', archetype: 'sawtooth-arched', trimColor: 0x6e241d };
+    case 'n302':
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'jackson-palladian',
+        trimColor: 0x28362a,
+        stairDoorColor: 0x6c201c,
+      };
+    case 'n301':
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };
+    case 'n203':
+      return {
+        vestibule: 'angled',
+        archetype: 'classical-medallion',
+        trimColor: 0x2d231d,
+        stairDoorColor: 0x88201b,
+        brickOverride: 0xdcd6ca,
+      };
+    case 'n202':
+      return { vestibule: 'straight', archetype: 'chicago-triple', trimColor: 0x243828 };
+    case 'n101':
+      return {
+        vestibule: 'angled',
+        archetype: 'three-vent-parapet',
+        trimColor: 0x22382b,
+      };
+    case 'n105':
+      return { vestibule: 'straight', archetype: 'ribbon-807', trimColor: 0x3a281d };
+
+    // --- WEST SIDE ---
+    case 'w501':
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'three-vent-parapet',
+        trimColor: 0x38261c,
+        stairDoorColor: 0x7e221d,
+      };
+    case 'w502':
+      return { vestibule: 'straight', archetype: 'italianate-2bay', trimColor: 0x22201e, datePlaqueText: '1895' };
+    case 'w503':
+      return { vestibule: 'angled', archetype: 'jackson-palladian', trimColor: 0x6e241d };
+    case 'w504':
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6b1518 };
+    case 'w505':
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x35251a };
+    case 'w506':
+      return { vestibule: 'angled', archetype: 'checkerboard-3bay', trimColor: 0x26211e };
+    case 'w601':
+      return { vestibule: 'angled', archetype: 'sawtooth-arched', trimColor: 0x2c221c };
+    case 'w603':
+      return { vestibule: 'straight', archetype: 'ribbon-807', trimColor: 0x6e241d };
+    case 'w605':
+      return { vestibule: 'asymmetric', archetype: 'checkerboard-3bay', trimColor: 0x25382a, stairDoorColor: 0x7a1e1a };
+    case 'w606':
+      return {
+        vestibule: 'angled',
+        archetype: 'classical-medallion',
+        trimColor: 0x38261c,
+        stairDoorColor: 0x8b201c,
+        brickOverride: 0xdad4c8,
+      };
+    default:
+      return { vestibule: 'straight', archetype: 'chicago-triple', trimColor: 0x3a281c };
+  }
+}
+
+// ============================================================================
+// Shared Cached Geometries, Textures & Materials (keeps draw calls & memory low)
+// ============================================================================
+
+const archGeoCache = new Map<string, THREE.ExtrudeGeometry>();
+let cachedTileTex: THREE.CanvasTexture | null = null;
+let cachedTileMat: THREE.MeshStandardMaterial | null = null;
+let cachedBrassMat: THREE.MeshStandardMaterial | null = null;
+let cachedWhiteTrimMat: THREE.MeshStandardMaterial | null = null;
+let cachedDarkBackMat: THREE.MeshStandardMaterial | null = null;
+let cachedSoffitMat: THREE.MeshStandardMaterial | null = null;
+let cachedShutterMat: THREE.MeshStandardMaterial | null = null;
+const trimMatCache = new Map<number, THREE.MeshStandardMaterial>();
+const panelInnerMatCache = new Map<number, THREE.MeshStandardMaterial>();
+const medallionGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.22, 12);
+medallionGeo.rotateX(Math.PI / 2);
+const globeGeo = new THREE.SphereGeometry(0.42, 10, 8);
+
+function getBrassMat(): THREE.MeshStandardMaterial {
+  if (!cachedBrassMat) {
+    cachedBrassMat = new THREE.MeshStandardMaterial({ color: 0xc99c3c, roughness: 0.3, metalness: 0.72 });
+  }
+  return cachedBrassMat;
+}
+
+function getWhiteTrimMat(): THREE.MeshStandardMaterial {
+  if (!cachedWhiteTrimMat) {
+    cachedWhiteTrimMat = new THREE.MeshStandardMaterial({ color: 0xebe6db, roughness: 0.62 });
+  }
+  return cachedWhiteTrimMat;
+}
+
+function getDarkBackMat(): THREE.MeshStandardMaterial {
+  if (!cachedDarkBackMat) {
+    cachedDarkBackMat = new THREE.MeshStandardMaterial({ color: 0x161210, roughness: 0.9 });
+  }
+  return cachedDarkBackMat;
+}
+
+function getSoffitMat(): THREE.MeshStandardMaterial {
+  if (!cachedSoffitMat) {
+    cachedSoffitMat = new THREE.MeshStandardMaterial({ color: 0xc9b99e, roughness: 0.8 });
+  }
+  return cachedSoffitMat;
+}
+
+function getShutterMat(): THREE.MeshStandardMaterial {
+  if (!cachedShutterMat) {
+    cachedShutterMat = new THREE.MeshStandardMaterial({ color: 0x202624, roughness: 0.72 });
+  }
+  return cachedShutterMat;
+}
+
+function getTrimMat(color: number): THREE.MeshStandardMaterial {
+  let m = trimMatCache.get(color);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color, roughness: 0.58, metalness: 0.06 });
+    trimMatCache.set(color, m);
+  }
+  return m;
+}
+
+function getPanelInnerMat(color: number): THREE.MeshStandardMaterial {
+  let m = panelInnerMatCache.get(color);
+  if (!m) {
+    const c = new THREE.Color(color).multiplyScalar(0.76);
+    m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.66, metalness: 0.04 });
+    panelInnerMatCache.set(color, m);
+  }
+  return m;
+}
+
+/** Classic 1920s black-and-white penny/terrazzo vestibule floor tile texture. */
+function getVestibuleTileMat(): THREE.MeshStandardMaterial {
+  if (cachedTileMat) return cachedTileMat;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#ddd6c6';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#2d2926';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, 118, 118);
+  const step = 16;
+  for (let y = 16; y < 112; y += step) {
+    for (let x = 16; x < 112; x += step) {
+      const dark = ((x + y) / step) % 2 === 0;
+      ctx.fillStyle = dark ? '#34302c' : '#e6dfd0';
+      ctx.fillRect(x, y, step, step);
+    }
+  }
+  cachedTileTex = new THREE.CanvasTexture(c);
+  cachedTileTex.colorSpace = THREE.SRGBColorSpace;
+  cachedTileTex.anisotropy = 4;
+  cachedTileMat = new THREE.MeshStandardMaterial({ map: cachedTileTex, roughness: 0.45 });
+  return cachedTileMat;
+}
+
+/** Crisp embossed brick/stone parapet nameplate or limestone date plaque texture. */
+function parapetTabletTexture(text: string, bg: string, fg: string, border = true): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 96;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 96);
+  if (border) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.32)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, 500, 84);
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(12, 12, 488, 72);
+  }
+  ctx.fillStyle = fg;
+  const fontSize = text.length <= 5 ? 64 : 46;
+  ctx.font = `bold ${fontSize}px Georgia, serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 50);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Creates a PlaneGeometry mapped to a UV sub-rectangle of themedStorefrontTexture (display glass only!). */
+function makeSubUvPlane(w: number, h: number, u0: number, u1: number, v0: number, v1: number): THREE.PlaneGeometry {
+  const geo = new THREE.PlaneGeometry(w, h);
+  const uv = geo.attributes.uv;
+  uv.setXY(0, u0, v1);
+  uv.setXY(1, u1, v1);
+  uv.setXY(2, u0, v0);
+  uv.setXY(3, u1, v0);
+  uv.needsUpdate = true;
+  return geo;
+}
+
+/** Cached 3D extruded curved arch hood mold (round or segmental). */
+function getArchHoodGeometry(innerSpan: number, rise: number, thickness: number, depth: number): THREE.ExtrudeGeometry {
+  const key = [innerSpan, rise, thickness, depth].map((v) => v.toFixed(2)).join('_');
+  const hit = archGeoCache.get(key);
+  if (hit) return hit;
+
+  const half = innerSpan / 2;
+  const outerHalf = half + thickness;
+  const outerRise = rise + thickness;
+  const segs = 10;
+
+  const shape = new THREE.Shape();
+  for (let i = 0; i <= segs; i++) {
+    const a = Math.PI - (Math.PI * i) / segs;
+    const px = Math.cos(a) * outerHalf;
+    const py = Math.sin(a) * outerRise;
+    if (i === 0) shape.moveTo(px, py);
+    else shape.lineTo(px, py);
+  }
+  for (let i = segs; i >= 0; i--) {
+    const a = Math.PI - (Math.PI * i) / segs;
+    const px = Math.cos(a) * half;
+    const py = Math.sin(a) * rise;
+    shape.lineTo(px, py);
+  }
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
+  archGeoCache.set(key, geo);
+  return geo;
+}
+
+// ============================================================================
+// 1. TRUE 3D RECESSED WALK-IN STOREFRONT VESTIBULES (Styles A, B, C)
+// ============================================================================
+
+function addShowcaseSegment(
+  parent: THREE.Group,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  yTop: number,
+  trimMat: THREE.Material,
+  panelInnerMat: THREE.Material,
+  storeMat: THREE.Material,
+  uvSide: 'left' | 'right',
+  storeTheme: StoreTheme,
+  buildingId: string,
+  storefronts: THREE.Mesh[],
+): void {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.8) return;
+
+  const seg = new THREE.Group();
+  seg.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  seg.rotation.y = Math.atan2(-dz, dx);
+
+  const bulkH = 2.35;
+  const glassH = Math.max(2.2, yTop - bulkH - 0.14);
+
+  // 1) 3D Recessed Paneled Wooden Bulkhead / Kickplate (y = 0 .. 2.35)
+  const bulkBase = new THREE.Mesh(new THREE.BoxGeometry(len, bulkH, 0.36), trimMat);
+  bulkBase.position.set(0, bulkH / 2, -0.18);
+  bulkBase.castShadow = true;
+  bulkBase.receiveShadow = true;
+  seg.add(bulkBase);
+
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(len + 0.08, 0.18, 0.46), trimMat);
+  sill.position.set(0, bulkH, -0.12);
+  seg.add(sill);
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.28, 0.42), trimMat);
+  plinth.position.set(0, 0.14, -0.15);
+  seg.add(plinth);
+
+  const panelCount = Math.max(1, Math.min(3, Math.round(len / 3.4)));
+  const pSlot = (len - 0.32) / panelCount;
+  for (let i = 0; i < panelCount; i++) {
+    const px = -(len - 0.32) / 2 + (i + 0.5) * pSlot;
+    const pw = Math.max(0.5, pSlot - 0.28);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.14, 1.38, 0.08), trimMat);
+    rim.position.set(px, 1.24, 0.02);
+    seg.add(rim);
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(pw - 0.1, 1.12, 0.05), panelInnerMat);
+    inner.position.set(px, 1.24, 0.045);
+    seg.add(inner);
+  }
+
+  // 2) Framed Plate-Glass Display Window (y = bulkH + 0.08 .. yTop)
+  const glassY = bulkH + 0.08 + glassH / 2;
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(len, glassH, 0.22), getDarkBackMat());
+  backWall.position.set(0, glassY, -0.18);
+  seg.add(backWall);
+
+  const [u0, u1] = uvSide === 'left' ? [0.025, 0.362] : [0.638, 0.975];
+  const paneGeo = makeSubUvPlane(Math.max(0.5, len - 0.24), Math.max(0.5, glassH - 0.2), u0, u1, 0.198, 0.785);
+  const pane = new THREE.Mesh(paneGeo, storeMat);
+  pane.position.set(0, glassY, -0.05);
+  pane.userData.buildingId = buildingId;
+  pane.userData.storeTheme = storeTheme;
+  seg.add(pane);
+  storefronts.push(pane);
+
+  for (const mx of [-len / 2 + 0.09, len / 2 - 0.09]) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.18, glassH + 0.12, 0.28), trimMat);
+    mull.position.set(mx, glassY, -0.06);
+    seg.add(mull);
+  }
+  const headRail = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, 0.18, 0.32), trimMat);
+  headRail.position.set(0, yTop - 0.05, -0.08);
+  seg.add(headRail);
+
+  parent.add(seg);
+}
+
+function addRecessedShopDoor(
+  parent: THREE.Group,
+  cx: number,
+  zDoor: number,
+  doorW: number,
+  doorH: number,
+  trimMat: THREE.Material,
+  doorMat: THREE.Material,
+  nightGlows: NightGlowEntry[],
+  isDouble: boolean,
+): void {
+  const dg = new THREE.Group();
+  dg.position.set(cx, 0, zDoor);
+
+  const casing = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.45, doorH + 0.2, 0.36), trimMat);
+  casing.position.set(0, doorH / 2, -0.16);
+  dg.add(casing);
+
+  const dGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4954,
+    roughness: 0.25,
+    metalness: 0.12,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0,
+  });
+  nightGlows.push({
+    mat: dGlassMat,
+    dayIntensity: 0,
+    nightIntensity: 0.92,
+    nightColor: 0xe6a244,
+  });
+
+  const leafCount = isDouble ? 2 : 1;
+  const leafW = (doorW - 0.14 * (leafCount + 1)) / leafCount;
+  const leafH = Math.min(7.4, doorH - 1.35);
+
+  for (let i = 0; i < leafCount; i++) {
+    const lx = leafCount === 1 ? 0 : (i === 0 ? -leafW / 2 - 0.07 : leafW / 2 + 0.07);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.2), doorMat);
+    leaf.position.set(lx, leafH / 2, 0.02);
+    dg.add(leaf);
+
+    const paneW = Math.max(0.7, leafW - 0.65);
+    const paneH = leafH * 0.54;
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, paneH), dGlassMat);
+    pane.position.set(lx, leafH * 0.64, 0.13);
+    dg.add(pane);
+
+    const kick = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.16, 0.65, 0.04), getBrassMat());
+    kick.position.set(lx, 0.36, 0.13);
+    dg.add(kick);
+
+    const handleX = leafCount === 1 ? lx + leafW * 0.36 : lx + (i === 0 ? leafW * 0.36 : -leafW * 0.36);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.16), getBrassMat());
+    handle.position.set(handleX, 3.35, 0.18);
+    dg.add(handle);
+  }
+
+  const transH = doorH - leafH - 0.28;
+  if (transH > 0.5) {
+    const transBar = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.2, 0.2, 0.32), trimMat);
+    transBar.position.set(0, leafH + 0.1, 0.02);
+    dg.add(transBar);
+    const transGlass = new THREE.Mesh(new THREE.PlaneGeometry(doorW - 0.3, transH - 0.18), dGlassMat);
+    transGlass.position.set(0, leafH + 0.2 + transH / 2, 0.06);
+    dg.add(transGlass);
+  }
+
+  parent.add(dg);
+}
+
+function addVestibulePorchLight(
+  parent: THREE.Group,
+  x: number,
+  yCeiling: number,
+  z: number,
+  nightGlows: NightGlowEntry[],
+): void {
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.55, 6), getBrassMat());
+  stem.position.set(x, yCeiling - 0.28, z);
+  parent.add(stem);
+
+  const globeMat = new THREE.MeshStandardMaterial({
+    color: 0xf6eedb,
+    roughness: 0.22,
+    emissive: new THREE.Color(0xffca72),
+    emissiveIntensity: 0.08,
+  });
+  const globe = new THREE.Mesh(globeGeo, globeMat);
+  globe.position.set(x, yCeiling - 0.74, z);
+  parent.add(globe);
+
+  nightGlows.push({
+    mat: globeMat,
+    dayIntensity: 0.08,
+    nightIntensity: 1.55,
+    nightColor: 0xffc668,
+  });
+}
+
+function addDividedTransomBand(
+  parent: THREE.Group,
+  bx: number,
+  bayW: number,
+  yBot: number,
+  yTop: number,
+  trimMat: THREE.Material,
+  nightGlows: NightGlowEntry[],
+  addressBadge?: string,
+): void {
+  const h = yTop - yBot;
+  const yc = (yBot + yTop) / 2;
+
+  const tGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4d5c,
+    roughness: 0.28,
+    metalness: 0.14,
+    emissive: new THREE.Color(0x000000),
+    emissiveIntensity: 0,
+  });
+  nightGlows.push({
+    mat: tGlassMat,
+    dayIntensity: 0,
+    nightIntensity: 0.78,
+    nightColor: 0xe6a042,
+  });
+
+  const back = new THREE.Mesh(new THREE.BoxGeometry(bayW, h, 0.2), getDarkBackMat());
+  back.position.set(bx, yc, -0.26);
+  parent.add(back);
+
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(bayW - 0.2, h - 0.2), tGlassMat);
+  glass.position.set(bx, yc, -0.14);
+  parent.add(glass);
+
+  const botBar = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.2, 0.36, 0.58), trimMat);
+  botBar.position.set(bx, yBot, 0.04);
+  botBar.castShadow = true;
+  parent.add(botBar);
+
+  const topBar = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.15, 0.28, 0.42), trimMat);
+  topBar.position.set(bx, yTop - 0.06, -0.06);
+  parent.add(topBar);
+
+  const panes = Math.max(3, Math.min(6, Math.round(bayW / 3.3)));
+  for (let i = 0; i <= panes; i++) {
+    const mx = bx - bayW / 2 + (bayW * i) / panes;
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.24, h, 0.34), trimMat);
+    mull.position.set(mx, yc, -0.06);
+    parent.add(mull);
+  }
+
+  if (addressBadge) {
+    const badgeMat = new THREE.MeshStandardMaterial({
+      map: parapetTabletTexture(addressBadge, '#1e242a', '#f2ece0', false),
+      roughness: 0.4,
+    });
+    const badge = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.15), badgeMat);
+    badge.position.set(bx, yc, -0.02);
+    parent.add(badge);
+  }
+}
+
+export interface RecessedStorefrontParams {
+  facade: THREE.Group;
+  spec: BuildingSpec;
+  arch: BuildingArchitecture;
+  width: number;
+  storeH: number;
+  cavityDepth: number;
+  wallMat: THREE.Material;
+  trimMat: THREE.Material;
+  ironMat: THREE.Material;
+  storeMat: THREE.Material;
+  dressing: StorefrontConfig;
+  storefronts: THREE.Mesh[];
+  nightGlows: NightGlowEntry[];
+}
+
+export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
+  const {
+    facade,
+    spec,
+    arch,
+    width,
+    storeH,
+    cavityDepth,
+    wallMat,
+    ironMat,
+    storeMat,
+    dressing,
+    storefronts,
+    nightGlows,
+  } = p;
+
+  const sfTrimMat = getTrimMat(arch.trimColor);
+  const sfInnerMat = getPanelInnerMat(arch.trimColor);
+  const doorWoodMat = getTrimMat(arch.trimColor === 0xd8d2c6 || arch.trimColor === 0xd5cfc2 ? 0x3b261a : arch.trimColor);
+
+  const edgePierW = 1.65;
+  for (const side of [-1, 1] as const) {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(edgePierW, storeH, cavityDepth), wallMat);
+    pier.position.set(side * (width / 2 - edgePierW / 2), storeH / 2, -cavityDepth / 2);
+    pier.castShadow = true;
+    pier.receiveShadow = true;
+    pier.userData.buildingId = spec.id;
+    facade.add(pier);
+  }
+
+  const lintelBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 1.15, 1.05), sfTrimMat);
+  lintelBeam.position.set(0, storeH + 0.35, 0.34);
+  lintelBeam.castShadow = true;
+  facade.add(lintelBeam);
+
+  let leftStart = -width / 2 + edgePierW;
+  const rightEnd = width / 2 - edgePierW;
+  if (arch.vestibule === 'asymmetric' && spec.stories >= 2 && width >= 18) {
+    const stairW = 3.2;
+    const stairRecess = 2.6;
+    const sx = leftStart + stairW / 2;
+
+    const divPierW = 0.85;
+    const divPier = new THREE.Mesh(new THREE.BoxGeometry(divPierW, storeH, stairRecess + 0.6), wallMat);
+    divPier.position.set(leftStart + stairW + divPierW / 2, storeH / 2, -(stairRecess + 0.6) / 2);
+    facade.add(divPier);
+
+    const sFloor = new THREE.Mesh(new THREE.BoxGeometry(stairW, 0.08, stairRecess + 0.2), getVestibuleTileMat());
+    sFloor.position.set(sx, 0.04, -(stairRecess - 0.1) / 2);
+    facade.add(sFloor);
+    const sSoffit = new THREE.Mesh(new THREE.BoxGeometry(stairW, 0.25, stairRecess + 0.4), getSoffitMat());
+    sSoffit.position.set(sx, storeH - 2.38, -stairRecess / 2);
+    facade.add(sSoffit);
+
+    addDividedTransomBand(facade, sx, stairW, storeH - 2.24, storeH - 0.12, sfTrimMat, nightGlows);
+    const stairDoorMat = getTrimMat(arch.stairDoorColor ?? 0x7c1f1b);
+    addRecessedShopDoor(facade, sx, -stairRecess, stairW - 0.35, storeH - 2.45, sfTrimMat, stairDoorMat, nightGlows, false);
+
+    leftStart += stairW + divPierW;
+  }
+
+  const availW = rightEnd - leftStart;
+  const bayCount = availW >= 34 ? (availW >= 54 ? 3 : 2) : 1;
+  const midPierW = 1.1;
+  const totalBayW = availW - (bayCount - 1) * midPierW;
+  const bayW = totalBayW / bayCount;
+
+  const transomBotY = storeH - 2.32;
+  const transomTopY = storeH - 0.12;
+
+  for (let b = 0; b < bayCount; b++) {
+    const bx = leftStart + b * (bayW + midPierW) + bayW / 2;
+    const bLeft = bx - bayW / 2;
+    const bRight = bx + bayW / 2;
+
+    if (b > 0) {
+      const mPier = new THREE.Mesh(new THREE.BoxGeometry(midPierW, storeH, cavityDepth), ironMat);
+      mPier.position.set(bLeft - midPierW / 2, storeH / 2, -cavityDepth / 2);
+      mPier.castShadow = true;
+      facade.add(mPier);
+    }
+
+    addDividedTransomBand(
+      facade,
+      bx,
+      bayW,
+      transomBotY,
+      transomTopY,
+      sfTrimMat,
+      nightGlows,
+      b === 0 ? arch.addressBadge : undefined,
+    );
+
+    const soffit = new THREE.Mesh(new THREE.BoxGeometry(bayW, 0.28, cavityDepth), getSoffitMat());
+    soffit.position.set(bx, transomBotY - 0.04, -cavityDepth / 2);
+    facade.add(soffit);
+
+    if (arch.vestibule === 'angled') {
+      const recessD = Math.min(4.6, cavityDepth - 0.5);
+      const doorW = Math.min(5.6, Math.max(3.6, bayW * 0.27));
+      const frontOpenW = Math.min(bayW * 0.48, doorW + 3.2);
+      const frontZ = -0.2;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(bayW, 0.08, recessD + 0.35), getVestibuleTileMat());
+      floor.position.set(bx, 0.04, -(recessD - 0.15) / 2);
+      floor.receiveShadow = true;
+      facade.add(floor);
+
+      const xLFrontIn = bx - frontOpenW / 2;
+      const xLBackIn = bx - doorW / 2;
+      addShowcaseSegment(facade, bLeft, frontZ, xLFrontIn, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, xLFrontIn, frontZ, xLBackIn, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
+
+      const xRFrontIn = bx + frontOpenW / 2;
+      const xRBackIn = bx + doorW / 2;
+      addShowcaseSegment(facade, xRBackIn, -recessD, xRFrontIn, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, xRFrontIn, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+
+      addRecessedShopDoor(facade, bx, -recessD, doorW, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, doorW >= 4.5);
+      addVestibulePorchLight(facade, bx, transomBotY - 0.18, -recessD * 0.52, nightGlows);
+
+      if (dressing.windowPropKind && b === 0) {
+        const leftWinW = xLFrontIn - bLeft;
+        const leftWinCx = (bLeft + xLFrontIn) / 2;
+        if (leftWinW >= 3.2) {
+          addWindowBoxProps(facade, dressing.windowPropKind, leftWinCx, storeH, leftWinW, nightGlows, -0.02);
+        }
+      }
+    } else if (arch.vestibule === 'straight') {
+      const recessD = Math.min(4.2, cavityDepth - 0.6);
+      const alcoveW = Math.min(5.8, Math.max(3.8, bayW * 0.3));
+      const frontZ = -0.18;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(bayW, 0.08, recessD + 0.35), getVestibuleTileMat());
+      floor.position.set(bx, 0.04, -(recessD - 0.15) / 2);
+      floor.receiveShadow = true;
+      facade.add(floor);
+
+      const xL = bx - alcoveW / 2;
+      const xR = bx + alcoveW / 2;
+      addShowcaseSegment(facade, bLeft, frontZ, xL, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, xL, frontZ, xL, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, xR, -recessD, xR, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, xR, frontZ, bRight, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+
+      addRecessedShopDoor(facade, bx, -recessD, alcoveW - 0.25, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, alcoveW >= 4.7);
+      addVestibulePorchLight(facade, bx, transomBotY - 0.18, -recessD * 0.5, nightGlows);
+
+      if (dressing.windowPropKind && b === 0) {
+        const leftWinW = xL - bLeft;
+        const leftWinCx = (bLeft + xL) / 2;
+        if (leftWinW >= 3.2) {
+          addWindowBoxProps(facade, dressing.windowPropKind, leftWinCx, storeH, leftWinW, nightGlows, -0.02);
+        }
+      }
+    } else {
+      const recessD = Math.min(3.8, cavityDepth - 0.8);
+      const doorW = Math.min(4.4, Math.max(3.4, bayW * 0.28));
+      const frontZ = -0.18;
+      const xSplit = bRight - doorW;
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(bayW, 0.08, recessD + 0.35), getVestibuleTileMat());
+      floor.position.set(bx, 0.04, -(recessD - 0.15) / 2);
+      floor.receiveShadow = true;
+      facade.add(floor);
+
+      addShowcaseSegment(facade, bLeft, frontZ, xSplit - 0.8, frontZ, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'left', dressing.theme, spec.id, storefronts);
+      addShowcaseSegment(facade, xSplit - 0.8, frontZ, xSplit, -recessD, transomBotY, sfTrimMat, sfInnerMat, storeMat, 'right', dressing.theme, spec.id, storefronts);
+
+      const doorCx = xSplit + doorW / 2;
+      addRecessedShopDoor(facade, doorCx, -recessD, doorW - 0.2, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, false);
+      addVestibulePorchLight(facade, doorCx, transomBotY - 0.18, -recessD * 0.5, nightGlows);
+
+      if (dressing.windowPropKind && b === 0) {
+        const winW = xSplit - 0.8 - bLeft;
+        const winCx = (bLeft + xSplit - 0.8) / 2;
+        if (winW >= 3.2) {
+          addWindowBoxProps(facade, dressing.windowPropKind, winCx, storeH, winW, nightGlows, -0.02);
+        }
+      }
+    }
+
+    if (dressing.transomText) {
+      addTransomLettering(facade, dressing.transomText, bx, storeH, bayW - 0.6, nightGlows);
+    }
+  }
+}
+
+// ============================================================================
+// 2. PHOTO-MATCHED 2ND-FLOOR FACADE ARCHETYPES (Photos 3-9)
+// ============================================================================
+
+function addCurvedArchedWindow(
+  parent: THREE.Group,
+  winMat: THREE.Material,
+  hoodMat: THREE.Material,
+  sillMat: THREE.Material,
+  frameMat: THREE.Material,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rise: number,
+  buildingId: string,
+): THREE.Mesh {
+  const wg = new THREE.Group();
+  wg.position.set(x, y, 0);
+
+  const rectH = Math.max(2.0, h - rise * 0.65);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, rectH + 0.2, 0.34), frameMat);
+  frame.position.set(0, -rise * 0.28, 0.05);
+  wg.add(frame);
+
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), winMat);
+  pane.position.set(0, 0, 0.24);
+  pane.userData.buildingId = buildingId;
+  wg.add(pane);
+
+  const springY = h / 2 - rise * 0.92;
+  const hoodGeo = getArchHoodGeometry(w - 0.05, rise, 0.56, 0.52);
+  const hood = new THREE.Mesh(hoodGeo, hoodMat);
+  hood.position.set(0, springY, 0.04);
+  hood.castShadow = true;
+  wg.add(hood);
+
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.85, 0.44, 0.7), sillMat);
+  sill.position.set(0, -h / 2 - 0.18, 0.24);
+  wg.add(sill);
+
+  parent.add(wg);
+  return pane;
+}
+
+function addRectWindow(
+  parent: THREE.Group,
+  winMat: THREE.Material,
+  frameMat: THREE.Material,
+  sillMat: THREE.Material,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  buildingId: string,
+  includeLintel = true,
+  includeSill = true,
+): THREE.Mesh {
+  const wg = new THREE.Group();
+  wg.position.set(x, y, 0);
+
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, h + 0.32, 0.36), frameMat);
+  frame.position.z = 0.06;
+  wg.add(frame);
+
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), winMat);
+  pane.position.z = 0.26;
+  pane.userData.buildingId = buildingId;
+  wg.add(pane);
+
+  if (includeSill) {
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.75, 0.42, 0.68), sillMat);
+    sill.position.set(0, -h / 2 - 0.18, 0.24);
+    wg.add(sill);
+  }
+  if (includeLintel) {
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.75, 0.56, 0.56), sillMat);
+    lintel.position.set(0, h / 2 + 0.26, 0.22);
+    wg.add(lintel);
+  }
+
+  parent.add(wg);
+  return pane;
+}
+
+function addWoffordIronBalcony(
+  facade: THREE.Group,
+  ironMat: THREE.Material,
+  winMat: THREE.Material,
+  trimMat: THREE.Material,
+  xCenter: number,
+  yFloor: number,
+  balW: number,
+  buildingId: string,
+  windows: THREE.Mesh[],
+): void {
+  const depth = 3.4;
+  const railH = 3.0;
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.34, depth), ironMat);
+  deck.position.set(xCenter, yFloor, depth / 2);
+  deck.castShadow = true;
+  facade.add(deck);
+
+  for (const bx of [xCenter - balW * 0.4, xCenter, xCenter + balW * 0.4]) {
+    const br = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 3.3), ironMat);
+    br.position.set(bx, yFloor - 1.05, depth * 0.4);
+    br.rotation.x = 0.68;
+    facade.add(br);
+  }
+
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.14, 0.14), ironMat);
+  topRail.position.set(xCenter, yFloor + railH, depth - 0.1);
+  facade.add(topRail);
+
+  const botRail = new THREE.Mesh(new THREE.BoxGeometry(balW, 0.12, 0.12), ironMat);
+  botRail.position.set(xCenter, yFloor + 0.32, depth - 0.1);
+  facade.add(botRail);
+
+  for (const sx of [xCenter - balW / 2, xCenter + balW / 2]) {
+    const sr = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, depth), ironMat);
+    sr.position.set(sx, yFloor + railH, depth / 2);
+    facade.add(sr);
+  }
+
+  const count = Math.max(8, Math.floor(balW / 0.85));
+  for (let i = 0; i <= count; i++) {
+    const bx = xCenter - balW / 2 + (balW * i) / count;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, railH, 0.08), ironMat);
+    post.position.set(bx, yFloor + railH / 2, depth - 0.1);
+    facade.add(post);
+  }
+
+  const doorH = 7.4;
+  const doorW = Math.min(2.8, balW * 0.22);
+  const offset = Math.min(balW * 0.27, 3.8);
+  for (const dx of [-offset, offset]) {
+    const p = addRectWindow(facade, winMat, ironMat, trimMat, xCenter + dx, yFloor + doorH / 2 + 0.15, doorW, doorH, buildingId, true, false);
+    windows.push(p);
+    for (const sSide of [-1, 1] as const) {
+      const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.95, doorH, 0.18), getShutterMat());
+      shutter.position.set(xCenter + dx + sSide * (doorW / 2 + 0.62), yFloor + doorH / 2 + 0.15, 0.18);
+      facade.add(shutter);
+    }
+  }
+}
+
+export interface UpperFacadeParams {
+  facade: THREE.Group;
+  spec: BuildingSpec;
+  arch: BuildingArchitecture;
+  width: number;
+  h: number;
+  storeH: number;
+  wallMat: THREE.Material;
+  trimMat: THREE.Material;
+  ironMat: THREE.Material;
+  rectWinMat: THREE.Material;
+  archWinMat: THREE.Material;
+  windows: THREE.Mesh[];
+}
+
+export function buildUpperFacade(p: UpperFacadeParams): void {
+  const {
+    facade,
+    spec,
+    arch,
+    width,
+    h,
+    storeH,
+    wallMat,
+    trimMat,
+    ironMat,
+    rectWinMat,
+    archWinMat,
+    windows,
+  } = p;
+
+  const upperFloors = Math.max(0, Math.round(spec.stories) - 1);
+  const whiteMat = getWhiteTrimMat();
+
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(width + 0.7, 1.15, 1.4), trimMat);
+  cornice.position.set(0, h + 0.3, 0.52);
+  cornice.castShadow = true;
+  facade.add(cornice);
+
+  const useWhitePilasters = arch.archetype === 'jackson-palladian' || arch.archetype === 'sawtooth-arched';
+  const pilMat = useWhitePilasters ? whiteMat : wallMat;
+  for (const sx of [-width / 2 + 0.75, width / 2 - 0.75]) {
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(useWhitePilasters ? 1.15 : 1.5, h, 0.58), pilMat);
+    pil.position.set(sx, h / 2, 0.18);
+    facade.add(pil);
+    if (useWhitePilasters) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.3, 0.85), whiteMat);
+      cap.position.set(sx, h - 0.2, 0.3);
+      facade.add(cap);
+    }
+  }
+
+  if (upperFloors === 0) return;
+
+  const startY = storeH + 5.2;
+  const topY = h - 4.4;
+  const stepY = upperFloors > 1 ? (topY - startY) / (upperFloors - 1) : 0;
+  const singleFloorY = storeH + (h - storeH) * 0.48;
+
+  if (upperFloors >= 2) {
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.45, 0.65, 0.68), trimMat);
+    belt.position.set(0, storeH + (h - storeH) * 0.5, 0.25);
+    facade.add(belt);
+  }
+
+  const getFloorY = (f: number) => (upperFloors === 1 ? singleFloorY : startY + f * stepY);
+
+  switch (arch.archetype) {
+    case 'jackson-palladian': {
+      const panelW = Math.min(width - 4.2, 16.5);
+      const panelFrame = new THREE.Mesh(new THREE.BoxGeometry(panelW + 0.8, 2.35, 0.36), wallMat);
+      panelFrame.position.set(0, h - 1.9, 0.22);
+      facade.add(panelFrame);
+
+      if (arch.parapetText) {
+        const tabletMat = new THREE.MeshStandardMaterial({
+          map: parapetTabletTexture(arch.parapetText, '#595e64', '#9aa0a6', true),
+          roughness: 0.78,
+        });
+        const tablet = new THREE.Mesh(new THREE.PlaneGeometry(panelW, 1.9), tabletMat);
+        tablet.position.set(0, h - 1.9, 0.42);
+        facade.add(tablet);
+      }
+
+      const groups = width >= 34 ? 2 : 1;
+      const gSpan = (width - 3.6) / groups;
+      for (let f = 0; f < upperFloors; f++) {
+        const y = getFloorY(f) - 0.5;
+        for (let g = 0; g < groups; g++) {
+          const gx = -(width - 3.6) / 2 + (g + 0.5) * gSpan;
+          const centerW = Math.min(5.2, gSpan * 0.31);
+          const sideW = Math.min(2.7, gSpan * 0.16);
+          const sideOff = centerW / 2 + sideW / 2 + Math.min(1.6, gSpan * 0.08);
+
+          windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx, y + 0.35, centerW, 6.8, centerW * 0.42, spec.id));
+          windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx - sideOff, y - 0.15, sideW, 6.0, 0.65, spec.id));
+          windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx + sideOff, y - 0.15, sideW, 6.0, 0.65, spec.id));
+        }
+      }
+      break;
+    }
+
+    case 'sawtooth-arched': {
+      const bandW = width - 2.4;
+      const bandBg = new THREE.Mesh(new THREE.BoxGeometry(bandW, 1.55, 0.24), whiteMat);
+      bandBg.position.set(0, h - 1.65, 0.14);
+      facade.add(bandBg);
+
+      const toothCount = Math.max(8, Math.floor(bandW / 1.15));
+      for (let i = 0; i < toothCount; i++) {
+        const tx = -bandW / 2 + 0.6 + ((bandW - 1.2) * i) / Math.max(1, toothCount - 1);
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.34), wallMat);
+        tooth.rotation.z = Math.PI / 4;
+        tooth.position.set(tx, h - 1.55, 0.24);
+        facade.add(tooth);
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.24, 0.3), wallMat);
+        dash.position.set(tx, h - 2.15, 0.24);
+        facade.add(dash);
+      }
+
+      const groups = width >= 34 ? 2 : 1;
+      const gSpan = (width - 3.6) / groups;
+      for (let f = 0; f < upperFloors; f++) {
+        const y = getFloorY(f) - 0.4;
+        for (let g = 0; g < groups; g++) {
+          const gx = -(width - 3.6) / 2 + (g + 0.5) * gSpan;
+          const centerW = Math.min(5.0, gSpan * 0.3);
+          const sideW = Math.min(2.6, gSpan * 0.16);
+          const sideOff = centerW / 2 + sideW / 2 + Math.min(1.5, gSpan * 0.08);
+          windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx, y + 0.3, centerW, 6.6, centerW * 0.4, spec.id));
+          windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx - sideOff, y - 0.15, sideW, 5.9, 0.62, spec.id));
+          windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx + sideOff, y - 0.15, sideW, 5.9, 0.62, spec.id));
+        }
+      }
+      break;
+    }
+
+    case 'wofford-balcony': {
+      const balW = Math.min(width * 0.58, 16.5);
+      const balX = width * 0.14;
+      addWoffordIronBalcony(facade, ironMat, rectWinMat, trimMat, balX, storeH + 1.35, balW, spec.id, windows);
+
+      const leftX = -width * 0.32;
+      if (width >= 18) {
+        windows.push(addRectWindow(facade, rectWinMat, ironMat, trimMat, leftX, storeH + 5.8, Math.min(4.6, width * 0.2), 4.8, spec.id));
+      }
+
+      if (arch.parapetText) {
+        const swMat = new THREE.MeshStandardMaterial({
+          map: parapetTabletTexture(arch.parapetText, '#96422f', '#e5d4b6', false),
+          roughness: 0.78,
+        });
+        const swW = Math.min(width * 0.44, 9.2);
+        const swSign = new THREE.Mesh(new THREE.PlaneGeometry(swW, 1.85), swMat);
+        swSign.position.set(-width / 2 + 1.8 + swW / 2, h - 2.25, 0.24);
+        facade.add(swSign);
+      }
+      break;
+    }
+
+    case 'italianate-2bay': {
+      const dentilCount = Math.max(8, Math.floor((width - 2) / 1.5));
+      for (let i = 0; i <= dentilCount; i++) {
+        const dx = -width / 2 + 1.2 + ((width - 2.4) * i) / dentilCount;
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.0, 0.72), wallMat);
+        br.position.set(dx, h - 0.85, 0.34);
+        facade.add(br);
+      }
+      const friezeBand = new THREE.Mesh(new THREE.BoxGeometry(width - 1.2, 0.45, 0.55), wallMat);
+      friezeBand.position.set(0, h - 1.65, 0.25);
+      facade.add(friezeBand);
+
+      const archOff = Math.min(4.6, width * 0.24);
+      const winW = Math.min(3.3, width * 0.18);
+      const winH = Math.min(7.6, h - storeH - 4.8);
+      const y = singleFloorY - 0.35;
+
+      windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, -archOff, y, winW, winH, winW * 0.44, spec.id));
+      windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, archOff, y, winW, winH, winW * 0.44, spec.id));
+
+      const plaqueW = Math.min(3.2, archOff * 0.72);
+      const plaqueBox = new THREE.Mesh(new THREE.BoxGeometry(plaqueW, 2.2, 0.45), trimMat);
+      plaqueBox.position.set(0, y + winH * 0.32, 0.22);
+      facade.add(plaqueBox);
+      if (arch.datePlaqueText) {
+        const pMat = new THREE.MeshStandardMaterial({
+          map: parapetTabletTexture(arch.datePlaqueText, '#ddd4c2', '#4a4035', true),
+          roughness: 0.72,
+        });
+        const pFace = new THREE.Mesh(new THREE.PlaneGeometry(plaqueW - 0.2, 1.9), pMat);
+        pFace.position.set(0, y + winH * 0.32, 0.46);
+        facade.add(pFace);
+      }
+      break;
+    }
+
+    case 'ribbon-807': {
+      const stoneBand = new THREE.Mesh(new THREE.BoxGeometry(width - 0.8, 1.05, 0.78), whiteMat);
+      stoneBand.position.set(0, h - 3.0, 0.36);
+      stoneBand.castShadow = true;
+      facade.add(stoneBand);
+      const dentilN = Math.max(8, Math.floor((width - 2) / 1.4));
+      for (let i = 0; i <= dentilN; i++) {
+        const dx = -width / 2 + 1.1 + ((width - 2.2) * i) / dentilN;
+        const d = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.55, 0.58), whiteMat);
+        d.position.set(dx, h - 3.65, 0.26);
+        facade.add(d);
+      }
+
+      const ribW = Math.min(width - 4.8, 13.5);
+      const ribH = Math.min(6.4, h - storeH - 6.0);
+      const y = singleFloorY - 0.9;
+
+      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(ribW + 0.7, ribH + 0.65, 0.44), whiteMat);
+      outerFrame.position.set(0, y, 0.14);
+      facade.add(outerFrame);
+
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(ribW + 1.2, 0.48, 0.76), whiteMat);
+      sill.position.set(0, y - ribH / 2 - 0.32, 0.28);
+      facade.add(sill);
+
+      const panes = 4;
+      const pw = (ribW - 0.36 * (panes - 1)) / panes;
+      for (let i = 0; i < panes; i++) {
+        const px = -ribW / 2 + pw / 2 + i * (pw + 0.36);
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.08, ribH - 0.12), rectWinMat);
+        pane.position.set(px, y, 0.38);
+        pane.userData.buildingId = spec.id;
+        facade.add(pane);
+        windows.push(pane);
+      }
+      break;
+    }
+
+    case 'checkerboard-3bay': {
+      const bandW = width - 1.6;
+      const darkStrip = new THREE.Mesh(new THREE.BoxGeometry(bandW, 1.35, 0.45), ironMat);
+      darkStrip.position.set(0, h - 2.6, 0.2);
+      facade.add(darkStrip);
+
+      const blocks = Math.max(8, Math.floor(bandW / 1.55));
+      for (let i = 0; i < blocks; i++) {
+        const bx = -bandW / 2 + 0.75 + ((bandW - 1.5) * i) / Math.max(1, blocks - 1);
+        const lightBlock = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.66, 0.56), trimMat);
+        lightBlock.position.set(bx, h - 2.6, 0.26);
+        facade.add(lightBlock);
+      }
+
+      const cols = Math.max(3, Math.min(6, Math.floor((width - 3) / 6.2)));
+      const span = width - 5.2;
+      const winW = Math.min(3.1, (span / cols) * 0.58);
+      const winH = Math.min(7.2, ((h - storeH - 5.5) / upperFloors) * 0.66);
+
+      for (let f = 0; f < upperFloors; f++) {
+        const y = getFloorY(f) - 0.45;
+        for (let c = 0; c < cols; c++) {
+          const x = -span / 2 + (span * c) / (cols - 1);
+          windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, x, y, winW, winH, 0.52, spec.id));
+        }
+      }
+      break;
+    }
+
+    case 'classical-medallion': {
+      const entabW = width - 3.0;
+      const pedCornice = new THREE.Mesh(new THREE.BoxGeometry(entabW + 1.4, 0.95, 1.35), whiteMat);
+      pedCornice.position.set(0, h - 2.1, 0.58);
+      pedCornice.castShadow = true;
+      facade.add(pedCornice);
+
+      const dentils = Math.max(10, Math.floor(entabW / 1.1));
+      for (let i = 0; i <= dentils; i++) {
+        const dx = -entabW / 2 + (entabW * i) / dentils;
+        const d = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.48, 0.8), whiteMat);
+        d.position.set(dx, h - 2.75, 0.35);
+        facade.add(d);
+      }
+
+      const friezeY = h - 4.0;
+      const friezeBox = new THREE.Mesh(new THREE.BoxGeometry(entabW, 2.0, 0.28), trimMat);
+      friezeBox.position.set(0, friezeY, 0.14);
+      facade.add(friezeBox);
+
+      const medSpacing = entabW / 3;
+      for (let i = 0; i < 3; i++) {
+        const mx = -entabW / 2 + (i + 0.5) * medSpacing;
+        const med = new THREE.Mesh(medallionGeo, whiteMat);
+        med.position.set(mx, friezeY, 0.32);
+        facade.add(med);
+      }
+      for (let i = 0; i <= 3; i++) {
+        const bx = -entabW / 2 + i * medSpacing;
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.1, 0.48), whiteMat);
+        pil.position.set(bx, friezeY, 0.22);
+        facade.add(pil);
+      }
+
+      const winY = storeH + (h - storeH - 4.5) * 0.48;
+      const winH = Math.min(6.8, h - storeH - 7.5);
+      const trioW = Math.min(width - 4.8, 14.5);
+      const contSill = new THREE.Mesh(new THREE.BoxGeometry(trioW + 1.8, 0.55, 0.82), whiteMat);
+      contSill.position.set(0, winY - winH / 2 - 0.35, 0.32);
+      facade.add(contSill);
+
+      const slotW = trioW / 3;
+      for (let i = 0; i < 3; i++) {
+        const wx = -trioW / 2 + (i + 0.5) * slotW;
+        windows.push(addRectWindow(facade, rectWinMat, whiteMat, whiteMat, wx, winY, slotW * 0.68, winH, spec.id, false, false));
+      }
+      for (let i = 0; i <= 3; i++) {
+        const px = -trioW / 2 + i * slotW;
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.55, winH + 0.9, 0.38), whiteMat);
+        pil.position.set(px, winY, 0.16);
+        facade.add(pil);
+      }
+      break;
+    }
+
+    case 'chicago-triple': {
+      const dentils = Math.max(6, Math.floor((width - 2) / 2.0));
+      for (let i = 0; i <= dentils; i++) {
+        const dx = -width / 2 + 1.2 + ((width - 2.4) * i) / dentils;
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.95, 0.72), trimMat);
+        br.position.set(dx, h - 0.75, 0.34);
+        facade.add(br);
+      }
+
+      const groups = width >= 30 ? 2 : 1;
+      const gSpan = (width - 4.0) / groups;
+      for (let f = 0; f < upperFloors; f++) {
+        const y = getFloorY(f);
+        const winH = Math.min(6.4, ((h - storeH - 4.8) / upperFloors) * 0.62);
+        for (let g = 0; g < groups; g++) {
+          const gx = -(width - 4.0) / 2 + (g + 0.5) * gSpan;
+          const totalW = Math.min(10.8, gSpan * 0.74);
+          const centerW = totalW * 0.48;
+          const sideW = totalW * 0.22;
+
+          const casing = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.65, winH + 0.55, 0.42), whiteMat);
+          casing.position.set(gx, y, 0.12);
+          facade.add(casing);
+
+          const sill = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.15, 0.48, 0.78), trimMat);
+          sill.position.set(gx, y - winH / 2 - 0.28, 0.28);
+          facade.add(sill);
+
+          const lintel = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.15, 0.58, 0.62), trimMat);
+          lintel.position.set(gx, y + winH / 2 + 0.3, 0.24);
+          facade.add(lintel);
+
+          const cPane = new THREE.Mesh(new THREE.PlaneGeometry(centerW, winH - 0.16), rectWinMat);
+          cPane.position.set(gx, y, 0.36);
+          cPane.userData.buildingId = spec.id;
+          facade.add(cPane);
+          windows.push(cPane);
+
+          const sOff = centerW / 2 + sideW / 2 + 0.28;
+          for (const side of [-1, 1] as const) {
+            const sPane = new THREE.Mesh(new THREE.PlaneGeometry(sideW, winH - 0.16), rectWinMat);
+            sPane.position.set(gx + side * sOff, y, 0.36);
+            sPane.userData.buildingId = spec.id;
+            facade.add(sPane);
+            windows.push(sPane);
+          }
+        }
+      }
+      break;
+    }
+
+    case 'three-vent-parapet': {
+      const paraH = 3.2;
+      const para = new THREE.Mesh(new THREE.BoxGeometry(width, paraH, 1.0), wallMat);
+      para.position.set(0, h + paraH / 2, 0.08);
+      facade.add(para);
+      const paraCap = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.55, 1.35), trimMat);
+      paraCap.position.set(0, h + paraH + 0.25, 0.2);
+      facade.add(paraCap);
+
+      const ventSpan = Math.min(width - 5.2, 16);
+      for (let i = 0; i < 3; i++) {
+        const vx = -ventSpan / 2 + (ventSpan * i) / 2;
+        const vy = h + paraH * 0.48;
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 0.22), getDarkBackMat());
+        vent.position.set(vx, vy, 0.52);
+        facade.add(vent);
+        const vHead = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.34, 0.45), trimMat);
+        vHead.position.set(vx, vy + 0.72, 0.56);
+        facade.add(vHead);
+        const vSill = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.34, 0.45), trimMat);
+        vSill.position.set(vx, vy - 0.72, 0.56);
+        facade.add(vSill);
+      }
+
+      const y = singleFloorY;
+      const winH = Math.min(6.8, h - storeH - 4.4);
+      const contLintel = new THREE.Mesh(new THREE.BoxGeometry(width + 0.3, 0.72, 0.65), trimMat);
+      contLintel.position.set(0, y + winH / 2 + 0.38, 0.26);
+      facade.add(contLintel);
+      const contSill = new THREE.Mesh(new THREE.BoxGeometry(width + 0.3, 0.55, 0.72), trimMat);
+      contSill.position.set(0, y - winH / 2 - 0.28, 0.28);
+      facade.add(contSill);
+
+      const cols = Math.max(3, Math.min(5, Math.floor((width - 3.6) / 5.8)));
+      const span = width - 5.8;
+      const winW = Math.min(3.3, (span / cols) * 0.62);
+      for (let c = 0; c < cols; c++) {
+        const x = -span / 2 + (span * c) / (cols - 1);
+        windows.push(addRectWindow(facade, rectWinMat, whiteMat, trimMat, x, y, winW, winH, spec.id, false, false));
+      }
+      break;
+    }
+  }
+}

@@ -299,9 +299,9 @@ export function addTransomLettering(
   const w = Math.min(glassW - 0.6, 14.5);
   const h = 1.45;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  // Align right over the upper transom band of the storefront plane
-  const y = storeH - 1.55;
-  mesh.position.set(bx, y, 0.31);
+  // Align right over the upper transom band of the 3D recessed storefront
+  const y = storeH - 1.25;
+  mesh.position.set(bx, y, 0.16);
   facade.add(mesh);
 
   nightGlows.push({
@@ -413,6 +413,7 @@ export function addWindowBoxProps(
   storeH: number,
   glassW: number,
   nightGlows: NightGlowEntry[],
+  zPos = 0.42,
 ): void {
   const brassMat = new THREE.MeshStandardMaterial({
     color: 0xc99c3c,
@@ -437,11 +438,11 @@ export function addWindowBoxProps(
     });
     const globe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), gMat);
     globe.scale.set(0.92, 1.15, 0.55);
-    globe.position.set(bx + ox, globeY, 0.42);
+    globe.position.set(bx + ox, globeY, zPos);
     facade.add(globe);
 
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.22, 8), brassMat);
-    cap.position.set(bx + ox, globeY + 0.5, 0.42);
+    cap.position.set(bx + ox, globeY + 0.5, zPos);
     facade.add(cap);
 
     nightGlows.push({
@@ -455,7 +456,7 @@ export function addWindowBoxProps(
   if (kind === 'victrola') {
     // 3D vintage horn Victrola relief mounted cleanly in the Stegmeyer-Woolard display bay
     const vg = new THREE.Group();
-    vg.position.set(bx + glassW * 0.22, 4.1, 0.42);
+    vg.position.set(bx + glassW * 0.18, 3.6, zPos);
 
     const wood = new THREE.MeshStandardMaterial({ color: 0x5c2c16, roughness: 0.5 });
     const cab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 0.45), wood);

@@ -30,7 +30,20 @@ function hitsBuilding(x: number, z: number): boolean {
   if (pointInPoly(x, z, COURTHOUSE_OUTLINE)) return true;
   for (const b of BUILDINGS) {
     if (b.id === 'courthouse') continue;
-    if (x > b.x0 - RADIUS && x < b.x1 + RADIUS && z > b.z0 - RADIUS && z < b.z1 + RADIUS) {
+    // Allow stepping slightly into the 3D recessed storefront entry vestibule on commercial fronts
+    let x0 = b.x0 - RADIUS;
+    let x1 = b.x1 + RADIUS;
+    let z0 = b.z0 - RADIUS;
+    let z1 = b.z1 + RADIUS;
+    const isShop = b.id !== 'bank' && b.id !== 'capitol' && b.id !== 'cap-shops' && b.id !== 'cap-west';
+    if (isShop) {
+      const recessAllow = 1.6;
+      if (b.side === 'north' && x > b.x0 + 3 && x < b.x1 - 3) z1 -= recessAllow;
+      else if (b.side === 'south' && x > b.x0 + 3 && x < b.x1 - 3) z0 += recessAllow;
+      else if (b.side === 'west' && z > b.z0 + 3 && z < b.z1 - 3) x1 -= recessAllow;
+      else if (b.side === 'east' && z > b.z0 + 3 && z < b.z1 - 3) x0 += recessAllow;
+    }
+    if (x > x0 && x < x1 && z > z0 && z < z1) {
       return true;
     }
   }
