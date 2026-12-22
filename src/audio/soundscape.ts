@@ -73,12 +73,11 @@ export class Soundscape {
   private on = false;
   private suspendTimer: number | null = null;
   private timers: number[] = [];
-  private stepDistance = 0;
-  private lastX = Number.NaN;
-  private lastZ = Number.NaN;
-  private stepToggle = false;
   private lastInside = false;
   private loadErrors: string[] = [];
+  /** Recorded ambience inputs (created with the graph, fed once the MP3 decodes). */
+  private birdsInput: GainNode | null = null;
+  private cricketsInput: GainNode | null = null;
 
   get enabled(): boolean {
     return this.on;
@@ -188,7 +187,6 @@ export class Soundscape {
 
     this.scheduleClock(9);
     this.scheduleTrain(22);
-    this.scheduleBirds(3);
     this.scheduleHorse(5);
   }
 
@@ -277,6 +275,13 @@ export class Soundscape {
     day.connect(this.exterior!);
     this.dayBed = day;
 
+    // Real daytime songbirds (birds-1925.mp3) ride the daylight bed, so they
+    // fade out in Evening mode together with the breeze.
+    const birds = ctx.createGain();
+    birds.gain.value = 0.55;
+    birds.connect(day);
+    this.birdsInput = birds;
+
     const breeze = this.loopNoise(this.noisePink!);
     const breezeLP = ctx.createBiquadFilter();
     breezeLP.type = 'lowpass';
@@ -313,11 +318,17 @@ export class Soundscape {
     mLFO.start();
     murmur.connect(mBP).connect(mGain).connect(day);
 
-    // Evening bed: crickets / cicadas + calm night air
+    // Evening bed: real evening crickets + calm night air
     const eve = ctx.createGain();
     eve.gain.value = 0;
     eve.connect(this.exterior!);
     this.eveningBed = eve;
+
+    // Real evening crickets (crickets-1925.mp3) ride the evening bed.
+    const crickets = ctx.createGain();
+    crickets.gain.value = 0.6;
+    crickets.connect(eve);
+    this.cricketsInput = crickets;
 
     const night = this.loopNoise(this.noisePink!);
     const nightLP = ctx.createBiquadFilter();
@@ -327,46 +338,6 @@ export class Soundscape {
     nightGain.gain.value = 0.09;
     night.connect(nightLP).connect(nightGain).connect(eve);
 
-    // Crickets: high narrow band, chirped by a ~7 Hz pulse train shaped by a slower ~0.6 Hz phrase
-    const crick = this.loopNoise(this.noiseWhite!);
-    const cBP = ctx.createBiquadFilter();
-    cBP.type = 'bandpass';
-    cBP.frequency.value = 4700;
-    cBP.Q.value = 14;
-    const cGain = ctx.createGain();
-    cGain.gain.value = 0;
-    crick.connect(cBP).connect(cGain).connect(eve);
-    const pulse = ctx.createOscillator();
-    pulse.type = 'square';
-    pulse.frequency.value = 7.5;
-    const pulseDepth = ctx.createGain();
-    pulseDepth.gain.value = 0.018;
-    pulse.connect(pulseDepth).connect(cGain.gain);
-    pulse.start();
-    const phrase = ctx.createOscillator();
-    phrase.frequency.value = 0.55;
-    const phraseDepth = ctx.createGain();
-    phraseDepth.gain.value = 0.012;
-    phrase.connect(phraseDepth).connect(cGain.gain);
-    phrase.start();
-    cGain.gain.value = 0.03;
-
-    // Second cricket species, slightly lower and offset
-    const crick2 = this.loopNoise(this.noiseWhite!);
-    const c2BP = ctx.createBiquadFilter();
-    c2BP.type = 'bandpass';
-    c2BP.frequency.value = 3900;
-    c2BP.Q.value = 18;
-    const c2Gain = ctx.createGain();
-    c2Gain.gain.value = 0.012;
-    crick2.connect(c2BP).connect(c2Gain).connect(eve);
-    const pulse2 = ctx.createOscillator();
-    pulse2.type = 'square';
-    pulse2.frequency.value = 4.2;
-    const pulse2Depth = ctx.createGain();
-    pulse2Depth.gain.value = 0.01;
-    pulse2.connect(pulse2Depth).connect(c2Gain.gain);
-    pulse2.start();
   }
 
   private hornFilter(input: AudioNode): AudioNode {
@@ -469,6 +440,9 @@ export class Soundscape {
     const jobs: Array<[string, string, GainNode | null]> = [
       ['victrola', assetUrl('audio/victrola-1925.mp3'), this.victrolaInput],
       ['capitol', assetUrl('audio/capitol-piano-1925.mp3'), this.capitolInput],
+      ['birds', assetUrl('audio/birds-1925.mp3'), this.birdsInput],
+      ['crickets', assetUrl('audio/crickets-1925.mp3'), this.cricketsInput],
+      ['train', assetUrl('audio/steam-train-1925.mp3'), null],
     ];
     await Promise.all(
       jobs.map(async ([key, url, input]) => {
@@ -550,117 +524,29 @@ export class Soundscape {
   private scheduleTrain(first: number): void {
     const run = () =>
       this.later(
-        () => this.trainWhistle(),
+        () => this.playTrain(),
         first,
         () => this.scheduleTrain(60 + Math.random() * 14),
       );
     run();
   }
 
-  private trainWhistle(): void {
+  /**
+   * Distant real steam locomotive: whistle chord followed by the chugging pass-by
+   * (steam-train-1925.mp3), heard from the rail line a few blocks NW of the Square,
+   * as a 1925 Illinois Central / C&EI train passing Benton.
+   */
+  private playTrain(): void {
     const ctx = this.ctx!;
-    const e = this.makeEmitter(TRAIN_POS, 700, 0.55, 0.42, { near: 1400, far: 900 });
-    const t0 = ctx.currentTime + 0.05;
-    // Classic steam "long–long–short–long" crossing whistle, multi-chime chord
-    const chord = [311, 370, 415, 466]; // minor-ish steam chime
-    const blasts: Array<[number, number]> = [
-      [0, 1.1],
-      [1.5, 1.1],
-      [3.0, 0.45],
-      [3.75, 1.9],
-    ];
-    const out = ctx.createGain();
-    out.gain.value = 1;
-    const tone = ctx.createBiquadFilter();
-    tone.type = 'lowpass';
-    tone.frequency.value = 1800;
-    out.connect(tone).connect(e.gain);
-    for (const [start, dur] of blasts) {
-      const ts = t0 + start;
-      for (const f of chord) {
-        const o = ctx.createOscillator();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(f * 0.985, ts);
-        o.frequency.linearRampToValueAtTime(f, ts + 0.18);
-        o.frequency.linearRampToValueAtTime(f * 0.975, ts + dur);
-        const vib = ctx.createOscillator();
-        vib.frequency.value = 5.2;
-        const vibDepth = ctx.createGain();
-        vibDepth.gain.value = f * 0.006;
-        vib.connect(vibDepth).connect(o.frequency);
-        vib.start(ts);
-        vib.stop(ts + dur + 0.3);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.0001, ts);
-        g.gain.exponentialRampToValueAtTime(0.12, ts + 0.12);
-        g.gain.setValueAtTime(0.12, ts + dur - 0.1);
-        g.gain.exponentialRampToValueAtTime(0.0001, ts + dur + 0.25);
-        o.connect(g).connect(out);
-        o.start(ts);
-        o.stop(ts + dur + 0.35);
-      }
-      // Breath of steam
-      const n = ctx.createBufferSource();
-      n.buffer = this.noiseWhite;
-      const nBP = ctx.createBiquadFilter();
-      nBP.type = 'bandpass';
-      nBP.frequency.value = 2200;
-      nBP.Q.value = 0.7;
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.0001, ts);
-      ng.gain.exponentialRampToValueAtTime(0.03, ts + 0.08);
-      ng.gain.exponentialRampToValueAtTime(0.0001, ts + dur + 0.2);
-      n.connect(nBP).connect(ng).connect(out);
-      n.start(ts);
-      n.stop(ts + dur + 0.3);
-    }
-    window.setTimeout(() => this.dropEmitter(e), 8000);
-  }
-
-  private scheduleBirds(first: number): void {
-    const run = () =>
-      this.later(
-        () => {
-          if (this.todNow !== 'evening' && !this.lastInside) this.birdChirp();
-        },
-        first,
-        () => this.scheduleBirds(2.5 + Math.random() * 6),
-      );
-    run();
-  }
-
-  private todNow: TimeOfDay = 'day';
-
-  private birdChirp(): void {
-    const ctx = this.ctx!;
-    const pan = ctx.createStereoPanner?.();
-    const g = ctx.createGain();
-    g.gain.value = 0.05 + Math.random() * 0.03;
-    if (pan) {
-      pan.pan.value = Math.random() * 1.6 - 0.8;
-      g.connect(pan).connect(this.dayBed!);
-    } else {
-      g.connect(this.dayBed!);
-    }
-    const base = 2600 + Math.random() * 1800;
-    const notes = 2 + Math.floor(Math.random() * 3);
-    let t = ctx.currentTime + 0.02;
-    for (let i = 0; i < notes; i++) {
-      const dur = 0.07 + Math.random() * 0.08;
-      const o = ctx.createOscillator();
-      o.type = 'sine';
-      const up = Math.random() > 0.4;
-      o.frequency.setValueAtTime(up ? base : base * 1.35, t);
-      o.frequency.exponentialRampToValueAtTime(up ? base * 1.35 : base * 0.9, t + dur);
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.0001, t);
-      ng.gain.exponentialRampToValueAtTime(1, t + 0.015);
-      ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(ng).connect(g);
-      o.start(t);
-      o.stop(t + dur + 0.02);
-      t += dur + 0.05 + Math.random() * 0.08;
-    }
+    const buf = this.buffers.get('train');
+    if (!buf) return;
+    const e = this.makeEmitter(TRAIN_POS, 700, 0.55, 0.6, { near: 1600, far: 1000 });
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(e.gain);
+    src.start(ctx.currentTime + 0.05);
+    src.onended = () => this.dropEmitter(e);
+    window.setTimeout(() => this.dropEmitter(e), (buf.duration + 3) * 1000);
   }
 
   private scheduleHorse(first: number): void {
@@ -710,64 +596,6 @@ export class Soundscape {
     }
   }
 
-  private footstep(inside: boolean): void {
-    const ctx = this.ctx!;
-    const t = ctx.currentTime + 0.005;
-    this.stepToggle = !this.stepToggle;
-    const vary = this.stepToggle ? 1 : 0.92;
-    const out = ctx.createGain();
-    out.gain.value = inside ? 0.11 : 0.085;
-    // Footsteps are heard at the listener, but still sit behind the master fader
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = inside ? 6000 : 12000;
-    out.connect(lp).connect(this.master!);
-
-    const n = ctx.createBufferSource();
-    n.buffer = this.noiseWhite;
-    const f = ctx.createBiquadFilter();
-    const g = ctx.createGain();
-    if (inside) {
-      // Warm wooden floor / stair thud
-      f.type = 'lowpass';
-      f.frequency.value = 520 * vary;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.9, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      const wood = ctx.createOscillator();
-      wood.frequency.setValueAtTime(115 * vary, t);
-      wood.frequency.exponentialRampToValueAtTime(62, t + 0.12);
-      const wg = ctx.createGain();
-      wg.gain.setValueAtTime(0.0001, t);
-      wg.gain.exponentialRampToValueAtTime(0.7, t + 0.008);
-      wg.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-      wood.connect(wg).connect(out);
-      wood.start(t);
-      wood.stop(t + 0.18);
-    } else {
-      // Crisp brick / concrete tap
-      f.type = 'bandpass';
-      f.frequency.value = 2100 * vary;
-      f.Q.value = 0.9;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.8, t + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-      const heel = ctx.createOscillator();
-      heel.frequency.setValueAtTime(240 * vary, t);
-      heel.frequency.exponentialRampToValueAtTime(120, t + 0.05);
-      const hg = ctx.createGain();
-      hg.gain.setValueAtTime(0.0001, t);
-      hg.gain.exponentialRampToValueAtTime(0.35, t + 0.004);
-      hg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-      heel.connect(hg).connect(out);
-      heel.start(t);
-      heel.stop(t + 0.08);
-    }
-    n.connect(f).connect(g).connect(out);
-    n.start(t);
-    n.stop(t + 0.2);
-  }
-
   private dropEmitter(e: Emitter): void {
     try {
       e.gain.disconnect();
@@ -782,13 +610,8 @@ export class Soundscape {
   // -------------------------------------------------------------- update
 
   update(_dt: number, f: SoundscapeFrame): void {
-    const moved = Number.isNaN(this.lastX) ? 0 : Math.hypot(f.x - this.lastX, f.z - this.lastZ);
-    this.lastX = f.x;
-    this.lastZ = f.z;
     this.lastInside = f.inside;
-    this.todNow = f.tod;
     if (!this.built || !this.ctx || !this.on) {
-      this.stepDistance = 0;
       return;
     }
     const ctx = this.ctx;
@@ -852,20 +675,5 @@ export class Soundscape {
       }
     }
 
-    this.horseNear = Math.hypot(HORSE_POS.x - f.x, HORSE_POS.z - f.z) < 45;
-
-    // Footsteps: ignore teleports / landmark jumps
-    if (f.moving && moved < 4) {
-      this.stepDistance += moved;
-      const stride = f.inside ? 2.3 : 2.6;
-      if (this.stepDistance >= stride) {
-        this.stepDistance = 0;
-        this.footstep(f.inside);
-      }
-    } else if (!f.moving) {
-      this.stepDistance = Math.min(this.stepDistance, 1.2);
-    } else {
-      this.stepDistance = 0;
-    }
   }
 }

@@ -607,8 +607,8 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   addBench(group, 16, 52, 0);
   addBench(group, -16, -48, Math.PI);
   addBench(group, 16, -48, Math.PI);
-  addBench(group, 54, 8, Math.PI / 2);
-  addBench(group, -54, 8, -Math.PI / 2);
+  addBench(group, 54, 16, Math.PI);
+  addBench(group, -54, 16, Math.PI);
 
   // ---- Lighting ----
   // Ornamental 3-globe standards at the courthouse entrances (c.1916 postcard).

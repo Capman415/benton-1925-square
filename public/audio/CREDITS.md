@@ -57,6 +57,51 @@ Both transfers come from the **Internet Archive Great 78 Project**
    the loop is seamless. Any length works, though, because the app loops whatever
    file is there.
 
-The ambient layers (breeze, birds, crickets, Model T chug, courthouse clock chime,
-distant steam-train whistle, horse hooves, footsteps) are synthesized live with the
-Web Audio API, so they need no audio files.
+The remaining ambient layers (breeze, square murmur, Model T chug, courthouse clock
+chime, horse hooves) are synthesized live with the Web Audio API. The synthesized
+footstep sound has been removed entirely.
+
+---
+
+## Recorded nature & steam-train ambience (added December 2026)
+
+These three tracks replace the earlier synthesized birdsong, synthesized evening
+crickets and synthesized train whistle. All source recordings are public domain,
+Public Domain Mark or CC0.
+
+### \`birds-1925.mp3\` — daytime songbirds (32 s seamless loop, mono 80 kbps)
+
+A mix of real field recordings of songbirds common in Southern Illinois:
+
+| Species | Source | Recordist | License |
+| --- | --- | --- | --- |
+| American Robin | [Yellowstone sound library – American Robin – 001](https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_American_Robin_-_001.mp3) | NPS & MSU Acoustic Atlas / Jennifer Jerrett | Public domain (U.S. NPS) |
+| Tufted Titmouse | [Tufted_Titmouse.ogg](https://commons.wikimedia.org/wiki/File:Tufted_Titmouse.ogg) | G. McGrane | Public domain |
+| Carolina Wren | [Carolina_Wren.ogg](https://commons.wikimedia.org/wiki/File:Carolina_Wren.ogg) | G. McGrane | Public domain |
+| Northern Cardinal | [Northern_Cardinal.ogg](https://commons.wikimedia.org/wiki/File:Northern_Cardinal.ogg) | G. McGrane | Public domain |
+| Dove cooing | [Dove_cooing.ogg](https://commons.wikimedia.org/wiki/File:Dove_cooing.ogg) | mary905 | Public domain |
+
+Band-passed, lightly denoised and declicked, layered, and loop-crossfaded (2.5 s).
+
+### \`crickets-1925.mp3\` — evening crickets (26 s seamless loop, mono 80 kbps)
+
+| Field | Detail |
+| --- | --- |
+| Title | "5, Freedom, MD, USA – The Sunken Hum Broadcast 150 – Watching Lightning Bugs and Listening to Crickets – 30 May 2013" |
+| Recordist | Natalia Beylis (aporee ::: maps) |
+| License | Public Domain Mark 1.0 |
+| Source | <https://archive.org/details/aporee_18262_21215> |
+
+High-passed at 1.5 kHz to remove rumble, 26 s excerpt with a 2 s loop crossfade.
+
+### \`steam-train-1925.mp3\` — distant steam locomotive whistle + chugging pass-by (15 s, mono 80 kbps)
+
+| Part | Source | License |
+| --- | --- | --- |
+| Multi-chime steam whistle | G48-06 – Steam Train Whistles | CC0 1.0 |
+| Steam locomotive passing / chugging | G47-06 – Steam Train Passes By | CC0 1.0 |
+
+Both from Internet Archive "GOLD TAPE: 47 48 49 Trains" (USC Cinema / Sunset Editorial
+sound effects collection): <https://archive.org/details/GOLD_TAPE_47_48_49_Trains>.
+Low-passed for distance; the whistle opens the clip and the chugging pass-by swells in
+under it and fades away. Played every ~60–75 s from the rail line NW of the Square.

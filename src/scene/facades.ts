@@ -44,7 +44,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
         archetype: 'classical-medallion',
         trimColor: 0x3b281c,
         stairDoorColor: 0x8f201c,
-        brickOverride: 0xdad4c8,
+        brickOverride: 0x9a4a38,
       };
     case 's802':
       return {
@@ -52,7 +52,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
         archetype: 'jackson-palladian',
         trimColor: 0x263a2c,
         stairDoorColor: 0x3a2419,
-        brickOverride: 0x62666c,
+        brickOverride: 0x9c4634,
         parapetText: 'C. A. JACKSON',
       };
     case 's803':
@@ -60,7 +60,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
         vestibule: 'angled',
         archetype: 'sawtooth-arched',
         trimColor: 0x263a2c,
-        brickOverride: 0x5c6066,
+        brickOverride: 0x944232,
       };
     case 's804':
       return {
@@ -132,7 +132,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
         vestibule: 'angled',
         archetype: 'classical-medallion',
         trimColor: 0x28231f,
-        brickOverride: 0xd6cfc2,
+        brickOverride: 0x8e4434,
       };
     case 'e1201':
       return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };
@@ -185,7 +185,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
         archetype: 'classical-medallion',
         trimColor: 0x2d231d,
         stairDoorColor: 0x88201b,
-        brickOverride: 0xdcd6ca,
+        brickOverride: 0xa04a38,
       };
     case 'n202':
       return { vestibule: 'straight', archetype: 'chicago-triple', trimColor: 0x243828 };
@@ -228,7 +228,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
         archetype: 'classical-medallion',
         trimColor: 0x38261c,
         stairDoorColor: 0x8b201c,
-        brickOverride: 0xdad4c8,
+        brickOverride: 0x964634,
       };
     default:
       return { vestibule: 'straight', archetype: 'chicago-triple', trimColor: 0x3a281c };
@@ -262,7 +262,7 @@ function getBrassMat(): THREE.MeshStandardMaterial {
 
 function getWhiteTrimMat(): THREE.MeshStandardMaterial {
   if (!cachedWhiteTrimMat) {
-    cachedWhiteTrimMat = new THREE.MeshStandardMaterial({ color: 0xebe6db, roughness: 0.62 });
+    cachedWhiteTrimMat = new THREE.MeshStandardMaterial({ color: 0xdccbaa, roughness: 0.62 });
   }
   return cachedWhiteTrimMat;
 }
