@@ -683,6 +683,848 @@ export function lobbyBannerTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+
+export type StoreTheme =
+  | 'woolworth'
+  | 'drug'
+  | 'victrola'
+  | 'saddlery'
+  | 'jeweler'
+  | 'hardware'
+  | 'clothing'
+  | 'shoes'
+  | 'candy'
+  | 'books'
+  | 'hotel'
+  | 'bank'
+  | 'generic';
+
+/**
+ * Rich 1925 trade-themed display window texture with transom glass, wooden framing,
+ * recessed merchandise shelves/displays, and warm interior evening illumination.
+ */
+export function themedStorefrontTexture(theme: StoreTheme, night: boolean): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 256);
+
+  // Outer storefront wood/iron casing
+  ctx.fillStyle = theme === 'woolworth' ? '#5c1416' : '#261e18';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Upper transom glass band (y = 8..46)
+  const transGrad = ctx.createLinearGradient(0, 8, 0, 46);
+  if (night) {
+    transGrad.addColorStop(0, '#ffd888');
+    transGrad.addColorStop(1, '#c97e2a');
+  } else {
+    transGrad.addColorStop(0, '#445869');
+    transGrad.addColorStop(1, '#263440');
+  }
+  ctx.fillStyle = transGrad;
+  ctx.fillRect(10, 8, 492, 38);
+  // Prism-glass transom mullions
+  ctx.strokeStyle = 'rgba(255,244,210,0.22)';
+  ctx.lineWidth = 2;
+  for (let x = 36; x < 500; x += 28) {
+    ctx.beginPath();
+    ctx.moveTo(x, 8);
+    ctx.lineTo(x, 46);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#3d2d20';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(10, 8, 492, 38);
+
+  // Two large flanking display windows + central recessed wooden doorway
+  const wins: Array<[number, number, number, number]> = [
+    [12, 54, 174, 152],
+    [326, 54, 174, 152],
+  ];
+
+  // Center recessed door
+  ctx.fillStyle = '#2d1e15';
+  ctx.fillRect(194, 54, 124, 194);
+  ctx.fillStyle = '#3f291c';
+  ctx.fillRect(206, 62, 100, 182);
+  // Door glass pane
+  const doorGrad = ctx.createLinearGradient(0, 70, 0, 168);
+  if (night) {
+    doorGrad.addColorStop(0, '#ffda86');
+    doorGrad.addColorStop(1, '#b86c22');
+  } else {
+    doorGrad.addColorStop(0, '#3a4b58');
+    doorGrad.addColorStop(1, '#1d2730');
+  }
+  ctx.fillStyle = doorGrad;
+  ctx.fillRect(216, 70, 80, 96);
+  ctx.strokeStyle = '#d4af55';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(216, 70, 80, 96);
+  // Brass door handle & kickplate
+  ctx.fillStyle = '#c89e44';
+  ctx.fillRect(284, 174, 6, 18);
+  ctx.fillRect(210, 224, 92, 16);
+
+  // Lower masonry/wood bulkhead kickplates under windows
+  ctx.fillStyle = theme === 'woolworth' ? '#6c1618' : '#332922';
+  ctx.fillRect(12, 210, 174, 40);
+  ctx.fillRect(326, 210, 174, 40);
+  ctx.strokeStyle = theme === 'woolworth' ? '#c89c3c' : '#584738';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(20, 217, 158, 26);
+  ctx.strokeRect(334, 217, 158, 26);
+
+  for (const [wx, wy, ww, wh] of wins) {
+    // Window interior backing
+    const bg = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+    if (night) {
+      bg.addColorStop(0, '#ffe199');
+      bg.addColorStop(0.55, '#d48d34');
+      bg.addColorStop(1, '#6e4219');
+    } else {
+      bg.addColorStop(0, '#5a4e40');
+      bg.addColorStop(0.45, '#463a2e');
+      bg.addColorStop(1, '#2a221b');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(wx, wy, ww, wh);
+
+    // Warm overhead window valance / ceiling light bar
+    ctx.fillStyle = night ? 'rgba(255,245,205,0.85)' : 'rgba(235,220,185,0.28)';
+    ctx.fillRect(wx + 6, wy + 4, ww - 12, 8);
+
+    // Trade-specific display window art
+    if (theme === 'woolworth') {
+      // Tiered crimson & cream 5 & 10 dime-store notion shelves
+      ctx.fillStyle = night ? '#8f1b1f' : '#631417';
+      ctx.fillRect(wx + 4, wy + 12, ww - 8, 18);
+      ctx.fillStyle = '#f5d97e';
+      ctx.font = 'bold 13px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('5¢  &  10¢  NOTIONS', wx + ww / 2, wy + 25);
+      // 3 tiered display shelves with colorful penny goods
+      const goods = ['#e05248', '#f2d06b', '#528f78', '#d98a4a', '#e8dfd0', '#48689c'];
+      for (let row = 0; row < 3; row++) {
+        const sy = wy + 64 + row * 34;
+        ctx.fillStyle = '#f2e6cf';
+        ctx.fillRect(wx + 8, sy, ww - 16, 6);
+        for (let col = 0; col < 7; col++) {
+          ctx.fillStyle = goods[(row * 3 + col) % goods.length];
+          const gx = wx + 14 + col * 22;
+          const gh = 14 + ((row + col) % 3) * 4;
+          ctx.fillRect(gx, sy - gh, 16, gh);
+        }
+      }
+    } else if (theme === 'drug' || theme === 'victrola') {
+      // Hanging glowing apothecary show globes (red, cobalt, amber)
+      const globeColors = [
+        night ? '#ff3a2e' : '#b82820',
+        night ? '#3d8bff' : '#2554a6',
+        night ? '#ffbe30' : '#b88320',
+      ];
+      for (let i = 0; i < 3; i++) {
+        const gx = wx + 32 + i * 55;
+        ctx.strokeStyle = '#c9a64c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(gx, wy + 8);
+        ctx.lineTo(gx, wy + 34);
+        ctx.stroke();
+        ctx.fillStyle = globeColors[i];
+        ctx.beginPath();
+        ctx.arc(gx, wy + 44, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(gx - 4, wy + 40, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (theme === 'victrola') {
+        // Vintage brass-horn Victrola phonograph on a velvet pedestal
+        ctx.fillStyle = '#5a1f24';
+        ctx.fillRect(wx + 42, wy + 118, 90, 30);
+        // Mahogany cabinet
+        ctx.fillStyle = '#5a2d18';
+        ctx.fillRect(wx + 58, wy + 92, 58, 28);
+        // Brass horn
+        ctx.fillStyle = night ? '#ffd872' : '#c99d3b';
+        ctx.beginPath();
+        ctx.moveTo(wx + 86, wy + 92);
+        ctx.lineTo(wx + 126, wy + 56);
+        ctx.lineTo(wx + 132, wy + 82);
+        ctx.closePath();
+        ctx.fill();
+        // Window card
+        ctx.fillStyle = '#f5ead2';
+        ctx.fillRect(wx + 14, wy + 124, 58, 22);
+        ctx.fillStyle = '#241810';
+        ctx.font = 'bold 9px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('VICTROLA', wx + 43, wy + 134);
+        ctx.fillText('78 RPM', wx + 43, wy + 143);
+      } else {
+        // Walnut apothecary shelf & soda fountain poster
+        ctx.fillStyle = '#4a2f1d';
+        ctx.fillRect(wx + 10, wy + 106, ww - 20, 8);
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#d8c8a2' : '#6c8a6c';
+          ctx.fillRect(wx + 16 + i * 24, wy + 82, 14, 24);
+        }
+        ctx.fillStyle = '#f6ebd4';
+        ctx.fillRect(wx + 32, wy + 122, 110, 22);
+        ctx.fillStyle = '#7d1c1c';
+        ctx.font = 'bold 11px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ICE COLD SODA · 5¢', wx + 87, wy + 137);
+      }
+    } else if (theme === 'saddlery') {
+      // Leather saddles on wooden stands & coiled harnesses
+      ctx.fillStyle = '#3d281a';
+      ctx.fillRect(wx + 8, wy + 114, ww - 16, 34);
+      // Two leather saddles in profile
+      for (const sx of [wx + 48, wx + 124]) {
+        // Wooden sawhorse legs
+        ctx.strokeStyle = '#6e4c2e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(sx - 18, wy + 144);
+        ctx.lineTo(sx, wy + 100);
+        ctx.lineTo(sx + 18, wy + 144);
+        ctx.stroke();
+        // Rich saddle leather seat + pommel
+        ctx.fillStyle = '#7a3f1d';
+        ctx.beginPath();
+        ctx.ellipse(sx, wy + 96, 26, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#9c562c';
+        ctx.fillRect(sx - 20, wy + 82, 10, 14);
+        // Brass stirrup
+        ctx.strokeStyle = '#d4a84c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx + 4, wy + 120, 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Coiled leather harnesses hanging above
+      ctx.strokeStyle = '#3c2112';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(wx + 34 + i * 52, wy + 44, 16, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (theme === 'jeweler') {
+      // Deep velvet tiered risers with gleaming watches & rings
+      ctx.fillStyle = '#1e2236';
+      ctx.fillRect(wx + 8, wy + 68, ww - 16, 80);
+      ctx.fillStyle = '#2d1c2e';
+      ctx.fillRect(wx + 18, wy + 96, ww - 36, 48);
+      for (let i = 0; i < 5; i++) {
+        const jx = wx + 28 + i * 29;
+        // Gold pocket watch / ring stand
+        ctx.fillStyle = night ? '#ffe382' : '#d8b454';
+        ctx.beginPath();
+        ctx.arc(jx, wy + 84, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff9e6';
+        ctx.beginPath();
+        ctx.arc(jx, wy + 84, 5, 0, Math.PI * 2);
+        ctx.fill();
+        // Velvet ring box
+        ctx.fillStyle = '#5c1e28';
+        ctx.fillRect(jx - 7, wy + 114, 14, 12);
+        ctx.fillStyle = '#e8f4ff';
+        ctx.fillRect(jx - 2, wy + 112, 4, 4);
+      }
+      ctx.fillStyle = '#f5ecd4';
+      ctx.fillRect(wx + 36, wy + 132, 102, 16);
+      ctx.fillStyle = '#1c1814';
+      ctx.font = 'bold 10px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('WATCHES · DIAMONDS', wx + 87, wy + 143);
+    } else if (theme === 'hardware') {
+      // Wooden crates, galvanized buckets & hanging hand tools
+      // Hanging saws & wrenches on pegboard
+      ctx.strokeStyle = '#9aa0a6';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 5; i++) {
+        const tx = wx + 24 + i * 31;
+        ctx.fillStyle = '#704422';
+        ctx.fillRect(tx - 4, wy + 22, 8, 12);
+        ctx.fillStyle = '#a8b0b8';
+        ctx.fillRect(tx - 3, wy + 34, 6, 36);
+      }
+      // Wooden tool crates
+      ctx.fillStyle = '#8b653c';
+      ctx.fillRect(wx + 14, wy + 104, 58, 42);
+      ctx.strokeStyle = '#543a1f';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wx + 14, wy + 104, 58, 42);
+      // Galvanized buckets
+      for (const bx of [wx + 92, wx + 130]) {
+        ctx.fillStyle = '#9ca4ac';
+        ctx.fillRect(bx, wy + 110, 28, 36);
+        ctx.strokeStyle = '#5a6066';
+        ctx.strokeRect(bx, wy + 110, 28, 36);
+      }
+    } else if (theme === 'clothing') {
+      // Tailored 1920s suit forms & straw boater hats
+      for (const mx of [wx + 48, wx + 124]) {
+        // Brass stand
+        ctx.fillStyle = '#b89440';
+        ctx.fillRect(mx - 2, wy + 108, 4, 38);
+        ctx.fillRect(mx - 12, wy + 142, 24, 5);
+        // Suit jacket / dress torso
+        ctx.fillStyle = mx === wx + 48 ? '#2b3342' : '#4a3529';
+        ctx.beginPath();
+        ctx.moveTo(mx - 18, wy + 52);
+        ctx.lineTo(mx + 18, wy + 52);
+        ctx.lineTo(mx + 14, wy + 112);
+        ctx.lineTo(mx - 14, wy + 112);
+        ctx.closePath();
+        ctx.fill();
+        // White shirt & tie V
+        ctx.fillStyle = '#eee6d4';
+        ctx.beginPath();
+        ctx.moveTo(mx - 6, wy + 52);
+        ctx.lineTo(mx + 6, wy + 52);
+        ctx.lineTo(mx, wy + 74);
+        ctx.closePath();
+        ctx.fill();
+        // Straw boater hat above
+        ctx.fillStyle = '#e5cf94';
+        ctx.fillRect(mx - 14, wy + 34, 28, 10);
+        ctx.fillRect(mx - 20, wy + 42, 40, 4);
+        ctx.fillStyle = '#222222';
+        ctx.fillRect(mx - 14, wy + 40, 28, 3);
+      }
+    } else if (theme === 'shoes') {
+      // Tiered oak risers with lined-up 1920s leather boots & oxfords
+      for (let row = 0; row < 3; row++) {
+        const sy = wy + 68 + row * 34;
+        ctx.fillStyle = '#6c492b';
+        ctx.fillRect(wx + 12, sy, ww - 24, 7);
+        for (let col = 0; col < 4; col++) {
+          const sx = wx + 22 + col * 36;
+          ctx.fillStyle = col % 2 === 0 ? '#2b1c14' : '#6e391c';
+          ctx.fillRect(sx, sy - 16, 12, 16);
+          ctx.fillRect(sx, sy - 7, 22, 7);
+        }
+      }
+    } else if (theme === 'candy') {
+      // Colorful rows of glass candy jars & ICE CREAM SODA card
+      const jarCols = ['#e64545', '#f2b830', '#58b88a', '#f290a8', '#e8d8b0', '#7c52a8'];
+      for (let row = 0; row < 2; row++) {
+        const sy = wy + 66 + row * 38;
+        ctx.fillStyle = '#efe2c8';
+        ctx.fillRect(wx + 10, sy, ww - 20, 6);
+        for (let col = 0; col < 6; col++) {
+          const jx = wx + 18 + col * 24;
+          ctx.fillStyle = jarCols[(row * 2 + col) % jarCols.length];
+          ctx.fillRect(jx, sy - 22, 16, 22);
+          ctx.fillStyle = '#d8e4ec';
+          ctx.fillRect(jx + 2, sy - 26, 12, 4);
+        }
+      }
+      ctx.fillStyle = '#fff5df';
+      ctx.fillRect(wx + 24, wy + 122, 126, 22);
+      ctx.fillStyle = '#8c1d2c';
+      ctx.font = 'bold 11px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ICE CREAM SODA · 10¢', wx + 87, wy + 137);
+    } else if (theme === 'books') {
+      // Walnut bookshelves lined with clothbound volumes
+      const spines = ['#7c2824', '#264638', '#263858', '#8a6828', '#523426', '#4a2b46'];
+      for (let row = 0; row < 3; row++) {
+        const sy = wy + 58 + row * 38;
+        ctx.fillStyle = '#4e311d';
+        ctx.fillRect(wx + 10, sy, ww - 20, 6);
+        for (let col = 0; col < 12; col++) {
+          ctx.fillStyle = spines[(row * 5 + col) % spines.length];
+          const bh = 22 + ((row + col) % 3) * 4;
+          ctx.fillRect(wx + 14 + col * 12, sy - bh, 10, bh);
+        }
+      }
+    } else if (theme === 'hotel') {
+      // Warm lace-curtained lobby windows with brass table lamp
+      ctx.fillStyle = night ? 'rgba(255,234,175,0.45)' : 'rgba(220,210,190,0.32)';
+      ctx.fillRect(wx + 10, wy + 10, 34, wh - 18);
+      ctx.fillRect(wx + ww - 44, wy + 10, 34, wh - 18);
+      ctx.fillStyle = night ? '#ffe699' : '#c8b07a';
+      ctx.beginPath();
+      ctx.arc(wx + ww / 2, wy + 96, 16, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#8a6a30';
+      ctx.fillRect(wx + ww / 2 - 4, wy + 96, 8, 36);
+    } else if (theme === 'bank') {
+      // Frosted privacy glass with gold pinstripe border
+      ctx.fillStyle = night ? 'rgba(255,220,145,0.38)' : 'rgba(205,212,216,0.28)';
+      ctx.fillRect(wx + 12, wy + 46, ww - 24, wh - 56);
+      ctx.strokeStyle = '#d4af55';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wx + 16, wy + 50, ww - 32, wh - 64);
+    } else {
+      // Honest modest period general-merchandise / dry-goods window
+      ctx.fillStyle = '#4e3c2c';
+      ctx.fillRect(wx + 12, wy + 102, ww - 24, 7);
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#9c8668' : '#6c5844';
+        ctx.fillRect(wx + 20 + i * 36, wy + 78, 24, 24);
+      }
+    }
+
+    // Subtle glass specular reflection diagonal
+    ctx.fillStyle = night ? 'rgba(255,244,210,0.06)' : 'rgba(200,224,242,0.14)';
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(wx + ww * 0.42, wy);
+    ctx.lineTo(wx + ww * 0.14, wy + wh);
+    ctx.lineTo(wx, wy + wh);
+    ctx.closePath();
+    ctx.fill();
+
+    // Window sash frame
+    ctx.strokeStyle = theme === 'woolworth' ? '#c89b3c' : '#3e2d20';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(wx, wy, ww, wh);
+  }
+
+  return toTexture(c, 1, 1, true);
+}
+
+/** Iconic crimson-red fascia board with bold raised gold-leaf serif lettering for F. W. Woolworth Co. */
+export function woolworthSignTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(1024, 160);
+  // Deep Woolworth crimson red
+  const grad = ctx.createLinearGradient(0, 0, 0, 160);
+  grad.addColorStop(0, '#9e191e');
+  grad.addColorStop(0.5, '#861317');
+  grad.addColorStop(1, '#6d0e11');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1024, 160);
+
+  // Double raised gold-leaf border
+  ctx.strokeStyle = '#f5cf68';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 1008, 144);
+  ctx.strokeStyle = 'rgba(245,207,104,0.55)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(18, 18, 988, 124);
+
+  // Subtle drop shadow for raised gilt lettering
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 64px Georgia, "Times New Roman", serif';
+  ctx.fillStyle = '#3c0608';
+  ctx.fillText('F. W. WOOLWORTH CO.   5 & 10¢', 515, 84, 940);
+
+  // Bold gold-leaf lettering
+  const gText = ctx.createLinearGradient(0, 42, 0, 118);
+  gText.addColorStop(0, '#fff0b2');
+  gText.addColorStop(0.5, '#f4c856');
+  gText.addColorStop(1, '#c89228');
+  ctx.fillStyle = gText;
+  ctx.fillText('F. W. WOOLWORTH CO.   5 & 10¢', 512, 81, 940);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Crisp gold-leaf serif transom / window lettering on transparent glass. */
+export function transomLetteringTexture(text: string): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 64);
+  ctx.clearRect(0, 0, 512, 64);
+
+  // Thin gold pinline accents above & below
+  ctx.strokeStyle = 'rgba(244,209,112,0.72)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, 10);
+  ctx.lineTo(492, 10);
+  ctx.moveTo(20, 54);
+  ctx.lineTo(492, 54);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const size = text.length > 26 ? 20 : text.length > 18 ? 24 : 28;
+  ctx.font = `bold ${size}px Georgia, "Times New Roman", serif`;
+  // Dark outline for legibility against bright or dark glass
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(22,14,8,0.82)';
+  ctx.strokeText(text, 256, 33, 468);
+  ctx.fillStyle = '#f8d878';
+  ctx.fillText(text, 256, 33, 468);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Painted metal hanging blade sign texture (horizontal or vertical). */
+export function bladeSignTexture(
+  title: string,
+  subtitle: string,
+  bg: string,
+  fg: string,
+  vertical = false,
+): THREE.CanvasTexture {
+  const [c, ctx] = vertical ? canvas(128, 384) : canvas(256, 128);
+  const W = c.width;
+  const H = c.height;
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(7, 7, W - 14, H - 14);
+  ctx.strokeStyle = 'rgba(248,224,158,0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (vertical) {
+    const chars = title.split('');
+    const step = (H - 56) / Math.max(1, chars.length);
+    ctx.font = 'bold 42px Georgia, "Times New Roman", serif';
+    for (let i = 0; i < chars.length; i++) {
+      ctx.fillText(chars[i], W / 2, 34 + step * (i + 0.5));
+    }
+  } else {
+    const size = title.length > 9 ? 30 : title.length > 6 ? 38 : 46;
+    ctx.font = `bold ${size}px Georgia, "Times New Roman", serif`;
+    ctx.fillText(title, W / 2, subtitle ? 50 : 65, W - 34);
+    if (subtitle) {
+      ctx.font = 'bold 17px Georgia, serif';
+      ctx.fillText(subtitle, W / 2, 92, W - 34);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Weathered 1920s painted-brick ghost sign with aged fading & mortar bleed-through. */
+export function ghostSignTexture(
+  lines: string[],
+  panelColor: string,
+  textColor: string,
+): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 256);
+  ctx.clearRect(0, 0, 512, 256);
+
+  // Soft weathered paint backing panel
+  ctx.globalAlpha = 0.72;
+  ctx.fillStyle = panelColor;
+  ctx.fillRect(14, 14, 484, 228);
+  ctx.strokeStyle = textColor;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(24, 24, 464, 208);
+
+  // Lettering
+  ctx.globalAlpha = 0.86;
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const yPositions = lines.length === 3 ? [68, 130, 190] : [92, 166];
+  lines.forEach((line, idx) => {
+    const isMain = idx === 1 || lines.length === 1;
+    const size = isMain ? (line.length > 16 ? 38 : 54) : 28;
+    ctx.font = `bold ${size}px Georgia, "Times New Roman", serif`;
+    ctx.fillText(line, 256, yPositions[idx] ?? 128, 436);
+  });
+
+  // Weathering: horizontal mortar lines + random paint flake wear
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  for (let y = 0; y < 256; y += 14) {
+    ctx.fillRect(0, y, 512, 2);
+  }
+  for (let i = 0; i < 240; i++) {
+    const rx = hash2(i, 17) * 512;
+    const ry = hash2(i, 41) * 256;
+    const rw = 4 + hash2(i, 73) * 18;
+    const rh = 2 + hash2(i, 99) * 8;
+    ctx.fillStyle = `rgba(0,0,0,${(0.18 + hash2(i, 131) * 0.34).toFixed(2)})`;
+    ctx.fillRect(rx, ry, rw, rh);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** 1925 Capitol Theatre silent-film lobby poster textures. */
+export function silentFilmPosterTexture(
+  film: 'phantom' | 'goldrush' | 'bigparade' | 'program',
+): THREE.CanvasTexture {
+  const [c, ctx] = canvas(256, 512);
+
+  if (film === 'phantom') {
+    ctx.fillStyle = '#1b1420';
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.strokeStyle = '#d9b252';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 236, 492);
+    // Dramatic crimson & gold arch backdrop
+    ctx.fillStyle = '#7c181e';
+    ctx.fillRect(24, 28, 208, 224);
+    // Opera mask & cloak silhouette
+    ctx.fillStyle = '#120d14';
+    ctx.beginPath();
+    ctx.arc(128, 172, 68, Math.PI, 0);
+    ctx.lineTo(196, 252);
+    ctx.lineTo(60, 252);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f2ead4';
+    ctx.beginPath();
+    ctx.ellipse(128, 118, 28, 36, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1a121a';
+    ctx.fillRect(114, 108, 10, 7);
+    ctx.fillRect(132, 108, 10, 7);
+
+    ctx.fillStyle = '#f5d472';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 17px Georgia, serif';
+    ctx.fillText('LON CHANEY IN', 128, 282);
+    ctx.fillStyle = '#fff5dc';
+    ctx.font = 'bold 28px Georgia, serif';
+    ctx.fillText('THE PHANTOM', 128, 326);
+    ctx.fillText('OF THE OPERA', 128, 362);
+    ctx.fillStyle = '#d9b252';
+    ctx.font = 'bold 15px Georgia, serif';
+    ctx.fillText('UNIVERSAL SUPER JEWEL', 128, 412);
+    ctx.fillStyle = '#e8dec6';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('MATINEE 15¢ · EVE 25¢', 128, 466);
+  } else if (film === 'goldrush') {
+    ctx.fillStyle = '#1c2b3c';
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.strokeStyle = '#f2c84b';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 236, 492);
+    // Snowy Klondike mountain peak & golden sun
+    ctx.fillStyle = '#f2c84b';
+    ctx.beginPath();
+    ctx.arc(128, 128, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8eff5';
+    ctx.beginPath();
+    ctx.moveTo(24, 248);
+    ctx.lineTo(108, 104);
+    ctx.lineTo(156, 168);
+    ctx.lineTo(192, 120);
+    ctx.lineTo(232, 248);
+    ctx.closePath();
+    ctx.fill();
+    // Little Tramp bowler & cane silhouette
+    ctx.fillStyle = '#18181a';
+    ctx.beginPath();
+    ctx.arc(128, 182, 14, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(108, 182, 40, 4);
+    ctx.fillRect(116, 198, 24, 46);
+
+    ctx.fillStyle = '#f5d472';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.fillText('CHARLIE CHAPLIN', 128, 286);
+    ctx.fillStyle = '#fff8e2';
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.fillText('THE GOLD', 128, 334);
+    ctx.fillText('RUSH', 128, 374);
+    ctx.fillStyle = '#d4c398';
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.fillText('A Dramatic Comedy', 128, 416);
+    ctx.fillStyle = '#f5d472';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('NOW SHOWING · 1925', 128, 466);
+  } else if (film === 'bigparade') {
+    ctx.fillStyle = '#2c2218';
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.strokeStyle = '#e0b050';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 236, 492);
+    // Amber sunset horizon + marching silhouettes
+    const sky = ctx.createLinearGradient(0, 28, 0, 248);
+    sky.addColorStop(0, '#c25824');
+    sky.addColorStop(1, '#f0b858');
+    ctx.fillStyle = sky;
+    ctx.fillRect(24, 28, 208, 220);
+    ctx.fillStyle = '#211812';
+    ctx.fillRect(24, 212, 208, 36);
+    for (let i = 0; i < 5; i++) {
+      const sx = 46 + i * 38;
+      ctx.beginPath();
+      ctx.arc(sx, 166, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(sx - 8, 176, 16, 38);
+    }
+    ctx.fillStyle = '#f2d488';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('KING VIDOR PRODUCTION', 128, 284);
+    ctx.fillStyle = '#fff3d6';
+    ctx.font = 'bold 34px Georgia, serif';
+    ctx.fillText('THE BIG', 128, 334);
+    ctx.fillText('PARADE', 128, 374);
+    ctx.fillStyle = '#d9b252';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('JOHN GILBERT · RENÉE ADORÉE', 128, 418, 210);
+    ctx.fillText('MATINEE 15¢ · EVE 25¢', 128, 466);
+  } else {
+    // Capitol Theatre Program & Admission Board
+    ctx.fillStyle = '#1d1612';
+    ctx.fillRect(0, 0, 256, 512);
+    ctx.strokeStyle = '#e5be62';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 236, 492);
+    ctx.strokeStyle = 'rgba(229,190,98,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 20, 216, 472);
+
+    ctx.fillStyle = '#f5d472';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 26px Georgia, serif';
+    ctx.fillText('CAPITOL', 128, 72);
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.fillText('THEATRE · BENTON', 128, 102);
+
+    ctx.fillStyle = '#fff5dc';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('MATINEE 15¢', 128, 178);
+    ctx.fillText('EVENING 25¢', 128, 218);
+    ctx.fillStyle = '#d9b252';
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.fillText('Children Under 12 — 10¢', 128, 260);
+
+    ctx.fillStyle = '#f5e8c8';
+    ctx.font = 'bold 17px Georgia, serif';
+    ctx.fillText('THIS WEEK:', 128, 326);
+    ctx.font = '16px Georgia, serif';
+    ctx.fillText('The Phantom of the Opera', 128, 360);
+    ctx.fillText('The Gold Rush', 128, 390);
+    ctx.fillText('The Big Parade', 128, 420);
+    ctx.fillStyle = '#e5be62';
+    ctx.font = 'bold 15px Georgia, serif';
+    ctx.fillText('ORGAN & PIANO ACCOMPANIMENT', 128, 466, 208);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Classic diagonal red, white, and navy spiral barber-pole glass texture. */
+export function barberPoleTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(128, 256);
+  ctx.fillStyle = '#f6f2e8';
+  ctx.fillRect(0, 0, 128, 256);
+
+  const stripes: Array<[number, string]> = [
+    [0, '#b82022'],
+    [56, '#1f3664'],
+    [112, '#b82022'],
+    [168, '#1f3664'],
+    [224, '#b82022'],
+  ];
+  for (const [offset, col] of stripes) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, offset);
+    ctx.lineTo(128, offset - 64);
+    ctx.lineTo(128, offset - 36);
+    ctx.lineTo(0, offset + 28);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(0, offset + 128);
+    ctx.lineTo(128, offset + 64);
+    ctx.lineTo(128, offset + 92);
+    ctx.lineTo(0, offset + 156);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = toTexture(c, 1, 1, true);
+  return tex;
+}
+
+/** Classic white enamel Roman-numeral jeweler's sidewalk street clock face. */
+export function jewelerClockFaceTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.fillStyle = '#f7f1de';
+  ctx.beginPath();
+  ctx.arc(128, 128, 120, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#1e1b18';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.strokeStyle = '#b89238';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(128, 128, 108, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const romans = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  ctx.fillStyle = '#1a1714';
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    ctx.fillText(romans[i], 128 + Math.cos(a) * 86, 128 + Math.sin(a) * 86);
+  }
+
+  ctx.font = 'bold 16px Georgia, serif';
+  ctx.fillText('JEWELER', 128, 92);
+  ctx.font = 'bold 12px Georgia, serif';
+  ctx.fillText('BENTON, ILL.', 128, 168);
+
+  // Clock hands set to 10:10
+  ctx.strokeStyle = '#181512';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(128, 128);
+  ctx.lineTo(86, 98);
+  ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(128, 128);
+  ctx.lineTo(176, 86);
+  ctx.stroke();
+  ctx.fillStyle = '#b89238';
+  ctx.beginPath();
+  ctx.arc(128, 128, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class TextureBank {
   brick = new Map<number, THREE.CanvasTexture>();
   brickBump = brickBumpTexture(3);
@@ -701,13 +1543,31 @@ export class TextureBank {
   archNight = windowTexture(true, true, 2);
   storeDay = storefrontTexture(false);
   storeNight = storefrontTexture(true);
-  awningRed = awningTexture(0x7c2c28, 0xeee2ca);
-  awningGreen = awningTexture(0x2b4a34, 0xe8d9b0);
-  awningTan = awningTexture(0x9a8262, 0x8a7354);
-  awningDark = awningTexture(0x2c2a28, 0x3a3734);
+  awningRed = awningTexture(0x7e2524, 0xf2e6ce);
+  awningGreen = awningTexture(0x264a32, 0xf0e4c8);
+  awningNavy = awningTexture(0x1f314e, 0xefe4cc);
+  awningTan = awningTexture(0x9b7e58, 0x5c4128);
+  awningDark = awningTexture(0x2c2a28, 0x46423c);
   marquee = marqueeTexture();
   poster = posterTexture();
+  posterPhantom = silentFilmPosterTexture('phantom');
+  posterGoldRush = silentFilmPosterTexture('goldrush');
+  posterBigParade = silentFilmPosterTexture('bigparade');
+  posterProgram = silentFilmPosterTexture('program');
   lobbyBanner = lobbyBannerTexture();
+  woolworthSign = woolworthSignTexture();
+  barberPole = barberPoleTexture();
+  jewelerClockFace = jewelerClockFaceTexture();
+  private themedStore = new Map<string, THREE.CanvasTexture>();
+
+  storeFor(theme: StoreTheme, night: boolean): THREE.CanvasTexture {
+    const key = `${theme}:${night ? 'n' : 'd'}`;
+    const hit = this.themedStore.get(key);
+    if (hit) return hit;
+    const tex = themedStorefrontTexture(theme, night);
+    this.themedStore.set(key, tex);
+    return tex;
+  }
 
   brickFor(color: number): THREE.CanvasTexture {
     const hit = this.brick.get(color);

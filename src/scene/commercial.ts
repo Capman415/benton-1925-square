@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
-import { signTexture, type TextureBank } from './textures';
+import { signTexture, type StoreTheme, type TextureBank } from './textures';
+import {
+  addGhostSigns,
+  addHangingBladeSign,
+  addTransomLettering,
+  addWindowBoxProps,
+  getStorefrontConfig,
+  type NightGlowEntry,
+} from './storefrontDressing';
 import { buildFirstNationalBank } from './bank';
 
 export interface BuiltBuilding {
@@ -9,6 +17,7 @@ export interface BuiltBuilding {
   windows: THREE.Mesh[];
   storefronts: THREE.Mesh[];
   wallMats: THREE.MeshStandardMaterial[];
+  nightGlows?: NightGlowEntry[];
 }
 
 interface FrontFace {
@@ -314,16 +323,18 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
 
   const windows: THREE.Mesh[] = [];
   const storefronts: THREE.Mesh[] = [];
+  const nightGlows: NightGlowEntry[] = [];
+  const dressing = getStorefrontConfig(spec);
 
-  // Shared window & storefront materials per building
+  // Shared window & themed storefront materials per building
   const useArched = hash % 3 !== 0 || isSwofford;
   const winMat = new THREE.MeshStandardMaterial({
     map: useArched ? bank.archDay : bank.windowDay,
     roughness: 0.3,
   });
   const storeMat = new THREE.MeshStandardMaterial({
-    map: bank.storeDay,
-    roughness: 0.32,
+    map: bank.storeFor(dressing.theme, false),
+    roughness: 0.28,
   });
 
   // 2) Architectural Roofline: Varied authentic Benton Square cornices & stepped parapets
@@ -409,12 +420,20 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     frame.position.set(bx, storeH / 2 - 0.1, 0.08);
     facade.add(frame);
 
-    // Display glass + transom + kickplate texture
+    // Display glass + themed merchandise + transom + kickplate texture
     const sf = new THREE.Mesh(new THREE.PlaneGeometry(glassW, storeH - 1.2), storeMat);
     sf.position.set(bx, storeH / 2 - 0.1, 0.28);
     sf.userData.buildingId = spec.id;
+    sf.userData.storeTheme = dressing.theme;
     facade.add(sf);
     storefronts.push(sf);
+
+    if (dressing.transomText) {
+      addTransomLettering(facade, dressing.transomText, bx, storeH, glassW, nightGlows);
+    }
+    if (dressing.windowPropKind) {
+      addWindowBoxProps(facade, dressing.windowPropKind, bx, storeH, glassW, nightGlows);
+    }
   }
 
   // 4) Upper-Story Recessed Windows, Belt Courses & Swofford Wrought-Iron Balcony
@@ -472,51 +491,87 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     }
   }
 
-  // 5) Crisp 1925 Framed Painted Fascia Signboard
+  // 5) Crisp 1925 Framed Painted Fascia Signboard (with iconic Woolworth crimson-and-gold fascia!)
   if (spec.sign && spec.id !== 'capitol' && !isSwofford) {
-    const signPalettes: Array<[string, string]> = [
-      ['#1f1a16', '#f2e0a8'],
-      ['#1c2a22', '#f0e2ba'],
-      ['#2c1b18', '#f5e6bf'],
-      ['#1c2330', '#f0e2ba'],
-    ];
-    const [bg, fg] = signPalettes[hash % signPalettes.length];
-    const signW = Math.min(width - 2.4, 30);
-    const signH = 2.8;
-    const signY = storeH + 2.35;
+    const signW = dressing.isWoolworth ? Math.min(width - 1.2, 32) : Math.min(width - 2.4, 30);
+    const signH = dressing.isWoolworth ? 3.35 : 2.8;
+    const signY = storeH + (dressing.isWoolworth ? 2.55 : 2.35);
 
-    const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.45, 0.45), woodMat);
+    const frameMat = dressing.isWoolworth
+      ? new THREE.MeshStandardMaterial({ color: 0xc89a38, roughness: 0.38, metalness: 0.55 })
+      : woodMat;
+    const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.55, signH + 0.5, 0.48), frameMat);
     signFrame.position.set(0, signY, 0.2);
     facade.add(signFrame);
 
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(signW, signH),
-      new THREE.MeshStandardMaterial({
-        map: signTexture(spec.sign, bg, fg),
-        roughness: 0.5,
-      }),
-    );
-    sign.position.set(0, signY, 0.45);
+    let signMat: THREE.MeshStandardMaterial;
+    if (dressing.isWoolworth) {
+      signMat = new THREE.MeshStandardMaterial({
+        map: bank.woolworthSign,
+        roughness: 0.38,
+        metalness: 0.12,
+      });
+      nightGlows.push({
+        mat: signMat,
+        dayIntensity: 0,
+        nightIntensity: 0.38,
+        nightColor: 0x7c2018,
+      });
+    } else {
+      const signPalettes: Array<[string, string]> = [
+        ['#1f1a16', '#f2e0a8'],
+        ['#1c2a22', '#f0e2ba'],
+        ['#2c1b18', '#f5e6bf'],
+        ['#1c2330', '#f0e2ba'],
+      ];
+      const [bg, fg] = dressing.fasciaPalette ?? signPalettes[hash % signPalettes.length];
+      signMat = new THREE.MeshStandardMaterial({
+        map: signTexture(dressing.fasciaText ?? spec.sign, bg, fg),
+        roughness: 0.48,
+      });
+    }
+
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+    sign.position.set(0, signY, 0.46);
     facade.add(sign);
   }
 
-  // 6) 3D Slanted Canvas Awning / Canopy with front valence & iron tie-rods
+  // 5b) Projecting Wrought-Iron Hanging Blade Sign (mounted well above head height, y >= 11.2 ft)
+  if (dressing.bladeSign) {
+    const alongX = (dressing.bladeSign.alongFrac ?? -0.34) * width;
+    const bladeY = dressing.bladeSign.vertical ? Math.min(h - 6.5, storeH + 7.5) : storeH + 0.6;
+    addHangingBladeSign(facade, dressing.bladeSign, ironMat, alongX, bladeY, nightGlows);
+  }
+
+  // 5c) Weathered 1920s Painted-Brick Ghost Signs on exposed upper side walls
+  addGhostSigns(group, spec);
+
+  // 6) 3D Slanted Striped Canvas Awning / Canopy with varied period stripes & extension angles
   if (spec.awning || spec.canopy) {
-    const awnTextures = [bank.awningRed, bank.awningGreen, bank.awningTan, bank.awningDark];
-    const awnTex =
-      isWestMainCorner
-        ? bank.awningDark
-        : spec.side === 'south'
-          ? bank.awningGreen
-          : awnTextures[hash % awnTextures.length];
+    const awnTextures = [
+      bank.awningGreen,
+      bank.awningRed,
+      bank.awningNavy,
+      bank.awningTan,
+      bank.awningDark,
+    ];
+    const awnTex = isWestMainCorner
+      ? bank.awningDark
+      : dressing.theme === 'saddlery'
+        ? bank.awningGreen
+        : dressing.theme === 'candy'
+          ? bank.awningRed
+          : dressing.theme === 'drug' || dressing.theme === 'victrola'
+            ? bank.awningNavy
+            : awnTextures[hash % awnTextures.length];
     const awnMat = new THREE.MeshStandardMaterial({
       map: awnTex,
       roughness: 0.78,
       side: THREE.DoubleSide,
     });
     const awnW = width - 1.4;
-    const depth = spec.canopy ? 8.2 : 5.4;
-    const slope = spec.canopy ? 0.14 : 0.36;
+    const depth = spec.canopy ? 8.2 : 4.9 + (hash % 3) * 0.45;
+    const slope = spec.canopy ? 0.14 : 0.30 + (hash % 4) * 0.04;
 
     const slopeMesh = new THREE.Mesh(new THREE.BoxGeometry(awnW, 0.22, depth), awnMat);
     slopeMesh.position.set(0, storeH + 0.15, depth / 2 + 0.15);
@@ -627,6 +682,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const wGlass = new THREE.Mesh(new THREE.PlaneGeometry(24, storeH - 1.2), storeMat);
     wGlass.position.set(cOff, storeH / 2 - 0.1, 0.28);
     wGlass.userData.buildingId = spec.id;
+    wGlass.userData.storeTheme = dressing.theme;
     westWrap.add(wGlass);
     storefronts.push(wGlass);
 
@@ -639,7 +695,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     }
   }
 
-  return { spec, group, windows, storefronts, wallMats: [wallMat] };
+  return { spec, group, windows, storefronts, wallMats: [wallMat], nightGlows };
 }
 
 export function setBuildingNight(built: BuiltBuilding, night: boolean, bank: TextureBank): void {
@@ -661,10 +717,18 @@ export function setBuildingNight(built: BuiltBuilding, night: boolean, bank: Tex
     const mat = s.material as THREE.MeshStandardMaterial;
     if (seenStore.has(mat)) continue;
     seenStore.add(mat);
-    mat.map = night ? bank.storeNight : bank.storeDay;
-    mat.emissive = new THREE.Color(night ? 0x553308 : 0x000000);
-    mat.emissiveIntensity = night ? 0.42 : 0;
+    const theme = (s.userData.storeTheme as StoreTheme | undefined) ?? 'generic';
+    mat.map = bank.storeFor(theme, night);
+    mat.emissive = new THREE.Color(night ? 0x774a14 : 0x000000);
+    mat.emissiveIntensity = night ? 0.56 : 0;
     mat.needsUpdate = true;
+  }
+  if (built.nightGlows) {
+    for (const g of built.nightGlows) {
+      g.mat.emissive = new THREE.Color(night ? g.nightColor : g.dayIntensity > 0 ? g.nightColor : 0x000000);
+      g.mat.emissiveIntensity = night ? g.nightIntensity : g.dayIntensity;
+      g.mat.needsUpdate = true;
+    }
   }
 }
 

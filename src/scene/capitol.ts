@@ -5,6 +5,7 @@ export interface CapitolBuild {
   group: THREE.Group;
   bulbs: THREE.Mesh[];
   windows: THREE.Mesh[];
+  posterMats: THREE.MeshStandardMaterial[];
 }
 
 /**
@@ -316,27 +317,63 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
   finial.position.set(0, 16.5, 0.15);
   caseG.add(finial);
 
-  const poster = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.8, 9.6),
-    new THREE.MeshStandardMaterial({ map: bank.poster, roughness: 0.45 }),
-  );
-  poster.position.set(0, 6.2, 0.86);
+  const brassFrame = new THREE.MeshStandardMaterial({
+    color: 0xc99a3c,
+    roughness: 0.34,
+    metalness: 0.72,
+  });
+  const makePosterMat = (tex: THREE.CanvasTexture) =>
+    new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.36,
+      emissive: new THREE.Color(0x3a260a),
+      emissiveIntensity: 0.14,
+    });
+  const posterMats: THREE.MeshStandardMaterial[] = [];
+
+  // Left classical pediment showcase: "THE PHANTOM OF THE OPERA" (1925)
+  const phantomMat = makePosterMat(bank.posterPhantom);
+  posterMats.push(phantomMat);
+  const leftBrass = new THREE.Mesh(new THREE.BoxGeometry(5.2, 10.0, 0.18), brassFrame);
+  leftBrass.position.set(0, 6.2, 0.82);
+  caseG.add(leftBrass);
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(4.75, 9.5), phantomMat);
+  poster.position.set(0, 6.2, 0.94);
   caseG.add(poster);
   group.add(caseG);
 
-  // Right-side lobby photo frame
-  const rightCase = new THREE.Mesh(new THREE.BoxGeometry(5.2, 10.6, 1.2), darkIron);
+  // Right-side showcase: "THE GOLD RUSH" (1925)
+  const rightCase = new THREE.Mesh(new THREE.BoxGeometry(5.4, 10.6, 1.2), darkIron);
   rightCase.position.set(174.8, 5.3, 172.0);
   group.add(rightCase);
-  const rightPoster = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.4, 9.4),
-    new THREE.MeshStandardMaterial({ map: bank.poster, roughness: 0.48 }),
-  );
-  rightPoster.position.set(174.8, 5.3, 171.35);
+  const rightBrass = new THREE.Mesh(new THREE.BoxGeometry(4.85, 9.85, 0.18), brassFrame);
+  rightBrass.position.set(174.8, 5.3, 171.38);
+  group.add(rightBrass);
+  const goldRushMat = makePosterMat(bank.posterGoldRush);
+  posterMats.push(goldRushMat);
+  const rightPoster = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 9.35), goldRushMat);
+  rightPoster.position.set(174.8, 5.3, 171.26);
   rightPoster.rotation.y = Math.PI;
   group.add(rightPoster);
 
-  return { group, bulbs, windows };
+  // Flanking illuminated brass-framed lobby poster boxes ("THE BIG PARADE" & "MATINEE 15¢ · EVENING 25¢")
+  const lobbyPosters: Array<[number, THREE.CanvasTexture]> = [
+    [183.4, bank.posterBigParade],
+    [212.6, bank.posterProgram],
+  ];
+  for (const [px, tex] of lobbyPosters) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(4.2, 7.6, 0.45), brassFrame);
+    box.position.set(px, 4.9, 173.85);
+    group.add(box);
+    const pMat = makePosterMat(tex);
+    posterMats.push(pMat);
+    const pFace = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 7.1), pMat);
+    pFace.position.set(px, 4.9, 173.6);
+    pFace.rotation.y = Math.PI;
+    group.add(pFace);
+  }
+
+  return { group, bulbs, windows, posterMats };
 }
 
 export function setCapitolNight(build: CapitolBuild, night: boolean, bank: TextureBank): void {
@@ -356,5 +393,10 @@ export function setCapitolNight(build: CapitolBuild, night: boolean, bank: Textu
     mat.emissive = new THREE.Color(night ? 0x664411 : 0x000000);
     mat.emissiveIntensity = night ? 0.5 : 0;
     mat.needsUpdate = true;
+  }
+  for (const pm of build.posterMats) {
+    pm.emissive = new THREE.Color(night ? 0x8a5c1c : 0x3a260a);
+    pm.emissiveIntensity = night ? 0.85 : 0.14;
+    pm.needsUpdate = true;
   }
 }

@@ -13,6 +13,12 @@ import {
 import { buildCapitolDetails, setCapitolNight, type CapitolBuild } from './capitol';
 import { buildStreetscape, setStreetNight, type Streetscape } from './streetscape';
 import {
+  buildSidewalkProps,
+  setSidewalkPropsNight,
+  updateSidewalkProps,
+  type SidewalkPropsSystem,
+} from './storefrontDressing';
+import {
   buildVehicles,
   setVehiclesNight,
   updateVehicles,
@@ -44,6 +50,7 @@ export class World {
   courthouse!: CourthouseBuild;
   capitol!: CapitolBuild;
   streets!: Streetscape;
+  sidewalkProps!: SidewalkPropsSystem;
   vehicles!: VehicleSystem;
   crowd!: CrowdSystem;
   atmosphere!: Atmosphere;
@@ -59,6 +66,9 @@ export class World {
     this.scene.add(this.skyHorizon.group);
     this.streets = buildStreetscape(this.bank);
     this.scene.add(this.streets.group);
+
+    this.sidewalkProps = buildSidewalkProps(this.bank);
+    this.scene.add(this.sidewalkProps.group);
 
     this.vehicles = buildVehicles();
     this.scene.add(this.vehicles.group);
@@ -101,6 +111,7 @@ export class World {
     for (const b of this.buildings) setBuildingNight(b, night, this.bank);
     setCapitolNight(this.capitol, night, this.bank);
     setStreetNight(this.streets, night, golden);
+    setSidewalkPropsNight(this.sidewalkProps, night);
     setVehiclesNight(this.vehicles, night, golden);
     setCrowdTime(this.crowd, tod);
     this.skyHorizon.setTime(tod);
@@ -119,6 +130,7 @@ export class World {
 
   update(dt: number, t: number, px: number, pz: number): void {
     this.skyHorizon.update(t);
+    updateSidewalkProps(this.sidewalkProps, dt);
     updateVehicles(this.vehicles, dt, t, px, pz);
     updateCrowd(this.crowd, dt, t);
     for (const npc of this.npcs) {

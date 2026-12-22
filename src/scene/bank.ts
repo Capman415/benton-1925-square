@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
 import { signTexture, type TextureBank } from './textures';
 import type { BuiltBuilding } from './commercial';
+import { addHangingBladeSign, type NightGlowEntry } from './storefrontDressing';
 
 /**
  * Photo-matched 1919 6-story First National Bank Building (North Side, x = -2.6..74.5, z = -226.1..-154.1).
@@ -49,9 +50,10 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     roughness: 0.3,
   });
   const storeMat = new THREE.MeshStandardMaterial({
-    map: bank.storeDay,
-    roughness: 0.32,
+    map: bank.storeFor('bank', false),
+    roughness: 0.3,
   });
+  const nightGlows: NightGlowEntry[] = [];
 
   const windows: THREE.Mesh[] = [];
   const storefronts: THREE.Mesh[] = [];
@@ -263,11 +265,20 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     }
   }
 
-  return {
-    spec,
-    group,
-    windows,
-    storefronts,
-    wallMats: [brickMat, limestone],
-  };
+  for (const s of storefronts) s.userData.storeTheme = 'bank';
+
+  // Projecting wrought-iron BANK blade sign on the South front near the SW corner pier (y = 14.2 ft)
+  const bankBladeHolder = new THREE.Group();
+  bankBladeHolder.position.set(xWest + 3.2, 0, zFront);
+  addHangingBladeSign(
+    bankBladeHolder,
+    { title: 'BANK', subtitle: 'FIRST NATL', bg: '#1a1f28', fg: '#f4d678' },
+    darkBronze,
+    0,
+    14.2,
+    nightGlows,
+  );
+  group.add(bankBladeHolder);
+
+  return { spec, group, windows, storefronts, wallMats: [brickMat, limestone], nightGlows };
 }
