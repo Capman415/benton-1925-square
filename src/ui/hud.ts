@@ -233,9 +233,16 @@ export class Hud {
     this.closeInspect();
     const renderNode = (nodeId: string) => {
       const node = provider.getNode(npc.id, nodeId);
+      const portraitHtml = npc.portrait
+        ? `<figure class="portrait-card">
+            <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="${npc.portraitKind === 'archival' ? 'Archival photograph of' : 'Illustrated 1925-style portrait of'} ${npc.name}" width="256" height="320" decoding="async" />
+            <figcaption class="portrait-tag">${npc.portraitKind === 'archival' ? 'Archival Photo' : '1925 Portrait'}</figcaption>
+          </figure>`
+        : '';
       this.dialogueEl.innerHTML = `
         <div class="dialogue-head">
-          <div>
+          ${portraitHtml}
+          <div class="dialogue-title">
             <p class="eyebrow">${npc.role}</p>
             <h2>${npc.name}</h2>
           </div>

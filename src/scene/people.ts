@@ -148,6 +148,13 @@ export interface SkeletalRig {
   walkAction: THREE.AnimationAction | null;
   isWalking: boolean;
   ready: boolean;
+  /** Seconds of animation time accumulated while skeletal updates are throttled. */
+  animAccum: number;
+  /** Walk flag / speed requested by the latest (possibly skipped) update. */
+  pendingWalking: boolean;
+  pendingSpeed: number;
+  /** Per-character phase so throttled crowd updates spread across frames. */
+  throttlePhase: number;
 }
 
 export interface AgentPos {
@@ -280,67 +287,21 @@ function makeBoneAnchor(
 }
 
 /**
- * Add crisp 1925 facial detail (eyes with sclera/iris, brows, nose bridge, mouth,
- * optional period mustache/beard, and optional wire-rim spectacles) in world feet.
+ * Optional period facial extras (1920s mustache / trimmed beard / wire-rim spectacles),
+ * placed in world feet on the head anchor.
+ *
+ * The six CC0 Quaternius models already have clean, modeled low-poly PS2-style eyes,
+ * eyebrows and mouths built into the head mesh. Earlier builds glued separate 3D sphere
+ * eyeballs, box eyebrows, a cone nose and a box mouth onto the face at a guessed offset,
+ * which produced the bulging "bug eye" look and clipped into the head. Those overlays are
+ * gone; the built-in faces are used as-is.
  */
 function addFaceDetails(headAnchor: THREE.Group, app: CharacterAppearance, meta: ModelMeta): void {
   const fz = meta.faceZ;
   const eyeY = 0.04;
   const eyeSpread = meta.headRadius * 0.34;
-  const isWoman = app.model.startsWith('female');
 
-  const scleraMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.45 });
-  const irisMat = new THREE.MeshStandardMaterial({ color: 0x26201a, roughness: 0.3 });
-  const browMat = new THREE.MeshStandardMaterial({
-    color: app.hairColor ?? 0x3b2c20,
-    roughness: 0.88,
-  });
-  const lipMat = new THREE.MeshStandardMaterial({
-    color: isWoman ? 0xa24c52 : 0xb57b6a,
-    roughness: 0.72,
-  });
-
-  // Crisp eyes (sclera + dark iris)
-  for (const sx of [-1, 1]) {
-    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), scleraMat);
-    sclera.scale.set(1.15, 0.72, 0.45);
-    sclera.position.set(sx * eyeSpread, eyeY, fz);
-    headAnchor.add(sclera);
-
-    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), irisMat);
-    iris.scale.set(1.0, 0.95, 0.5);
-    iris.position.set(sx * eyeSpread, eyeY, fz + 0.018);
-    headAnchor.add(iris);
-
-    // Shaped eyebrow
-    const brow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, isWoman ? 0.022 : 0.032, 0.028),
-      browMat,
-    );
-    brow.position.set(sx * eyeSpread, eyeY + 0.085, fz + 0.012);
-    brow.rotation.z = sx * -0.08;
-    headAnchor.add(brow);
-  }
-
-  // Subtle sculpted nose bridge
-  const noseMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(app.skinColor).multiplyScalar(0.93),
-    roughness: 0.78,
-  });
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 5), noseMat);
-  nose.rotation.x = Math.PI * 0.42;
-  nose.position.set(0, eyeY - 0.075, fz + 0.032);
-  headAnchor.add(nose);
-
-  // Subtle mouth / 1920s rosebud lips for women
-  const mouth = new THREE.Mesh(
-    new THREE.BoxGeometry(isWoman ? 0.11 : 0.13, isWoman ? 0.03 : 0.024, 0.025),
-    lipMat,
-  );
-  mouth.position.set(0, eyeY - 0.185, fz + 0.008);
-  headAnchor.add(mouth);
-
-  // Period 1920s mustache (handlebar / walrus)
+  // Period 1920s mustache
   if (app.mustache) {
     const stacheMat = new THREE.MeshStandardMaterial({
       color: app.hairColor ?? 0x4a3b2c,
@@ -619,6 +580,179 @@ function addChestProps(chestAnchor: THREE.Group, app: CharacterAppearance, meta:
   }
 }
 
+// ============================================================================
+// PS2-style 1925 fabric textures, projected triplanar in the model's bind pose.
+// The Quaternius human GLBs ship flat material colors and (apart from two tiny
+// detail parts) no usable UVs, so the weave is projected from bind-pose position,
+// which keeps it glued to the cloth while the skeleton animates. One small
+// luminance texture per fabric; the outfit color still comes from material.color.
+// ============================================================================
+type FabricKind = 'tweed' | 'pinstripe' | 'denim' | 'gingham' | 'calico' | 'knit';
+
+const fabricTextures = new Map<FabricKind, THREE.CanvasTexture>();
+
+function fabricRand(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function getFabricTexture(kind: FabricKind): THREE.CanvasTexture {
+  const cached = fabricTextures.get(kind);
+  if (cached) return cached;
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(S, S);
+  const rnd = fabricRand(kind.length * 7919 + kind.charCodeAt(0));
+  const noise = new Float32Array(S * S);
+  for (let i = 0; i < noise.length; i++) noise[i] = rnd();
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const n = noise[y * S + x];
+      const warp = (x >> 1) & 1;
+      const weft = (y >> 1) & 1;
+      const weave = warp === weft ? 1.0 : 0.9;
+      let v = 1;
+      switch (kind) {
+        case 'tweed': {
+          v = weave * (0.9 + n * 0.16);
+          if (n > 0.88) v *= 1.3;
+          else if (n < 0.12) v *= 0.66;
+          if (((x + y) >> 2) & 1) v *= 0.96;
+          break;
+        }
+        case 'pinstripe': {
+          v = weave * (0.93 + n * 0.08);
+          const m = x % 16;
+          if (m === 0) v *= 1.75;
+          else if (m === 1) v *= 1.35;
+          break;
+        }
+        case 'denim': {
+          const rib = ((x + y) % 4) < 2 ? 1.12 : 0.8;
+          v = rib * (0.95 + n * 0.1);
+          if (n > 0.95) v *= 1.2;
+          break;
+        }
+        case 'gingham': {
+          const bx = (x >> 4) & 1;
+          const by = (y >> 4) & 1;
+          v = bx && by ? 0.66 : bx || by ? 0.9 : 1.16;
+          v *= weave * (0.97 + n * 0.04);
+          break;
+        }
+        case 'calico': {
+          v = weave * (0.97 + n * 0.04);
+          const cx = (x % 16) - 8;
+          const cy = (y % 16) - 8;
+          if (Math.hypot(cx, cy) < 2.6) v *= 0.66;
+          const d2 = Math.hypot(((x + 8) % 16) - 8, ((y + 8) % 16) - 8);
+          if (d2 < 1.3) v *= 1.18;
+          break;
+        }
+        case 'knit': {
+          const col = x % 6;
+          const row = y % 4;
+          const arm = Math.abs(col - 2.5);
+          v = row >= arm * 0.9 && row <= arm * 0.9 + 1.6 ? 1.12 : 0.82;
+          v *= 0.96 + n * 0.06;
+          break;
+        }
+      }
+      const g = Math.max(0, Math.min(255, Math.round(v * 215)));
+      const i = (y * S + x) * 4;
+      img.data[i] = g;
+      img.data[i + 1] = g;
+      img.data[i + 2] = g;
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.NoColorSpace; // luminance multiplier, not a color
+  tex.anisotropy = 2;
+  fabricTextures.set(kind, tex);
+  return tex;
+}
+
+/** Which fabric (if any) a material represents on each model. */
+function fabricFor(model: HumanModelKey, matName: string): FabricKind | null {
+  const n = matName.trim();
+  switch (model) {
+    case 'male-suit':
+      if (n === 'Shirt') return 'tweed'; // jacket in this pack
+      if (n === 'Pants') return 'pinstripe';
+      return null;
+    case 'male-business':
+      if (n === 'Suit') return 'pinstripe';
+      return null;
+    case 'male-farmer':
+      if (n === 'LightBlue') return 'denim'; // overalls
+      if (n === 'Brown') return 'tweed'; // work shirt
+      return null;
+    case 'male-sweater':
+      if (n === 'LightBrown') return 'knit';
+      if (n === 'LightBlue') return 'tweed'; // wool trousers
+      return null;
+    case 'female-dress':
+      if (n === 'Dress') return 'calico';
+      return null;
+    case 'female-formal':
+      if (n === 'LimeGreen') return 'gingham';
+      return null;
+  }
+  return null;
+}
+
+function applyFabricTexture(m: THREE.MeshStandardMaterial, kind: FabricKind): void {
+  const tex = getFabricTexture(kind);
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uFabricMap = { value: tex };
+    // Bind-pose units: armature is scaled 100x, so ~0.01 mesh unit = 1 model meter.
+    shader.uniforms.uFabricScale = { value: kind === 'pinstripe' ? 330 : kind === 'gingham' || kind === 'calico' ? 300 : 420 };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFabricPos;\nvarying vec3 vFabricNrm;')
+      .replace(
+        '#include <skinning_vertex>',
+        '#include <skinning_vertex>\nvFabricPos = position;\nvFabricNrm = normal;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vFabricPos;\nvarying vec3 vFabricNrm;\nuniform sampler2D uFabricMap;\nuniform float uFabricScale;',
+      )
+      .replace(
+        '#include <color_fragment>',
+        [
+          '#include <color_fragment>',
+          '{',
+          '  vec3 fw = abs(normalize(vFabricNrm));',
+          '  fw /= (fw.x + fw.y + fw.z);',
+          '  vec3 fp = vFabricPos * uFabricScale;',
+          '  float f = texture2D(uFabricMap, fp.zy).r * fw.x',
+          '          + texture2D(uFabricMap, fp.xz).r * fw.y',
+          '          + texture2D(uFabricMap, fp.xy).r * fw.z;',
+          '  float fc = clamp((f - 0.84) * 1.6 + 0.84, 0.45, 1.45);',
+          '  diffuseColor.rgb = diffuseColor.rgb * fc * 1.04 + max(fc - 1.0, 0.0) * 0.10;',
+          '}',
+        ].join('\n'),
+      );
+  };
+  m.customProgramCacheKey = () => 'fabric-' + kind;
+  m.needsUpdate = true;
+}
+
+
 /**
  * Apply 1925 period outfit colors & historical Benton skin tone to cloned GLB materials.
  */
@@ -686,6 +820,8 @@ function tintHumanMaterials(root: THREE.Object3D, app: CharacterAppearance): voi
       }
 
       if (m.roughness < 0.65) m.roughness = 0.78;
+      const fabric = fabricFor(app.model, n);
+      if (fabric && !m.map) applyFabricTexture(m, fabric);
       return m;
     };
 
@@ -720,6 +856,10 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
     walkAction: null,
     isWalking: false,
     ready: false,
+    animAccum: 0,
+    pendingWalking: false,
+    pendingSpeed: 1,
+    throttlePhase: Math.random(),
   };
 
   const meta = MODEL_META[app.model];
@@ -844,6 +984,82 @@ function updateSkeletalRig(
   rig.mixer.update(dt);
 }
 
+// ============================================================================
+// Chromebook-friendly skeletal animation throttling.
+// Close, on-screen characters (< 55 ft) animate every frame; mid-distance ones
+// (55-120 ft) update at ~25 Hz; far (> 120 ft) or off-screen / behind-camera ones
+// update at ~10 Hz. Skipped time is accumulated and applied on the next update,
+// so walks stay in sync. Position / turning updates still run every frame.
+// All scratch objects live at module level: zero per-frame allocations.
+// ============================================================================
+const _throttleProjScreen = new THREE.Matrix4();
+const _throttleFrustum = new THREE.Frustum();
+const _throttlePoint = new THREE.Vector3();
+let _throttleCamX = 0;
+let _throttleCamY = 0;
+let _throttleCamZ = 0;
+let _throttleHasCamera = false;
+let _throttleClock = 0;
+
+/** Call once per frame before updating NPCs / crowd. */
+export function beginCharacterAnimFrame(camera: THREE.Camera | null, dt: number): void {
+  _throttleClock += dt;
+  if (!camera) {
+    _throttleHasCamera = false;
+    return;
+  }
+  camera.updateMatrixWorld();
+  _throttleProjScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  _throttleFrustum.setFromProjectionMatrix(_throttleProjScreen);
+  _throttleCamX = camera.matrixWorld.elements[12];
+  _throttleCamY = camera.matrixWorld.elements[13];
+  _throttleCamZ = camera.matrixWorld.elements[14];
+  _throttleHasCamera = true;
+}
+
+function animIntervalFor(x: number, y: number, z: number): number {
+  if (!_throttleHasCamera) return 0;
+  const dx = x - _throttleCamX;
+  const dy = y + 3 - _throttleCamY;
+  const dz = z - _throttleCamZ;
+  const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  // Inflate a little so characters just outside the edge don't pop between rates.
+  _throttlePoint.set(x, y + 3, z);
+  const onScreen = dist < 14 || _throttleFrustum.containsPoint(_throttlePoint);
+  if (!onScreen || dist > 120) return 1 / 10;
+  if (dist > 55) return 1 / 25;
+  return 0;
+}
+
+/** Throttled wrapper around updateSkeletalRig. forceFull = talking / facing player. */
+function tickSkeletalRig(
+  rig: SkeletalRig,
+  dt: number,
+  walking: boolean,
+  x: number,
+  y: number,
+  z: number,
+  walkSpeedFactor = 1.0,
+  forceFull = false,
+): void {
+  rig.animAccum += dt;
+  rig.pendingWalking = walking;
+  rig.pendingSpeed = walkSpeedFactor;
+  if (!forceFull) {
+    const interval = animIntervalFor(x, y, z);
+    if (interval > 0) {
+      // Phase offset spreads updates of many throttled characters over different frames.
+      if (rig.animAccum < interval) {
+        rig.isWalking = walking; // remember desired state until the mixer is ready
+        if (rig.mixer) return;
+      }
+    }
+  }
+  const step = rig.animAccum;
+  rig.animAccum = 0;
+  updateSkeletalRig(rig, step, rig.pendingWalking, rig.pendingSpeed);
+}
+
 function lerpYaw(current: number, target: number, alpha: number): number {
   let diff = target - current;
   while (diff > Math.PI) diff -= Math.PI * 2;
@@ -873,9 +1089,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         coat: 0x2a3342,
         pants: 0x222936,
         hat: 'boater',
-        hairColor: 0x6b5c4e,
-        mustache: true,
-        glasses: true,
+        hairColor: 0x6b5c4e, // clean-shaven, matching his archival portrait
         skinColor: 0xe6c3aa,
         heightScale: 1.01,
       };
@@ -898,7 +1112,6 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         tie: 0x382822,
         hat: 'boater',
         hairColor: 0x4a3c2e,
-        glasses: true,
         skinColor: 0xebd0bc,
       };
     case 'usher':
@@ -944,6 +1157,25 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         apron: 'white',
         hairColor: 0x3a281c,
         skinColor: 0xebd0bc,
+      };
+    case 'librarian':
+      return {
+        model: 'female-formal',
+        coat: 0x3d4a5c,
+        hat: 'none', // model has its own bobbed hair
+        hairColor: 0x3a281c,
+        skinColor: 0xebd0bc,
+      };
+    case 'doctor':
+      return {
+        model: 'male-business',
+        coat: 0x33302c,
+        tie: 0x4a2424,
+        hat: 'fedora',
+        hatColor: 0x2c2824,
+        hairColor: 0x3c3028,
+        mustache: true,
+        skinColor: 0xe6c3aa,
       };
     default:
       return {
@@ -1071,7 +1303,7 @@ export function updateNpc(
     npc.group.rotation.y = npc.yaw;
     npc.vx = 0;
     npc.vz = 0;
-    updateSkeletalRig(npc.rig, dt, false);
+    tickSkeletalRig(npc.rig, dt, false, npc.x, npc.group.position.y, npc.z, 1.0, isTalking || distToPlayer < 8.5);
     return;
   }
 
@@ -1081,7 +1313,7 @@ export function updateNpc(
       npc.pauseTimer -= dt;
       npc.vx = 0;
       npc.vz = 0;
-      updateSkeletalRig(npc.rig, dt, false);
+      tickSkeletalRig(npc.rig, dt, false, npc.x, npc.group.position.y, npc.z);
       return;
     }
     const [tx, tz] = patrol[npc.patrolIdx];
@@ -1093,7 +1325,7 @@ export function updateNpc(
       npc.pauseTimer = 3.5 + (Math.abs(npc.spec.x) % 3);
       npc.vx = 0;
       npc.vz = 0;
-      updateSkeletalRig(npc.rig, dt, false);
+      tickSkeletalRig(npc.rig, dt, false, npc.x, npc.group.position.y, npc.z);
       return;
     }
 
@@ -1133,13 +1365,13 @@ export function updateNpc(
     npc.group.position.x = npc.x;
     npc.group.position.z = npc.z;
     npc.group.rotation.y = npc.yaw;
-    updateSkeletalRig(npc.rig, dt, speed > 0.4, speed / 3.4);
+    tickSkeletalRig(npc.rig, dt, speed > 0.4, npc.x, npc.group.position.y, npc.z, speed / 3.4);
   } else {
     npc.yaw = lerpYaw(npc.yaw, npc.spec.yaw, Math.min(1, dt * 3));
     npc.group.rotation.y = npc.yaw;
     npc.vx = 0;
     npc.vz = 0;
-    updateSkeletalRig(npc.rig, dt, false);
+    tickSkeletalRig(npc.rig, dt, false, npc.x, npc.group.position.y, npc.z);
   }
 }
 
@@ -1217,7 +1449,7 @@ export function buildCrowd(): CrowdSystem {
       path: [[155.2, 46], [155.2, 144], [155.2, 46]],
       app: {
         model: 'male-suit', coat: 0x343038, pants: 0x28262c, hat: 'fedora', hatColor: 0x2a282c,
-        hairColor: 0xb8b6b0, glasses: true, mustache: true, skinColor: skin(2),
+        hairColor: 0xb8b6b0, mustache: true, skinColor: skin(2),
       },
     },
     {
@@ -1431,14 +1663,14 @@ export function updateCrowd(
       p.rig.group.rotation.y = p.yaw;
       p.vx = 0;
       p.vz = 0;
-      updateSkeletalRig(p.rig, dt, false);
+      tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z, 1.0, true);
       continue;
     }
     if (p.pauseTimer > 0) {
       p.pauseTimer -= dt;
       p.vx = 0;
       p.vz = 0;
-      updateSkeletalRig(p.rig, dt, false);
+      tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z);
       continue;
     }
 
@@ -1452,7 +1684,7 @@ export function updateCrowd(
       p.pauseTimer = Math.abs(Math.sin(t + p.x)) > 0.68 ? 2.1 : 0.25;
       p.vx = 0;
       p.vz = 0;
-      updateSkeletalRig(p.rig, dt, false);
+      tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z);
       continue;
     }
 
@@ -1493,6 +1725,6 @@ export function updateCrowd(
 
     p.rig.group.position.set(p.x, p.y, p.z);
     p.rig.group.rotation.y = p.yaw;
-    updateSkeletalRig(p.rig, dt, effSpeed > 0.4, effSpeed / 3.4);
+    tickSkeletalRig(p.rig, dt, effSpeed > 0.4, p.x, p.y, p.z, effSpeed / 3.4);
   }
 }

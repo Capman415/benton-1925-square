@@ -21,11 +21,17 @@ export interface NpcSpec {
   mustache?: boolean;
   goldTrim?: boolean;
   patrol?: ReadonlyArray<readonly [number, number]>;
+  /** Vintage dialogue portrait under public/portraits/. */
+  portrait?: string;
+  /** 'archival' = real historical photograph; 'portrait' = illustrated 1925-style portrait (not a photo of the person). */
+  portraitKind?: 'archival' | 'portrait';
 }
 
 export const NPCS: NpcSpec[] = [
   {
     id: 'sheriff',
+    portrait: 'portraits/sheriff.webp',
+    portraitKind: 'portrait',
     name: 'Sheriff Robert S. Watkins',
     role: 'Franklin County Sheriff · Age 64',
     x: -2.6,
@@ -49,6 +55,8 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'mayor',
+    portrait: 'portraits/mayor.webp',
+    portraitKind: 'archival',
     name: 'Mayor George N. Lampley',
     role: 'Mayor of Benton · Civic Plaza',
     x: 2.5,
@@ -69,6 +77,8 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'saddler',
+    portrait: 'portraits/saddler.webp',
+    portraitKind: 'portrait',
     name: 'A. D. Jackson Harness Maker',
     role: 'Saddle & Harness Shop · South Side',
     x: -82,
@@ -85,6 +95,8 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'clerk',
+    portrait: 'portraits/clerk.webp',
+    portraitKind: 'portrait',
     name: 'Courthouse Clerk',
     role: 'Franklin County Records · Courthouse Steps',
     x: 2.8,
@@ -100,6 +112,8 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'usher',
+    portrait: 'portraits/usher.webp',
+    portraitKind: 'portrait',
     name: 'Capitol Theatre Usher',
     role: 'Capitol Theatre · Southeast Block',
     x: 194,
@@ -116,6 +130,8 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'miner',
+    portrait: 'portraits/miner.webp',
+    portraitKind: 'portrait',
     name: 'Off-Shift Coal Miner',
     role: 'Franklin County Shaft Mines · West Side',
     x: -155.6,
@@ -137,6 +153,8 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'newsboy',
+    portrait: 'portraits/newsboy.webp',
+    portraitKind: 'portrait',
     name: 'Benton Evening News Paperboy',
     role: 'Benton Evening News · Square Corner',
     x: 32,
@@ -153,6 +171,8 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'sodajerk',
+    portrait: 'portraits/sodajerk.webp',
+    portraitKind: 'portrait',
     name: 'Abney Drug Soda Jerk',
     role: 'Abney Drug Co. · Northeast Corner',
     x: 170,
@@ -165,5 +185,40 @@ export const NPCS: NpcSpec[] = [
     dress: false,
     apron: 'white',
     hairColor: 0x3a281c,
+  },
+  {
+    id: 'librarian',
+    name: 'Miss Helen S. Dickson',
+    role: 'Librarian · Benton Public Library, Ward Building',
+    x: 66,
+    z: 162.3,
+    y: 0.5,
+    yaw: Math.PI,
+    coat: 0x3d4a5c,
+    hat: 'cloche',
+    hatColor: 0x3a3246,
+    dress: true,
+    hairColor: 0x3a281c,
+    portrait: 'portraits/librarian.webp',
+    portraitKind: 'portrait',
+  },
+  {
+    id: 'doctor',
+    name: 'Dr. John B. Moore',
+    role: 'Moore Hospital · First National Bank Building',
+    x: 27.3,
+    z: -148.0,
+    y: 0.5,
+    yaw: 0,
+    coat: 0x33302c,
+    pants: 0x2a2826,
+    vest: 0x3e3a34,
+    hat: 'fedora',
+    hatColor: 0x2c2824,
+    dress: false,
+    hairColor: 0x3c3028,
+    mustache: true,
+    portrait: 'portraits/doctor.webp',
+    portraitKind: 'portrait',
   },
 ];

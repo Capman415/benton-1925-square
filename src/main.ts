@@ -527,7 +527,7 @@ function frame(): void {
     hud.setPrompt(nearInteriorExit() ? 'Press E or click doors to exit to Public Square' : null);
     renderer.render(interior.scene, camera);
   } else {
-    world.update(dt, t, player.x, player.z);
+    world.update(dt, t, player.x, player.z, camera);
     hud.drawMinimap(
       player.mode === 'walk' ? player.x : camera.position.x,
       player.mode === 'walk' ? player.z : camera.position.z,

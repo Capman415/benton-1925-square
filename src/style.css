@@ -157,3 +157,28 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 .tenant-detail { display: block; font-size: 0.8rem; }
 .tenant-source { display: inline-block; margin-top: 0.1rem; font-size: 0.7rem; color: #6a5430; }
 @media (max-width: 720px) { .tenant-roster ul { max-height: 11rem; } }
+
+/* Vintage cabinet-card portrait inside NPC dialogue */
+.dialogue-head .dialogue-title { flex: 1 1 auto; min-width: 0; }
+.portrait-card {
+  flex: 0 0 auto; margin: 0; padding: 5px 5px 3px;
+  background: linear-gradient(160deg, #efe3c6, #dcc9a0);
+  border: 1px solid #8a7040;
+  box-shadow: inset 0 0 0 2px #f7efdc, inset 0 0 0 3px #a88a50, 0 2px 6px #0005;
+  text-align: center;
+}
+.portrait-img {
+  display: block; width: 92px; height: 115px; object-fit: cover;
+  border: 1px solid #6e5830; background: #d8c7a4;
+  filter: sepia(0.12) contrast(1.02);
+}
+.portrait-tag {
+  margin-top: 3px; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #5a4626; font-style: italic;
+}
+@media (max-width: 520px) {
+  .portrait-img { width: 64px; height: 80px; }
+  .portrait-card { padding: 4px 4px 2px; }
+  .dialogue-head { gap: 0.55rem; }
+  .dialogue h2 { font-size: 1.05rem; }
+}

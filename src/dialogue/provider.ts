@@ -341,6 +341,80 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       ],
     },
   },
+  librarian: {
+    root: {
+      id: 'root',
+      text: 'Good day! I\'m Miss Helen S. Dickson, librarian of the Benton Public Library. Our library is right upstairs here in the Ward Building, in Rooms 27\u201329. May I help you find something to read?',
+      choices: [
+        { label: 'When did the library open?', nextId: 'opened' },
+        { label: 'What books do you have?', nextId: 'books' },
+        { label: 'What\'s it like on this corner?', nextId: 'corner' },
+      ],
+    },
+    opened: {
+      id: 'opened',
+      text: 'The library board leased these rooms on January 13, 1924, and we opened our doors to the public on August 15, 1924. So we\'re just a year old this summer\u2014Benton\'s very first public library!',
+      choices: [
+        { label: 'What books do you have?', nextId: 'books' },
+        { label: 'What\'s it like on this corner?', nextId: 'corner' },
+        { label: 'Thank you, Miss Dickson', nextId: 'root' },
+      ],
+    },
+    books: {
+      id: 'books',
+      text: 'New books and periodicals keep coming in, and the children especially love Saturday afternoons. Farmers\' wives stop in after market, and the high school students come by for their lessons. Every shelf we fill feels like a small victory.',
+      choices: [
+        { label: 'When did the library open?', nextId: 'opened' },
+        { label: 'What\'s it like on this corner?', nextId: 'corner' },
+        { label: 'Thank you, Miss Dickson', nextId: 'root' },
+      ],
+    },
+    corner: {
+      id: 'corner',
+      text: 'This is the southeast corner of the Square, and the Capitol Theatre is just down the block. On picture nights the sidewalk fills with families, and on Saturdays the farm wagons and Model Ts keep it busy all day. It\'s a fine place for a library.',
+      choices: [
+        { label: 'What books do you have?', nextId: 'books' },
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
+  doctor: {
+    root: {
+      id: 'root',
+      text: 'Good afternoon. Dr. John B. Moore. My brothers and I run Moore Hospital, up on the sixth floor of this First National Bank Building. What can I do for you?',
+      choices: [
+        { label: 'A hospital on the sixth floor?', nextId: 'floor' },
+        { label: 'Who are your patients?', nextId: 'patients' },
+        { label: 'How long have you been here?', nextId: 'history' },
+      ],
+    },
+    floor: {
+      id: 'floor',
+      text: 'Yes, right at the top! This is the tallest building in Benton, and it\'s fireproof\u2014brick walls on a reinforced concrete frame, built in 1919. Patients ride the elevator up, which beats climbing six flights when you\'re poorly.',
+      choices: [
+        { label: 'Who are your patients?', nextId: 'patients' },
+        { label: 'How long have you been here?', nextId: 'history' },
+        { label: 'Thank you, Doctor', nextId: 'root' },
+      ],
+    },
+    patients: {
+      id: 'patients',
+      text: 'Mostly Franklin County mining and farming families\u2014a miner hurt at the shaft, a farmhand with a broken arm, mothers bringing in sick children. The Evening News often mentions folks recovering "at the Moore hospital."',
+      choices: [
+        { label: 'A hospital on the sixth floor?', nextId: 'floor' },
+        { label: 'How long have you been here?', nextId: 'history' },
+        { label: 'Thank you, Doctor', nextId: 'root' },
+      ],
+    },
+    history: {
+      id: 'history',
+      text: 'Moore Hospital opened in 1920, and it was Benton\'s first official hospital. We\'re outgrowing these rooms, though\u2014I\'m building a new hospital on North Main Street, and we expect to move there next year, in 1926.',
+      choices: [
+        { label: 'Who are your patients?', nextId: 'patients' },
+        { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+  },
 };
 
 const FALLBACK_NODE: DialogueNode = {

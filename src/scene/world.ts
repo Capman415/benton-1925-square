@@ -36,6 +36,7 @@ import {
   type VehicleSystem,
 } from './vehicles';
 import {
+  beginCharacterAnimFrame,
   buildCrowd,
   buildNpc,
   setCrowdTime,
@@ -191,7 +192,8 @@ export class World {
     courtMat.emissiveIntensity = on ? 0.28 : 0;
   }
 
-  update(dt: number, t: number, px: number, pz: number): void {
+  update(dt: number, t: number, px: number, pz: number, camera: THREE.Camera | null = null): void {
+    beginCharacterAnimFrame(camera, dt);
     this.lawnFlags.update(t);
     this.skyHorizon.update(t);
     updateSidewalkProps(this.sidewalkProps, dt);
