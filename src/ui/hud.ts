@@ -327,7 +327,7 @@ export class Hud {
     this.promptEl.classList.remove('hidden');
   }
 
-  drawMinimap(px: number, pz: number, yaw: number): void {
+  drawMinimap(px: number, pz: number, heading: number): void {
     const ctx = this.minimap.getContext('2d');
     if (!ctx) return;
     const w = this.minimap.width;
@@ -364,7 +364,9 @@ export class Hud {
     const [pxm, pzm] = to(px, pz);
     ctx.save();
     ctx.translate(pxm, pzm);
-    ctx.rotate(yaw); // point toward the direction the player is facing
+    // heading: 0 = looking North (-z, up on the minimap), +PI/2 = East (right).
+    // The triangle tip is drawn at (0, -7), pointing up at heading 0.
+    ctx.rotate(heading);
     ctx.fillStyle = '#1c2418';
     ctx.beginPath();
     ctx.moveTo(0, -7);

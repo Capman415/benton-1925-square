@@ -61,6 +61,13 @@ const world = new World();
 const interior = new CourthouseInterior();
 const hud = new Hud();
 const player = new PlayerRig(camera, canvas);
+// Minimap arrow heading from the camera's actual world look direction:
+// +x is East (right on the map), -z is North (up on the map).
+const _minimapDir = new THREE.Vector3();
+function minimapHeading(): number {
+  camera.getWorldDirection(_minimapDir);
+  return Math.atan2(_minimapDir.x, -_minimapDir.z);
+}
 const dialogue = new LocalHistoricalDialogue();
 const soundscape = new Soundscape();
 const raycaster = new THREE.Raycaster();
@@ -524,7 +531,7 @@ function frame(): void {
     hud.drawMinimap(
       player.mode === 'walk' ? player.x : camera.position.x,
       player.mode === 'walk' ? player.z : camera.position.z,
-      player.yaw,
+      minimapHeading(),
     );
     const nearNpc = findNearestNpc(16);
     const nearPed = nearNpc ? null : findNearestPedestrian(14);
