@@ -78,6 +78,8 @@ export interface BuildingSpec {
   brick: number;
   notes: string;
   photoRef?: string;
+  /** Caption shown beneath the archival photograph in the building info card. */
+  photoCaption?: string;
   /** Verified upstairs / interior tenants, each with its archival source and year. */
   tenants?: BuildingTenant[];
   /** Short source note shown under the tenant roster heading. */

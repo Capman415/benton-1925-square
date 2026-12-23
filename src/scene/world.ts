@@ -30,19 +30,26 @@ import {
   type SidewalkPropsSystem,
 } from './storefrontDressing';
 import {
+  buildBirgerTouringCar,
   buildVehicles,
+  setSingleVehicleLights,
   setVehiclesNight,
   updateVehicles,
+  type BuiltVehicle,
   type VehicleSystem,
 } from './vehicles';
 import {
   beginCharacterAnimFrame,
   buildCrowd,
+  buildBirgerAssociates,
   buildNpc,
   setCrowdTime,
+  setNpcTime,
+  updateBirgerAssociates,
   updateCrowd,
   updateNpc,
   type AgentPos,
+  type BirgerAssociates,
   type BuiltNpc,
   type CrowdSystem,
 } from './people';
@@ -71,6 +78,9 @@ export class World {
   sidewalkProps!: SidewalkPropsSystem;
   vehicles!: VehicleSystem;
   crowd!: CrowdSystem;
+  birgerEncounterGroup = new THREE.Group();
+  birgerCar!: BuiltVehicle;
+  birgerAssociates!: BirgerAssociates;
   atmosphere!: Atmosphere;
   skyHorizon!: SkyHorizon;
   tod: TimeOfDay = 'day';
@@ -119,10 +129,19 @@ export class World {
 
     for (const spec of NPCS) {
       const npc = buildNpc(spec);
+      setNpcTime(npc, this.tod);
       this.npcs.push(npc);
       this.scene.add(npc.group);
       this.pickables.push(npc.group);
     }
+
+    // Charlie Birger's dusk/evening touring car & two silent associates (hidden in daylight)
+    this.birgerCar = buildBirgerTouringCar();
+    this.birgerAssociates = buildBirgerAssociates();
+    this.birgerEncounterGroup.add(this.birgerCar.group, this.birgerAssociates.group);
+    this.birgerEncounterGroup.visible = false;
+    setSingleVehicleLights(this.birgerCar, false, false, false);
+    this.scene.add(this.birgerEncounterGroup);
 
     this.crowd = buildCrowd();
     this.scene.add(this.crowd.group);
@@ -137,6 +156,7 @@ export class World {
     const shadowBefore = countShadowCasters(this.scene);
     const dynamicRoots = new Set<THREE.Object3D>([
       this.vehicles.group,
+      this.birgerEncounterGroup,
       this.crowd.group,
       ...this.npcs.map((n) => n.group),
     ]);
@@ -177,6 +197,10 @@ export class World {
     setSouthMainNight(this.southMain, night, golden);
     setSidewalkPropsNight(this.sidewalkProps, night);
     setVehiclesNight(this.vehicles, night, golden);
+    const isDusk = night || golden;
+    this.birgerEncounterGroup.visible = isDusk;
+    setSingleVehicleLights(this.birgerCar, night, golden, isDusk);
+    for (const npc of this.npcs) setNpcTime(npc, tod);
     setCrowdTime(this.crowd, tod);
     this.skyHorizon.setTime(tod);
     syncPointLightVisibility(this.scene);
@@ -199,13 +223,15 @@ export class World {
     updateSidewalkProps(this.sidewalkProps, dt);
     updateVehicles(this.vehicles, dt, t, px, pz);
 
-    const npcAgents: AgentPos[] = this.npcs.map((n) => ({
-      id: 'npc:' + n.spec.id,
-      x: n.x,
-      z: n.z,
-      vx: n.vx,
-      vz: n.vz,
-    }));
+    const npcAgents: AgentPos[] = this.npcs
+      .filter((n) => n.group.visible)
+      .map((n) => ({
+        id: 'npc:' + n.spec.id,
+        x: n.x,
+        z: n.z,
+        vx: n.vx,
+        vz: n.vz,
+      }));
     updateCrowd(this.crowd, dt, t, px, pz, npcAgents, this.activeDialoguePedestrianId);
 
     const allAgents: AgentPos[] = [...npcAgents];
@@ -214,7 +240,11 @@ export class World {
         allAgents.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
       }
     }
+    if (this.birgerEncounterGroup.visible) {
+      updateBirgerAssociates(this.birgerAssociates, dt);
+    }
     for (const npc of this.npcs) {
+      if (!npc.group.visible) continue;
       updateNpc(npc, dt, t, px, pz, this.activeDialogueNpcId === npc.spec.id, allAgents);
       const d = Math.hypot(npc.x - px, npc.z - pz);
       npc.label.visible = d < 22;

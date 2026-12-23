@@ -25,6 +25,10 @@ export interface NpcSpec {
   portrait?: string;
   /** 'archival' = real historical photograph; 'portrait' = illustrated 1925-style portrait (not a photo of the person). */
   portraitKind?: 'archival' | 'portrait';
+  /** Only visible during Golden Hour / 1925 Evening (hidden in bright daylight). */
+  duskOnly?: boolean;
+  /** Alternate stationary post during Golden Hour / 1925 Evening (e.g., Sheriff Watkins on the Courthouse lawn). */
+  duskPos?: { x: number; z: number; y?: number; yaw: number };
 }
 
 export const NPCS: NpcSpec[] = [
@@ -49,9 +53,10 @@ export const NPCS: NpcSpec[] = [
     mustache: true,
     patrol: [
       [-2.6, 48],
-      [-2.6, 62],
+      [-2.6, 68],
       [-2.6, 48],
     ],
+    duskPos: { x: -34, z: 96, y: 0.42, yaw: -0.16 },
   },
   {
     id: 'mayor',
@@ -79,8 +84,8 @@ export const NPCS: NpcSpec[] = [
     id: 'saddler',
     portrait: 'portraits/saddler.webp',
     portraitKind: 'portrait',
-    name: 'A. D. Jackson Harness Maker',
-    role: 'Saddle & Harness Shop · South Side',
+    name: 'Charles A. Jackson',
+    role: 'A. D. Jackson Saddlery Co. · South Side',
     x: -82,
     z: 162.3,
     y: 0.5,
@@ -220,5 +225,24 @@ export const NPCS: NpcSpec[] = [
     mustache: true,
     portrait: 'portraits/doctor.webp',
     portraitKind: 'portrait',
+  },
+  {
+    id: 'birger',
+    name: 'Charlie Birger',
+    role: 'Shady Rest Roadhouse · Dusk Visitor',
+    x: -44,
+    z: 158.0,
+    y: 0.5,
+    yaw: Math.PI - 0.16,
+    coat: 0x1a1c22,
+    pants: 0x16171c,
+    vest: 0x24262e,
+    hat: 'fedora',
+    hatColor: 0x16161a,
+    dress: false,
+    hairColor: 0x241d18,
+    portrait: 'portraits/birger.webp',
+    portraitKind: 'archival',
+    duskOnly: true,
   },
 ];

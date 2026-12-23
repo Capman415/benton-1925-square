@@ -9,19 +9,49 @@ export interface DialogueNode {
   choices: DialogueChoice[];
 }
 
+import type { TimeOfDay } from '../scene/atmosphere';
+
 export interface DialogueProvider {
-  getNode(npcId: string, nodeId?: string): DialogueNode;
+  getNode(npcId: string, nodeId?: string, tod?: TimeOfDay): DialogueNode;
 }
 
 const TREES: Record<string, Record<string, DialogueNode>> = {
   sheriff: {
     root: {
       id: 'root',
-      text: 'Afternoon. Sheriff Robert Watkins, Franklin County. Sixty-four years old and still keeping an eye on this Square from the courthouse steps. What brings you by?',
+      text: 'Afternoon. Sheriff Robert S. Watkins, Franklin County. Sixty-four years old—born March first, 1861—and still keeping a steady eye on this Square from the courthouse walk. What brings you by?',
       choices: [
         { label: 'How is law and order in 1925?', nextId: 'prohibition' },
         { label: 'Hear anything about Charlie Birger?', nextId: 'birger' },
+        { label: 'You’ve worn a badge a long time, Sheriff?', nextId: 'background' },
         { label: 'What are these new Square traffic rules?', nextId: 'traffic' },
+      ],
+    },
+    root_dusk: {
+      id: 'root_dusk',
+      text: 'Evening. Stand easy, friend—I’m out here on the courthouse lawn for a reason. See that black touring car idling by the south curb across the Square? That’s Charlie Birger and two of his boys up from the Williamson line. I mean for him to know Franklin County has eyes wide open.',
+      choices: [
+        { label: 'What’s Charlie Birger doing in Benton tonight?', nextId: 'birger_dusk' },
+        { label: 'You’ve dealt with rough men before, Sheriff?', nextId: 'background' },
+        { label: 'How is law and order holding up in 1925?', nextId: 'prohibition' },
+      ],
+    },
+    birger_dusk: {
+      id: 'birger_dusk',
+      text: 'Just showing the flag and grinning like a medicine-show man. Back in March, Judge Hartwell down in Marion turned him loose from a year’s liquor sentence after he paid his fine. Now he’s got that Shady Rest roadhouse wide open and a handshake with the Shelton boys. Trouble from Williamson County never stays across the county line for long.',
+      choices: [
+        { label: 'Have you got a warrant on him tonight?', nextId: 'jail' },
+        { label: 'Tell me about your years wearing a badge', nextId: 'background' },
+        { label: 'Back to other topics', nextId: 'root_dusk' },
+      ],
+    },
+    background: {
+      id: 'background',
+      text: 'Long enough to read a man’s intentions from across a public square. I served eight years as constable over in Cave Township, then five years as Night Deputy Warden down at the Southern Illinois Penitentiary at Chester. You learn patience walking cell blocks after dark.',
+      choices: [
+        { label: 'What about Charlie Birger?', nextId: 'birger' },
+        { label: 'How is Prohibition around Benton?', nextId: 'prohibition' },
+        { label: 'Back to other topics', nextId: 'root' },
       ],
     },
     prohibition: {
@@ -116,7 +146,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   saddler: {
     root: {
       id: 'root',
-      text: 'Mind the harness oil! A. D. Jackson Saddlery, right here on the South Side. That bay horse hitched at the curb belongs to a farmer who came in off the dirt roads this morning.',
+      text: 'Mind the harness oil! Charles A. Jackson—running my father’s old stand, A. D. Jackson Saddlery, right here on the South Side. Father started this shop back in 1855 and passed on in ’06, and we’re still stitching leather for half of Franklin County.',
       choices: [
         { label: 'Do farmers still bring horse teams in 1925?', nextId: 'teams' },
         { label: 'Are Model Ts hurting the harness trade?', nextId: 'cars' },
@@ -415,6 +445,44 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       ],
     },
   },
+  birger: {
+    root: {
+      id: 'root',
+      text: 'Evening, old boy—how you doin’? Nice night to take the air on Benton’s Square, ain’t it? Just pulled the touring car up to stretch our legs and say hello to a few friends. Don’t mind the Sheriff over yonder on the courthouse grass—Watkins is a good old boy just earnin’ his keep.',
+      choices: [
+        { label: 'Heard you just got out of county jail, Charlie?', nextId: 'jail' },
+        { label: 'How’s business down at Shady Rest?', nextId: 'shady_rest' },
+        { label: 'Sheriff Watkins is watching you pretty close.', nextId: 'watkins' },
+      ],
+    },
+    jail: {
+      id: 'jail',
+      text: 'Ha—news travels fast up Route 37, friend. That Klan raider S. Glenn Young got me hauled up before federal court in Danville late last year—twenty-five hundred dollar fine and a stretch in the Vermilion County lockup. I paid my freight and walked right back out the front door. Believe me, old boy, I’ve seen all the county jails I ever care to see.',
+      choices: [
+        { label: 'And S. Glenn Young isn’t raiding anymore?', nextId: 'shady_rest' },
+        { label: 'What do you make of Sheriff Watkins over there?', nextId: 'watkins' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    shady_rest: {
+      id: 'shady_rest',
+      text: 'Wide open and jumping every night, friend! Built Shady Rest out of good Illinois logs last year just west of the Saline line—barbecue, music, and a dry throat never goes home thirsty. Now that Young and Ora Thomas settled their score down in Herrin back in January, Carl Shelton and his brothers and I shook hands to keep Southern Illinois smooth and peaceful.',
+      choices: [
+        { label: 'Sounds like you feel pretty untouchable in 1925.', nextId: 'jail' },
+        { label: 'Think Sheriff Watkins agrees?', nextId: 'watkins' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    watkins: {
+      id: 'watkins',
+      text: 'Let him watch—a man likes a good audience, and folks say I favor Tom Mix in the picture shows anyway. Always treat a county lawman polite, old boy. Benton’s a fine little town to pass through at dusk, and long as a fellow minds his manners, nobody’s got a thing to fret about.',
+      choices: [
+        { label: 'Tell me about getting out of lockup', nextId: 'jail' },
+        { label: 'Tell me about Shady Rest & the Sheltons', nextId: 'shady_rest' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
 };
 
 const FALLBACK_NODE: DialogueNode = {
@@ -424,9 +492,12 @@ const FALLBACK_NODE: DialogueNode = {
 };
 
 export class LocalHistoricalDialogue implements DialogueProvider {
-  getNode(npcId: string, nodeId = 'root'): DialogueNode {
+  getNode(npcId: string, nodeId = 'root', tod?: TimeOfDay): DialogueNode {
     const tree = TREES[npcId];
     if (!tree) return FALLBACK_NODE;
+    if (nodeId === 'root' && (tod === 'golden' || tod === 'evening') && tree.root_dusk) {
+      return tree.root_dusk;
+    }
     return tree[nodeId] ?? tree.root ?? FALLBACK_NODE;
   }
 }

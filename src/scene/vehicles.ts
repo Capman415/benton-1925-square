@@ -1016,6 +1016,30 @@ export function buildVehicles(): VehicleSystem {
   return { group, parked, cruising, horseCart, loop, loopLength };
 }
 
+/** Parked pitch-black 1920s touring car for Charlie Birger's dusk/evening visit along the South Side curb. */
+export function buildBirgerTouringCar(): BuiltVehicle {
+  const sWalkN = LAYOUT.southFront - LAYOUT.sidewalk; // 156.3
+  const sCarZ = sWalkN - 3.2; // 153.1
+  const v = buildModelTGlb(0x0d0e12, true);
+  v.group.position.set(-45.5, 0, sCarZ);
+  v.group.rotation.y = 0; // parked flush facing East along the South curb
+  return v;
+}
+
+export function setSingleVehicleLights(v: BuiltVehicle, night: boolean, golden: boolean, active: boolean): void {
+  const hVal = !active ? 0.05 : night ? 2.1 : golden ? 0.85 : 0.05;
+  const tVal = !active ? 0.05 : night ? 1.5 : golden ? 0.55 : 0.05;
+  v.lastHeadEmissive = hVal;
+  for (const m of v.headlightMats) m.emissiveIntensity = hVal;
+  for (const m of v.tailLampMats) m.emissiveIntensity = tVal;
+  if (v.headlightBeams) {
+    for (const b of v.headlightBeams) b.visible = active && (night || golden);
+  }
+  if (v.headlightLight) {
+    v.headlightLight.intensity = !active ? 0 : night ? 14 : golden ? 5 : 0;
+  }
+}
+
 export function setVehiclesNight(sys: VehicleSystem, night: boolean, golden: boolean): void {
   const headEmissive = night ? 2.4 : golden ? 0.65 : 0.05;
   const tailEmissive = night ? 1.8 : golden ? 0.5 : 0.05;

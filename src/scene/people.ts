@@ -178,6 +178,7 @@ export interface BuiltNpc {
   patrolIdx: number;
   pauseTimer: number;
   lateralOffset: number;
+  onDuskPost: boolean;
 }
 
 export type CrowdSchedule = 'both' | 'day' | 'evening';
@@ -358,27 +359,36 @@ function addFaceDetails(headAnchor: THREE.Group, app: CharacterAppearance, meta:
 /**
  * Add period 1925 hat to the headAnchor (origin = head center, +Y up, +Z forward, world feet).
  */
-function addPeriodHat(headAnchor: THREE.Group, app: CharacterAppearance, meta: ModelMeta): void {
+function addPeriodHat(
+  headAnchor: THREE.Group,
+  app: CharacterAppearance,
+  meta: ModelMeta,
+  headTopLocalY?: number,
+): void {
   if (meta.hasBuiltInHat || app.hat === 'none') return;
   const r = meta.headRadius;
-  const crownY = r * 0.58;
+  // Seat every hat snugly across the forehead/crown: right above the eyes, covering the top of the hair, never floating
+  const crownY =
+    headTopLocalY !== undefined
+      ? headTopLocalY - r * 0.18
+      : r * 0.44;
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b1612, roughness: 0.72 });
 
   if (app.hat === 'boater') {
     const strawMat = new THREE.MeshStandardMaterial({ color: 0xe6d49c, roughness: 0.8 });
     const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.75 });
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.62, r * 1.64, 0.045, 18), strawMat);
-    brim.position.y = crownY + 0.02;
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.56, r * 1.58, 0.04, 18), strawMat);
+    brim.position.y = crownY;
     brim.castShadow = true;
     headAnchor.add(brim);
 
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.04, 0.25, 16), strawMat);
-    crown.position.y = crownY + 0.15;
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.08, 0.26, 16), strawMat);
+    crown.position.y = crownY + 0.13;
     crown.castShadow = true;
     headAnchor.add(crown);
 
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.075, 16), ribbonMat);
-    band.position.y = crownY + 0.09;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.09, r * 1.09, 0.07, 16), ribbonMat);
+    band.position.y = crownY + 0.065;
     headAnchor.add(band);
   } else if (app.hat === 'fedora') {
     const feltMat = new THREE.MeshStandardMaterial({
@@ -386,26 +396,26 @@ function addPeriodHat(headAnchor: THREE.Group, app: CharacterAppearance, meta: M
       roughness: 0.85,
     });
     const bandMat = new THREE.MeshStandardMaterial({ color: 0x181512, roughness: 0.78 });
-    const brimScale = app.sheriffHat ? 1.85 : 1.56;
+    const brimScale = app.sheriffHat ? 1.78 : 1.52;
     const brim = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * brimScale, r * (brimScale + 0.06), 0.05, 18),
+      new THREE.CylinderGeometry(r * brimScale, r * (brimScale + 0.06), 0.045, 18),
       feltMat,
     );
-    brim.position.y = crownY + 0.02;
+    brim.position.y = crownY;
     brim.rotation.x = app.sheriffHat ? 0.02 : 0.06;
     brim.castShadow = true;
     headAnchor.add(brim);
 
     const crown = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 0.88, r * 1.04, app.sheriffHat ? 0.38 : 0.32, 16),
+      new THREE.CylinderGeometry(r * 0.96, r * 1.12, app.sheriffHat ? 0.36 : 0.30, 16),
       feltMat,
     );
-    crown.position.y = crownY + (app.sheriffHat ? 0.22 : 0.19);
+    crown.position.y = crownY + (app.sheriffHat ? 0.17 : 0.14);
     crown.castShadow = true;
     headAnchor.add(crown);
 
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.03, r * 1.05, 0.07, 16), bandMat);
-    band.position.y = crownY + 0.08;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.11, r * 1.13, 0.065, 16), bandMat);
+    band.position.y = crownY + 0.05;
     headAnchor.add(band);
   } else if (app.hat === 'cap') {
     const capMat = new THREE.MeshStandardMaterial({
@@ -924,8 +934,9 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
       const headCenter = headWorldPos.clone();
       headCenter.y += meta.headCenterYOffset * (app.heightScale ?? 1);
       const headAnchor = makeBoneAnchor(headBone, headCenter, group);
+      const headTopLocalY = Math.max(0.08, Math.min(meta.headRadius * 1.15, targetH - headCenter.y));
       addFaceDetails(headAnchor, app, meta);
-      addPeriodHat(headAnchor, app, meta);
+      addPeriodHat(headAnchor, app, meta, headTopLocalY);
     }
 
     const chestBone = clone.getObjectByName('Chest') ?? clone.getObjectByName('Torso');
@@ -1071,11 +1082,11 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
   switch (spec.id) {
     case 'sheriff':
       return {
-        model: 'male-suit',
+        model: 'male-business', // clean-shaven base + silver mustache (no full beard)
         coat: 0x242830,
-        pants: 0x1c1e24,
+        tie: 0x1a1c20,
         hat: 'fedora',
-        hatColor: 0x26211c,
+        hatColor: 0x22201e,
         sheriffHat: true,
         badge: true,
         hairColor: 0xd0d0cc,
@@ -1085,21 +1096,21 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'mayor':
       return {
-        model: 'male-suit',
-        coat: 0x2a3342,
-        pants: 0x222936,
+        model: 'male-business', // clean-shaven suit & tie matching his real archival portrait
+        coat: 0x252a34,
+        tie: 0x1b1e24,
         hat: 'boater',
-        hairColor: 0x6b5c4e, // clean-shaven, matching his archival portrait
+        hairColor: 0x5c4f42,
         skinColor: 0xe6c3aa,
         heightScale: 1.01,
       };
     case 'saddler':
       return {
-        model: 'male-farmer',
-        coat: 0xcabca4,
+        model: 'male-sweater', // clean-shaven base + dark mustache, flat cap, cream shirt & leather apron
+        coat: 0xd8cdb8,
         pants: 0x3b2f24,
-        hat: 'none', // built-in brimmed hat
-        hatColor: 0x6c5840,
+        hat: 'cap',
+        hatColor: 0x4b3828,
         apron: 'leather',
         hairColor: 0x4a3525,
         mustache: true,
@@ -1108,74 +1119,87 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
     case 'clerk':
       return {
         model: 'male-business',
-        coat: 0x3e3a34,
-        tie: 0x382822,
-        hat: 'boater',
-        hairColor: 0x4a3c2e,
+        coat: 0x2a2826,
+        tie: 0x1c1a18,
+        hat: 'none', // bareheaded with wire-rim spectacles matching portrait
+        glasses: true,
+        hairColor: 0x3a2e24,
         skinColor: 0xebd0bc,
       };
     case 'usher':
       return {
         model: 'male-business',
-        coat: 0x6b1c24,
+        coat: 0x621c24,
         tie: 0xcfa442,
         hat: 'ushercap',
-        hatColor: 0x6b1c24,
+        hatColor: 0x621c24,
         goldTrim: true,
-        hairColor: 0x2c2218,
+        hairColor: 0x2a2018,
         skinColor: 0xe6c3aa,
       };
     case 'miner':
       return {
         model: 'male-farmer',
-        coat: 0x4c463e,
-        pants: 0x2c2c30,
-        hat: 'none', // built-in work hat
-        hatColor: 0x343230,
-        hairColor: 0x382c22,
+        coat: 0x403b36,
+        pants: 0x2a2c32,
+        hat: 'none', // built-in dark work hat
+        hatColor: 0x2c2a28,
+        hairColor: 0x362a20,
         mustache: true,
         skinColor: 0xd1a282,
       };
     case 'newsboy':
       return {
         model: 'male-sweater',
-        coat: 0x485666,
+        coat: 0x5a5046,
         pants: 0x34363a,
         hat: 'cap',
-        hatColor: 0x463c32,
+        hatColor: 0x4c4034,
         paperBag: true,
         hairColor: 0x5a3e28,
         skinColor: 0xebd0bc,
-        heightScale: 0.9,
+        heightScale: 0.88,
       };
     case 'sodajerk':
       return {
         model: 'male-business',
         coat: 0xf4f0e6,
-        tie: 0x1e1e22,
+        tie: 0x1a1a1e,
         hat: 'sodacap',
         apron: 'white',
-        hairColor: 0x3a281c,
+        hairColor: 0x38281c,
         skinColor: 0xebd0bc,
       };
     case 'librarian':
       return {
         model: 'female-formal',
-        coat: 0x3d4a5c,
-        hat: 'none', // model has its own bobbed hair
-        hairColor: 0x3a281c,
+        coat: 0x2d3542,
+        hat: 'none', // model has its own dark bobbed hair
+        hairColor: 0x261d18,
         skinColor: 0xebd0bc,
       };
     case 'doctor':
       return {
         model: 'male-business',
-        coat: 0x33302c,
-        tie: 0x4a2424,
+        coat: 0x282624,
+        tie: 0x1e1c1a,
         hat: 'fedora',
-        hatColor: 0x2c2824,
-        hairColor: 0x3c3028,
+        hatColor: 0x24201c,
+        glasses: true,
+        hairColor: 0x342820,
         mustache: true,
         skinColor: 0xe6c3aa,
+      };
+    case 'birger':
+      return {
+        model: 'male-business', // clean-shaven, dark suit/overcoat, fedora matching Wikimedia portrait
+        coat: 0x1a1c22,
+        tie: 0x3a2228,
+        hat: 'fedora',
+        hatColor: 0x16161a,
+        hairColor: 0x241d18,
+        skinColor: 0xe6c3aa,
+        heightScale: 1.0,
       };
     default:
       return {
@@ -1215,7 +1239,80 @@ export function buildNpc(spec: NpcSpec): BuiltNpc {
     patrolIdx: 0,
     pauseTimer: 2.5,
     lateralOffset: 0,
+    onDuskPost: false,
   };
+}
+
+export function setNpcTime(npc: BuiltNpc, tod: TimeOfDay): void {
+  const isDusk = tod === 'golden' || tod === 'evening';
+  if (npc.spec.duskOnly) {
+    npc.group.visible = isDusk;
+    if (!isDusk) npc.label.visible = false;
+  }
+  if (npc.spec.duskPos) {
+    if (isDusk) {
+      npc.onDuskPost = true;
+      npc.x = npc.spec.duskPos.x;
+      npc.z = npc.spec.duskPos.z;
+      npc.yaw = npc.spec.duskPos.yaw;
+      npc.vx = 0;
+      npc.vz = 0;
+      npc.group.position.set(npc.x, npc.spec.duskPos.y ?? 0.42, npc.z);
+      npc.group.rotation.y = npc.yaw;
+    } else {
+      npc.onDuskPost = false;
+      npc.x = npc.spec.x;
+      npc.z = npc.spec.z;
+      npc.yaw = npc.spec.yaw;
+      npc.vx = 0;
+      npc.vz = 0;
+      npc.patrolIdx = 0;
+      npc.pauseTimer = 2.0;
+      npc.group.position.set(npc.x, npc.spec.y ?? 0.42, npc.z);
+      npc.group.rotation.y = npc.yaw;
+    }
+  }
+}
+
+export interface BirgerAssociates {
+  group: THREE.Group;
+  rigs: Array<{ rig: SkeletalRig; x: number; y: number; z: number }>;
+}
+
+/** Two silent associates in dark overcoats & fedoras standing guard beside Charlie Birger's touring car at dusk. */
+export function buildBirgerAssociates(): BirgerAssociates {
+  const group = new THREE.Group();
+  const specs = [
+    { x: -49.5, y: 0.5, z: 158.1, yaw: Math.PI - 0.35, coat: 0x1e2026, hatColor: 0x18181c, hairColor: 0x2c241e, scale: 1.02 },
+    { x: -39.2, y: 0.5, z: 158.1, yaw: Math.PI + 0.12, coat: 0x262320, hatColor: 0x1c1916, hairColor: 0x382c22, scale: 0.99 },
+  ];
+  const rigs: Array<{ rig: SkeletalRig; x: number; y: number; z: number }> = [];
+  for (const s of specs) {
+    const rig = buildSkeletalRig(
+      {
+        model: 'male-business',
+        coat: s.coat,
+        tie: 0x1a181a,
+        hat: 'fedora',
+        hatColor: s.hatColor,
+        hairColor: s.hairColor,
+        skinColor: 0xd9ae8e,
+        heightScale: s.scale,
+      },
+      false,
+    );
+    rig.group.position.set(s.x, s.y, s.z);
+    rig.group.rotation.y = s.yaw;
+    group.add(rig.group);
+    rigs.push({ rig, x: s.x, y: s.y, z: s.z });
+  }
+  return { group, rigs };
+}
+
+export function updateBirgerAssociates(crew: BirgerAssociates, dt: number): void {
+  for (const item of crew.rigs) {
+    tickSkeletalRig(item.rig, dt, false, item.x, item.y, item.z);
+  }
 }
 
 /**
@@ -1307,7 +1404,7 @@ export function updateNpc(
     return;
   }
 
-  const patrol = npc.spec.patrol;
+  const patrol = npc.onDuskPost ? undefined : npc.spec.patrol;
   if (patrol && patrol.length > 1) {
     if (npc.pauseTimer > 0) {
       npc.pauseTimer -= dt;
@@ -1367,7 +1464,8 @@ export function updateNpc(
     npc.group.rotation.y = npc.yaw;
     tickSkeletalRig(npc.rig, dt, speed > 0.4, npc.x, npc.group.position.y, npc.z, speed / 3.4);
   } else {
-    npc.yaw = lerpYaw(npc.yaw, npc.spec.yaw, Math.min(1, dt * 3));
+    const idleYaw = npc.onDuskPost && npc.spec.duskPos ? npc.spec.duskPos.yaw : npc.spec.yaw;
+    npc.yaw = lerpYaw(npc.yaw, idleYaw, Math.min(1, dt * 3));
     npc.group.rotation.y = npc.yaw;
     npc.vx = 0;
     npc.vz = 0;

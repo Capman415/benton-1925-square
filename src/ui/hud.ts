@@ -5,6 +5,7 @@ import { INTERIOR_VIEWS, type InteriorViewId } from '../scene/courthouseInterior
 import { evidenceLabel, type BuildingSpec } from '../data/layout';
 import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
+import type { TimeOfDay } from '../scene/atmosphere';
 
 function renderTenants(spec: BuildingSpec): string {
   if (!spec.tenants || spec.tenants.length === 0) return '';
@@ -162,7 +163,10 @@ export class Hud {
   openInspect(spec: BuildingSpec): void {
     this.closeDialogue();
     const photo = spec.photoRef
-      ? `<img class="inspect-photo" src="${spec.photoRef}" alt="${spec.title} historical reference" />`
+      ? `<figure class="inspect-archival">
+          <img class="inspect-photo" src="${spec.photoRef}" alt="${esc(spec.photoCaption ?? spec.title)}" decoding="async" />
+          ${spec.photoCaption ? `<figcaption>${esc(spec.photoCaption)}</figcaption>` : ''}
+        </figure>`
       : '';
     this.inspectEl.innerHTML = `
       <button type="button" class="drawer-close" data-close="inspect">Close</button>
@@ -229,10 +233,10 @@ export class Hud {
     el.classList.toggle('active', active);
   }
 
-  openDialogue(npc: NpcSpec, provider: DialogueProvider): void {
+  openDialogue(npc: NpcSpec, provider: DialogueProvider, tod?: TimeOfDay): void {
     this.closeInspect();
     const renderNode = (nodeId: string) => {
-      const node = provider.getNode(npc.id, nodeId);
+      const node = provider.getNode(npc.id, nodeId, tod);
       const portraitHtml = npc.portrait
         ? `<figure class="portrait-card">
             <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="${npc.portraitKind === 'archival' ? 'Archival photograph of' : 'Illustrated 1925-style portrait of'} ${npc.name}" width="256" height="320" decoding="async" />

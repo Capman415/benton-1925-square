@@ -61,15 +61,18 @@ export const BUILDINGS: BuildingSpec[] = [
     canopy: false,
     brick: 0xd8c4a4,
     notes: 'Town founders: county assessor Walter S. Akin and John Ewing donated the 22 acres for the Benton town site (1991 Benton Sesquicentennial book). Library photos of the 1874 courthouse show two red-brick chimneys rising from the roof and white-globe cast-iron lamps flanking the front walk. Main entrance face is not named on the postcard; the south steps are an informed placement. Interior evidence: Directly documented from the 1874–75 building (145: A Documentary, 2020) are the 1st-floor main hallway & wooden Court Docket counter, the Records Vault lined with olive-green metal cubby shelving, the sweeping spiral walnut staircase (rendered in 1925 natural dark varnished walnut rather than its later slate-blue paint), and the tall paired arched courtroom windows with wide wooden blinds (preserved above the 1970s drop ceiling). The 2nd-floor two-story 1925 courtroom furnishings (judge’s bench, jury box, witness box, counsel tables, bar railing, and spectator pews) are reconstructed from Poor White Trash (2000) and period Illinois county courthouses. Streetscape: Prospects of Franklin County, Illinois (1912) records that “the public square and the principal thoroughfares have recently been paved at a cost of $80,000.00,” and that plans were ready for “a complete chain of concrete sidewalks”; the Sept 1925 Sanborn index lists “Paving 15-miles” and “Public lights: electric,” and labels the streets around the square 50 ft (probably a right-of-way width, not a sidewalk width). The c.1916 postcard shows ornamental three-globe lamp posts at the courthouse entrance, recreated here. The rectangular brick-paver roadway follows the 1912 South Main Street paving photo, but no source names the paving material on the square itself. Exact sidewalk widths, the lawn-walk width, the 1925 lamp style around the square (the fluted globe-top lamps are period-accurate infill), and any 1925 traffic signs remain unverified; city council minutes and paving/sidewalk ordinances at the Benton City Clerk’s office would settle them.',
-    photoRef: assetUrl('refs/courthouse-1916.jpg'),
+    photoRef: assetUrl('archival/courthouse-1874.webp'),
+    photoCaption: 'Archival Photo · 1874 Franklin County Courthouse',
   },
 
   north({
     id: 'n307', address: '307 Public Square', title: '307 North Side', x0: -145.4, x1: -123.9,
     stories: 2, height: 26, material: 'brick', occupancy: 'S (store)', business: 'Unnamed storefront',
-    businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
+    businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name. Earlier in the 1880s–1890s, wooden false-front shops including Webster’s Drug Store stood on this northwest corner overlooking the unpaved Square.',
     evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0x9a4a3a,
     notes: '2-story brick, 26 ft walls.',
+    photoRef: assetUrl('archival/nw-square-webster-1880s.webp'),
+    photoCaption: 'Earlier on This Site (1880s–1890s) · Webster’s Drug Store & NW Square',
   }),
   north({
     id: 'n305', address: '305 Public Square', title: '305 North Side', x0: -121.4, x1: -103.6,
@@ -102,6 +105,8 @@ export const BUILDINGS: BuildingSpec[] = [
   }),
   north({
     id: 'bank', address: '204–205 Public Square', title: 'First National Bank Building',
+    photoRef: assetUrl('archival/first-national-bank-1920s.webp'),
+    photoCaption: 'Archival Photo · First National Bank Building, 1920s',
     x0: -2.6, x1: 74.5, stories: 6, height: 78, material: 'fireproof', depth: 86,
     occupancy: 'Bank Bldg. Built 1919. Fireproof. Brick walls, reinforced concrete frame.',
     business: 'First National Bank',
@@ -240,6 +245,8 @@ export const BUILDINGS: BuildingSpec[] = [
   }),
   west({
     id: 'w601', address: '602 Public Square', title: 'Hart Building', z0: 32.4, z1: 92.0,
+    photoRef: assetUrl('archival/hart-building-1912.webp'),
+    photoCaption: 'Archival Photo · Hart Building / Nolen Mercantile, 1912',
     stories: 2, height: 28, material: 'brick', occupancy: 'S; 2-rows iron posts, lot 46',
     business: 'Hart Building (Hart block)',
     businessNote: 'West Side of the Square, just south of West Main. The 1912 photo in the 1991 Sesquicentennial book shows this two-story, three-bay brick building as Nolen Mercantile Co., with window lettering “LADIES READY-TO-WEAR, DRY GOODS, SHOES” and “MENS FURNISHINGS, GROCERIES, FURNITURE.” The book notes it was later F. W. Woolworth and, by 1991, Hart & Hart Attorneys and Hart’s Hallmark. The 1918–1920 Scarab ads list Hart & Hart, Lawyers, “Hart Building, West Side of Square.” Hart & Hart was founded by William Henry Hart (born 1862), admitted to the bar in the late 1880s and elected county judge in 1898; his son William W. was the junior member around 1920, and City Attorney Marion Hart was in the city’s January 1925 delegation to the Illinois Firemen’s Convention. 1923: Dr. Hart’s Drug Store, “New Building, W. Side Square.” The 1948 directory lists the Hart Building at 602 Public Square.',
@@ -410,7 +417,7 @@ export const BUILDINGS: BuildingSpec[] = [
   south({
     id: 's806', address: '806 Public Square', title: 'A. D. Jackson Saddlery', x0: -66.2, x1: -46.7,
     stories: 2, height: 30, material: 'brick', occupancy: 'S; canopy',
-    business: 'A. D. Jackson Saddlery Co.', businessNote: 'East end of the saddlery canopy.',
+    business: 'A. D. Jackson Saddlery Co.', businessNote: 'East end of the saddlery canopy. Founded by A. D. Jackson (1829–1906) in 1855 and operated in 1925 by his son Charles A. Jackson (born 1866).',
     evidence: 'B', sign: 'SADDLERY', awning: true, canopy: true, brick: 0x6e342a,
     notes: '2-story brick.',
   }),
@@ -436,7 +443,8 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'Largest building on the square. Benton’s first Public Library opened here August 15, 1924, in rooms 27–29, under librarian Miss Helen S. Dickson. The 1916–1920 yearbook ads name many lawyers, abstract companies and a dentist with offices in the Ward Building. The 1948 directory lists the Ward Building at 904–906 Public Square with the Masonic Temple upstairs.',
     tenantSource: 'Offices advertised in the 1916 Notneb, 1917–1918 yearbooks and 1919–1920 Scarab.',
     tenants: [
-      { name: 'Benton Public Library', detail: 'Rooms 27–29, opened August 15, 1924 · librarian Miss Helen S. Dickson', source: '1924 records' },
+      { name: 'Benton Public Library', detail: 'Rooms 27–29, opened August 15, 1924 · librarian Miss Helen S. Dickson (hired spring 1924 at $1,500/yr)', source: '1924 records' },
+      { name: 'American Legion Post 280', detail: 'Club room in the Ward Building (Dec. 1925)', source: 'Legion Centennial Archive' },
       { name: 'Hudson & Stilley', detail: 'Room 31 · Complete abstracts of title', source: '1916 Notneb' },
       { name: 'Henry Hudson', detail: 'Room 32 · Abstracts, titles to land or lots', source: '1920 Scarab' },
       { name: 'Franklin County Abstract Co.', detail: 'Room 33 · “Abstracts Correctly Made by Lawyers who Know How”', source: '1916 Notneb' },
@@ -507,7 +515,8 @@ export const BUILDINGS: BuildingSpec[] = [
     canopy: false,
     brick: 0x6a3228,
     notes: '3 stories, 40 ft at the west office portion. Stage at the east end with asbestos curtain. Marquee on the north wall.',
-    photoRef: assetUrl('refs/capitol-theatre-exterior-1924.png'),
+    photoRef: assetUrl('archival/capitol-theatre.webp'),
+    photoCaption: 'Archival Photo · Capitol Theatre',
   },
   {
     id: 'cap-west',

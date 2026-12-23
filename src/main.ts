@@ -352,7 +352,7 @@ applyGraphics(gfxMode);
 function openNpcChat(npc: NpcSpec): void {
   world.activeDialoguePedestrianId = null;
   world.activeDialogueNpcId = npc.id;
-  hud.openDialogue(npc, dialogue);
+  hud.openDialogue(npc, dialogue, world.tod);
 }
 
 function openPedestrianChat(ped: Pedestrian): string {
@@ -367,6 +367,7 @@ function findNearestNpc(maxDist: number) {
   let best = null;
   let bestD = maxDist;
   for (const n of world.npcs) {
+    if (!n.group.visible) continue;
     const d = Math.hypot(n.x - player.x, n.z - player.z);
     if (d < bestD) {
       bestD = d;
@@ -580,6 +581,7 @@ declare global {
       enterCourthouse: (view?: InteriorViewId) => void;
       exitCourthouse: () => void;
       openDialogue: (npcId: string) => void;
+      openInspect: (buildingId: string) => void;
       openPedestrianRemark: (index?: number) => { id: string; name: string; role: string; remark: string; isStudent: boolean } | null;
       getNpcPos: (npcId: string) => { x: number; z: number } | null;
       highlightState: () => { hover: string | null; selected: string | null };
@@ -607,6 +609,10 @@ window.__benton = {
   },
   enterCourthouse: (view = 'hallway') => enterCourthouse(view),
   exitCourthouse: () => exitCourthouse(),
+  openInspect: (buildingId) => {
+    const b = buildingById(buildingId);
+    if (b) hud.openInspect(b);
+  },
   openDialogue: (npcId) => {
     const npc = NPCS.find((n) => n.id === npcId);
     if (npc) openNpcChat(npc);

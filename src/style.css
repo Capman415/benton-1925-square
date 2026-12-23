@@ -105,7 +105,30 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 .drawer dt { color: #6a5430; }
 .drawer dd { margin: 0; }
 .note { font-size: 0.9rem; color: #4a3c28; }
-.inspect-photo { width: 100%; margin: 0.5rem 0; border: 1px solid #c8b48a; }
+.inspect-archival {
+  margin: 0.65rem 0 0.75rem;
+  padding: 6px 6px 5px;
+  background: linear-gradient(160deg, #efe3c6, #dcc9a0);
+  border: 1px solid #8a7040;
+  box-shadow: inset 0 0 0 2px #f7efdc, inset 0 0 0 3px #a88a50, 0 2px 8px #0003;
+}
+.inspect-photo {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  object-position: center;
+  border: 1px solid #7d663a;
+  background: #221c14;
+}
+.inspect-archival figcaption {
+  margin-top: 5px;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: #4f3d21;
+  font-style: italic;
+  text-align: center;
+}
 .speech { line-height: 1.45; }
 .questions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0; }
 .questions button { color: var(--ink); background: #efe4cc; }
