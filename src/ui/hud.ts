@@ -29,6 +29,21 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+const SUBMIT_FORM_BASE =
+  'https://docs.google.com/forms/d/e/1FAIpQLScjIGrLQude0OIGSaFPvsV8EtFj5JFA8wKTvrJOvKpKSdANZA/viewform?usp=pp_url&entry.1868000717=';
+
+/** Pre-filled Google Form link so visitors can send a photo, memory, or correction for this building. */
+function renderSubmitMemory(spec: BuildingSpec): string {
+  const address = (spec.address ?? '').trim();
+  const label = address ? `${spec.title} (${address})` : spec.title;
+  const href = SUBMIT_FORM_BASE + encodeURIComponent(label);
+  return `
+      <div class="submit-memory">
+        <a class="submit-memory-btn" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Submit a Photo or Memory</a>
+        <p class="submit-memory-caption">Have an old photo, family story, or correction for this spot?</p>
+      </div>`;
+}
+
 export class Hud {
   private inspectEl = document.getElementById('inspect')!;
   private dialogueEl = document.getElementById('dialogue')!;
@@ -184,6 +199,7 @@ export class Hud {
       ${renderTenants(spec)}
       <p class="note">${spec.notes}</p>
       ${spec.id === 'courthouse' ? '<button type="button" class="hud-btn" data-enter-courthouse="1" style="margin-top:0.6rem;width:100%">Enter 1925 Courthouse Interior</button>' : ''}
+      ${renderSubmitMemory(spec)}
     `;
     this.inspectEl.classList.remove('hidden');
     this.onInspectOpen(spec.id);

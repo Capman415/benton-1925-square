@@ -205,3 +205,35 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   .dialogue-head { gap: 0.55rem; }
   .dialogue h2 { font-size: 1.05rem; }
 }
+
+/* Community submission link at the bottom of every building info card */
+.submit-memory {
+  margin: 0.9rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid #c8b48a;
+  text-align: center;
+}
+.submit-memory-btn {
+  display: block;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  color: #2e2210;
+  background: linear-gradient(180deg, #f0d78a, #d4b36a);
+  border: 1px solid #8a7040;
+  box-shadow: inset 0 0 0 1px #f7efdc, 0 1px 3px #0003;
+  cursor: pointer;
+}
+.submit-memory-btn:hover, .submit-memory-btn:focus-visible {
+  background: linear-gradient(180deg, #f6e3a4, #e0c27a);
+  outline: 2px solid #8a7040;
+  outline-offset: 1px;
+}
+.submit-memory-caption {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  font-style: italic;
+  color: #6a5430;
+}
