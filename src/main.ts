@@ -20,8 +20,36 @@ import { BuildingHighlight } from './scene/buildingHighlight';
 import type { BuildingSpec } from './data/layout';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Graphics quality: 'auto' keeps phones crisp but caps high-DPI laptop/Chromebook screens,
+// 'high' is the original full-resolution look, 'smooth' lowers resolution + shadows for slower GPUs.
+type GfxMode = 'auto' | 'high' | 'smooth';
+const GFX_KEY = 'benton1925.graphics';
+function loadGfx(): GfxMode {
+  try {
+    const v = localStorage.getItem(GFX_KEY);
+    if (v === 'auto' || v === 'high' || v === 'smooth') return v;
+  } catch {
+    /* storage unavailable */
+  }
+  return 'auto';
+}
+let gfxMode: GfxMode = loadGfx();
+function pixelRatioFor(mode: GfxMode): number {
+  const dpr = window.devicePixelRatio || 1;
+  if (mode === 'high') return Math.min(dpr, 2);
+  if (mode === 'smooth') return Math.min(dpr, 1);
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const wide = Math.max(window.innerWidth, window.innerHeight) > 1400;
+  if (!coarse && wide) return Math.min(dpr, 1.25);
+  return Math.min(dpr, 1.5);
+}
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: gfxMode !== 'smooth',
+  alpha: false,
+  powerPreference: 'high-performance',
+});
+renderer.setPixelRatio(pixelRatioFor(gfxMode));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -36,6 +64,9 @@ const player = new PlayerRig(camera, canvas);
 const dialogue = new LocalHistoricalDialogue();
 const soundscape = new Soundscape();
 const raycaster = new THREE.Raycaster();
+// Hover picking tests only the drawn layer: merged-away source meshes sit on layer 1, so a
+// trackpad hover skips ~11,000 hidden detail meshes while hitting exactly what a click would.
+const hoverRaycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
 hud.setLoading('Raising the courthouse…');
@@ -57,6 +88,7 @@ const highlight = new BuildingHighlight(
   renderer.getPixelRatio(),
 );
 highlight.buildFrom([world.scene]);
+
 let selectedBuildingId: string | null = null;
 
 hud.onInspectOpen = (id) => {
@@ -83,9 +115,9 @@ type PickTarget =
   | { kind: 'pedestrian'; id: string }
   | { kind: 'building'; id: string };
 
-/** Same priority as clicking: first tagged object along the ray wins (NPCs before buildings behind them). */
-function pickTarget(): PickTarget | null {
-  const hits = raycaster.intersectObjects(world.pickables, true);
+/** Hover pick with click-identical accuracy, skipping hidden merged-away source meshes. */
+function pickHoverTarget(): PickTarget | null {
+  const hits = hoverRaycaster.intersectObjects(world.pickables, true);
   for (const hit of hits) {
     let obj: THREE.Object3D | null = hit.object;
     while (obj) {
@@ -107,10 +139,15 @@ let lastHoverCheck = 0;
 let hoverBuildingId: string | null = null;
 let hoverOverNpc = false;
 
+let lastMoveX = -1e9;
+let lastMoveY = -1e9;
 canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch') return;
   hoverX = e.clientX;
   hoverY = e.clientY;
+  if (Math.hypot(hoverX - lastMoveX, hoverY - lastMoveY) < 3) return;
+  lastMoveX = hoverX;
+  lastMoveY = hoverY;
   hoverDirty = true;
 });
 canvas.addEventListener('pointerleave', () => {
@@ -152,14 +189,14 @@ function updateHover(now: number): void {
   } else {
     hud.setCrosshair(false, false);
     if (!hoverDirty || pointerHeld) return;
-    if (now - lastHoverCheck < 45) return;
+    if (now - lastHoverCheck < 50) return;
     lastHoverCheck = now;
     hoverDirty = false;
     pointer.x = (hoverX / window.innerWidth) * 2 - 1;
     pointer.y = -(hoverY / window.innerHeight) * 2 + 1;
   }
-  raycaster.setFromCamera(pointer, camera);
-  const target = pickTarget();
+  hoverRaycaster.setFromCamera(pointer, camera);
+  const target = pickHoverTarget();
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   if (target?.kind === 'building') {
     const spec = buildingById(target.id);
@@ -273,6 +310,37 @@ document.getElementById('btn-lock')?.addEventListener('click', () => {
   player.toggleLock();
 });
 document.getElementById('btn-help')?.addEventListener('click', () => hud.toggleHelp());
+
+const gfxBtn = document.getElementById('btn-gfx');
+const gfxLabel = (m: GfxMode) => (m === 'auto' ? 'Graphics: Auto' : m === 'high' ? 'Graphics: High' : 'Graphics: Smooth');
+function applyGraphics(mode: GfxMode): void {
+  gfxMode = mode;
+  renderer.setPixelRatio(pixelRatioFor(mode));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const sun = world.atmosphere.sun;
+  const shadowSize = mode === 'smooth' ? 1024 : 2048;
+  if (sun.shadow.mapSize.x !== shadowSize) {
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+  }
+  highlight.setSize(window.innerWidth, window.innerHeight, renderer.getPixelRatio());
+  if (gfxBtn) {
+    gfxBtn.textContent = gfxLabel(mode);
+    gfxBtn.setAttribute('title', 'Graphics quality: Auto picks a sharp but lighter resolution on big laptop/Chromebook screens. Click to switch Auto / High / Smooth.');
+  }
+  try {
+    localStorage.setItem(GFX_KEY, mode);
+  } catch {
+    /* ignore */
+  }
+}
+gfxBtn?.addEventListener('click', () => {
+  const order: GfxMode[] = ['auto', 'high', 'smooth'];
+  applyGraphics(order[(order.indexOf(gfxMode) + 1) % order.length]);
+});
+if (gfxBtn) gfxBtn.textContent = gfxLabel(gfxMode);
+applyGraphics(gfxMode);
 
 function openNpcChat(npc: NpcSpec): void {
   world.activeDialoguePedestrianId = null;
@@ -421,6 +489,7 @@ canvas.addEventListener('pointerup', (e) => {
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatioFor(gfxMode));
   renderer.setSize(window.innerWidth, window.innerHeight);
   highlight.setSize(window.innerWidth, window.innerHeight, renderer.getPixelRatio());
 });

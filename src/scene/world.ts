@@ -3,6 +3,15 @@ import { BUILDINGS } from '../data/buildings';
 import { NPCS } from '../data/npcs';
 import { evidenceColor } from '../data/layout';
 import { TextureBank } from './textures';
+import {
+  batchDynamicUnit,
+  batchStaticMeshes,
+  countShadowCasters,
+  freezeStaticMatrices,
+  markDynamic,
+  reduceShadowCasters,
+  type OptimizeStats,
+} from './optimize';
 import { buildCourthouse, setCourthouseNight, type CourthouseBuild } from './courthouse';
 import { buildLawnFlags, type LawnFlags } from './flags';
 import {
@@ -50,6 +59,9 @@ export class World {
   readonly buildings: BuiltBuilding[] = [];
   readonly npcs: BuiltNpc[] = [];
   readonly pickables: THREE.Object3D[] = [];
+  optimizeStats: OptimizeStats | null = null;
+  /** Material that Evidence mode tints on the courthouse (captured before batching). */
+  courthouseEvidenceMat!: THREE.MeshStandardMaterial;
   courthouse!: CourthouseBuild;
   lawnFlags!: LawnFlags;
   capitol!: CapitolBuild;
@@ -87,6 +99,8 @@ export class World {
     this.scene.add(this.vehicles.group);
 
     this.courthouse = buildCourthouse(this.bank);
+    this.courthouseEvidenceMat = (this.courthouse.group.children[0] as THREE.Mesh)
+      .material as THREE.MeshStandardMaterial;
     this.scene.add(this.courthouse.group);
     this.pickables.push(this.courthouse.group);
 
@@ -114,6 +128,40 @@ export class World {
     this.pickables.push(this.crowd.group);
 
     applyTimeOfDay(this.atmosphere, this.tod, renderer);
+    this.optimize();
+  }
+
+  /** One-time performance pass: fewer shadow casters, merged static meshes, hover pick proxies. */
+  optimize(): void {
+    const shadowBefore = countShadowCasters(this.scene);
+    const dynamicRoots = new Set<THREE.Object3D>([
+      this.vehicles.group,
+      this.crowd.group,
+      ...this.npcs.map((n) => n.group),
+    ]);
+    markDynamic(this.lawnFlags.group);
+    markDynamic(this.sidewalkProps.barberCylinder);
+    this.skyHorizon.group.traverse((o) => {
+      // Drifting cloud layers rotate every frame.
+      if ((o as THREE.Mesh).isMesh && o.renderOrder === -15) markDynamic(o);
+    });
+    const staticRoots = this.scene.children.filter(
+      (c) => !dynamicRoots.has(c) && !(c as THREE.Light).isLight,
+    );
+    reduceShadowCasters(staticRoots, dynamicRoots);
+    const batch = batchStaticMeshes(staticRoots, dynamicRoots, 80);
+    // Vehicles and people: merge rigid parts inside each car / cart / horse / person.
+    for (const unit of dynamicRoots) {
+      for (const child of unit.children) batchDynamicUnit(child);
+    }
+    freezeStaticMatrices(this.scene, dynamicRoots);
+    syncPointLightVisibility(this.scene);
+    this.optimizeStats = {
+      shadowCastersBefore: shadowBefore,
+      shadowCastersAfter: countShadowCasters(this.scene),
+      mergedSources: batch.sources,
+      mergedMeshes: batch.merged,
+    };
   }
 
   setTime(tod: TimeOfDay, renderer: THREE.WebGLRenderer): void {
@@ -130,6 +178,7 @@ export class World {
     setVehiclesNight(this.vehicles, night, golden);
     setCrowdTime(this.crowd, tod);
     this.skyHorizon.setTime(tod);
+    syncPointLightVisibility(this.scene);
   }
 
   setEvidence(on: boolean): void {
@@ -137,8 +186,7 @@ export class World {
     for (const b of this.buildings) {
       tintBuilding(b, on ? evidenceColor(b.spec.evidence) : null);
     }
-    const courtMat = (this.courthouse.group.children[0] as THREE.Mesh)
-      .material as THREE.MeshStandardMaterial;
+    const courtMat = this.courthouseEvidenceMat;
     courtMat.emissive = new THREE.Color(on ? evidenceColor('A') : 0x000000);
     courtMat.emissiveIntensity = on ? 0.28 : 0;
   }
@@ -170,4 +218,15 @@ export class World {
       npc.label.visible = d < 22;
     }
   }
+}
+
+/**
+ * A PointLight with intensity 0 still costs every lit fragment in Three.js. Hide unlit lamps
+ * (daytime streetlamps, daytime headlights) so they drop out of the lighting shader entirely.
+ */
+function syncPointLightVisibility(scene: THREE.Scene): void {
+  scene.traverse((o) => {
+    const l = o as THREE.PointLight;
+    if (l.isPointLight) l.visible = l.intensity > 0.001;
+  });
 }

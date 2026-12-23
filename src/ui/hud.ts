@@ -364,7 +364,7 @@ export class Hud {
     const [pxm, pzm] = to(px, pz);
     ctx.save();
     ctx.translate(pxm, pzm);
-    ctx.rotate(-yaw);
+    ctx.rotate(yaw); // point toward the direction the player is facing
     ctx.fillStyle = '#1c2418';
     ctx.beginPath();
     ctx.moveTo(0, -7);
