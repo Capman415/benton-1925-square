@@ -900,7 +900,7 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
 // 2. PHOTO-MATCHED 2ND-FLOOR FACADE ARCHETYPES (Photos 3-9)
 // ============================================================================
 
-function addCurvedArchedWindow(
+export function addCurvedArchedWindow(
   parent: THREE.Group,
   winMat: THREE.Material,
   hoodMat: THREE.Material,

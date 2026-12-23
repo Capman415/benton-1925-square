@@ -14,6 +14,7 @@ import {
   buildRecessedStorefront,
   buildUpperFacade,
   getBuildingArchitecture,
+  addCurvedArchedWindow,
 } from './facades';
 
 export interface BuiltBuilding {
@@ -166,6 +167,53 @@ function addBayWindow(
   }
 
   parent.add(bg);
+}
+
+/**
+ * West Main corner buildings (w506, w601) carry projecting 2nd-floor bay windows that were
+ * placed on top of the regular procedural upper-story windows. Remove every regular upper
+ * window assembly (pane, frame, sill, arch hood, lintel) whose horizontal footprint comes
+ * within `margin` of a bay window's outer trim (cap is bayW + 0.9 wide), and drop its panes
+ * from the night-glow window list.
+ */
+function removeUpperWindowsBehindBays(
+  facade: THREE.Group,
+  windows: THREE.Mesh[],
+  storeH: number,
+  bays: Array<{ x: number; w: number }>,
+  margin = 1.5,
+): void {
+  facade.updateMatrixWorld(true);
+  const inv = facade.matrixWorld.clone().invert();
+  const localBox = (obj: THREE.Object3D) => {
+    const b = new THREE.Box3().setFromObject(obj);
+    return b.applyMatrix4(inv);
+  };
+  const doomed: THREE.Object3D[] = [];
+  for (const child of facade.children) {
+    if (!(child instanceof THREE.Group)) continue;
+    let isWindow = false;
+    child.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && windows.includes(o as THREE.Mesh)) isWindow = true;
+    });
+    if (!isWindow) continue;
+    const box = localBox(child);
+    if (box.max.y < storeH) continue; // ground floor
+    for (const bay of bays) {
+      const half = (bay.w + 0.9) / 2 + margin;
+      if (box.max.x > bay.x - half && box.min.x < bay.x + half) {
+        doomed.push(child);
+        break;
+      }
+    }
+  }
+  for (const g of doomed) {
+    g.traverse((o) => {
+      const i = windows.indexOf(o as THREE.Mesh);
+      if (i >= 0) windows.splice(i, 1);
+    });
+    facade.remove(g);
+  }
 }
 
 export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBuilding {
@@ -502,11 +550,43 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   if (isWestMainCorner) {
     const bayY = storeH + (h - storeH) * 0.54;
     const bayH = Math.min(8.6, (h - storeH) * 0.62);
-    if (spec.id === 'w506') {
-      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, 0, bayY, 9.2, bayH, 2.8, spec.id, windows);
-    } else {
-      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, width / 2 - 11.5, bayY, 9.6, bayH, 2.8, spec.id, windows);
-      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, -width / 2 + 16, bayY, 9.6, bayH, 2.8, spec.id, windows);
+    const frontBays: Array<{ x: number; w: number }> =
+      spec.id === 'w506'
+        ? [{ x: 0, w: 9.2 }]
+        : [
+            { x: width / 2 - 11.5, w: 9.6 },
+            { x: -width / 2 + 16, w: 9.6 },
+          ];
+    // Clear the regular 2nd-story windows (and their sills/arches) that sit behind the bays.
+    removeUpperWindowsBehindBays(facade, windows, storeH, frontBays);
+    for (const bay of frontBays) {
+      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, bay.x, bayY, bay.w, bayH, 2.8, spec.id, windows);
+    }
+
+    if (spec.id === 'w601') {
+      // Re-space the Hart Block's arched upper windows into the open brick piers: one narrow
+      // window centered on the south end pier, and the tripartite group centered in the wide
+      // pier between the two bays (the north end pier beside the West Main corner is too
+      // narrow for a window with proper clearance, so it stays plain brick).
+      const whiteTrim = new THREE.MeshStandardMaterial({ color: 0xdccbaa, roughness: 0.62 });
+      const yBase = storeH + (h - storeH) * 0.48 - 0.4;
+      const southBay = frontBays[1];
+      const northBay = frontBays[0];
+      const pierL = -width / 2 + 1.4;
+      const pierR = southBay.x - (southBay.w + 0.9) / 2;
+      const endX = (pierL + pierR) / 2;
+      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, endX, yBase - 0.15, 2.6, 5.9, 0.62, spec.id));
+
+      const gapL = southBay.x + (southBay.w + 0.9) / 2;
+      const gapR = northBay.x - (northBay.w + 0.9) / 2;
+      const gx = (gapL + gapR) / 2;
+      const centerW = 5.0;
+      const sideW = 2.6;
+      const sideOff = centerW / 2 + sideW / 2 + 1.5;
+      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, gx, yBase + 0.3, centerW, 6.6, centerW * 0.4, spec.id));
+      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, gx - sideOff, yBase - 0.15, sideW, 5.9, 0.62, spec.id));
+      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, gx + sideOff, yBase - 0.15, sideW, 5.9, 0.62, spec.id));
+      facade.userData.hartMiddleX = gx;
     }
 
     const sideDir = spec.id === 'w506' ? 1 : -1;
@@ -584,7 +664,10 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const stripeMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.8, side: THREE.DoubleSide });
     const upperTop = h - 2.6;
     const winTop = storeH + (h - storeH) * 0.86;
-    for (const bcx of [-width / 3, 0, width / 3]) {
+    // Only the pier between the two projecting bay windows keeps its 1912 panel + striped
+    // awning; the outer two panels/awnings would run straight through the bay windows.
+    const midX = (facade.userData.hartMiddleX as number | undefined) ?? 0;
+    for (const bcx of [midX]) {
       const baySpan = width / 3 - 4.2;
       const pTop = upperTop;
       const pBot = Math.min(upperTop - 1.2, Math.max(storeH + 9.2, winTop + 0.6));
@@ -598,14 +681,15 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       }
       // Striped awning over each upper-floor window group
       const aw = Math.min(baySpan, 15);
-      const ay = storeH + (h - storeH) * 0.74;
+      // Hang the awning just above the arched window heads (it used to cut across them).
+      const ay = storeH + (h - storeH) * 0.74 + 2.0;
       const slope = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.16, 3.0), stripeMat);
       slope.position.set(bcx, ay, 1.5);
-      slope.rotation.x = 0.42;
+      slope.rotation.x = 0.2;
       slope.castShadow = true;
       facade.add(slope);
       const val = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.8, 0.12), stripeMat);
-      val.position.set(bcx, ay - 0.95, 2.95);
+      val.position.set(bcx, ay - 0.62, 2.95);
       facade.add(val);
     }
   }
