@@ -2,7 +2,7 @@ import { assetUrl } from '../assetUrl';
 import { BUILDINGS } from '../data/buildings';
 import { LANDMARKS } from '../data/landmarks';
 import { INTERIOR_VIEWS, type InteriorViewId } from '../scene/courthouseInterior';
-import { evidenceLabel, type BuildingSpec } from '../data/layout';
+import { archivalPhotos, evidenceLabel, type ArchivalPhoto, type BuildingSpec } from '../data/layout';
 import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from '../scene/atmosphere';
@@ -44,6 +44,54 @@ function renderSubmitMemory(spec: BuildingSpec): string {
       </div>`;
 }
 
+function photoMeta(p: ArchivalPhoto): string {
+  return [p.year, p.source].filter((v): v is string => Boolean(v && v.trim())).join(' · ');
+}
+
+function photoAlt(p: ArchivalPhoto, title: string): string {
+  return p.caption || title;
+}
+
+/** Archival photo gallery for the building info card (single photo, or main preview + thumbnail strip). */
+function renderGallery(spec: BuildingSpec): string {
+  const photos = archivalPhotos(spec);
+  if (photos.length === 0) return '';
+  const first = photos[0];
+  const multi = photos.length > 1;
+  const meta = photoMeta(first);
+  const thumbs = multi
+    ? `<div class="gallery-strip">
+        <button type="button" class="gallery-nav" data-gallery-prev aria-label="Previous photo">&#8249;</button>
+        <div class="gallery-thumbs" role="tablist" aria-label="Archival photos and plans">
+          ${photos
+            .map(
+              (p, i) =>
+                `<button type="button" class="gallery-thumb${i === 0 ? ' active' : ''}" data-gallery-thumb="${i}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" aria-label="Photo ${i + 1} of ${photos.length}: ${esc(photoAlt(p, spec.title))}"><img src="${esc(p.src)}" alt="" loading="lazy" decoding="async" /></button>`,
+            )
+            .join('')}
+        </div>
+        <button type="button" class="gallery-nav" data-gallery-next aria-label="Next photo">&#8250;</button>
+      </div>`
+    : '';
+  return `
+      <figure class="inspect-archival gallery${multi ? ' gallery-multi' : ''}" data-gallery>
+        <div class="gallery-head">
+          <span class="gallery-label">${multi ? 'Archival Photos &amp; Plans' : 'Archival Photo'}</span>
+          ${multi ? `<span class="gallery-counter" data-gallery-counter>1 / ${photos.length}</span>` : ''}
+        </div>
+        <button type="button" class="gallery-main" data-gallery-open aria-label="Open larger view">
+          <img class="inspect-photo" data-gallery-main src="${esc(first.src)}" alt="${esc(photoAlt(first, spec.title))}" decoding="async" />
+          <span class="gallery-zoom-hint" aria-hidden="true">&#9906; Click to zoom</span>
+        </button>
+        <figcaption>
+          <span class="gallery-caption" data-gallery-caption>${esc(first.caption)}</span>
+          <span class="gallery-meta" data-gallery-meta${meta ? '' : ' hidden'}>${esc(meta)}</span>
+        </figcaption>
+        ${thumbs}
+      </figure>`;
+}
+
+
 export class Hud {
   private inspectEl = document.getElementById('inspect')!;
   private dialogueEl = document.getElementById('dialogue')!;
@@ -59,6 +107,11 @@ export class Hud {
   onInspectOpen: (id: string) => void = () => undefined;
   onInspectClose: () => void = () => undefined;
   private hoverPillEl: HTMLElement | null = null;
+  private galleryPhotos: ArchivalPhoto[] = [];
+  private galleryIndex = 0;
+  private galleryTitle = '';
+  private lightboxEl: HTMLElement | null = null;
+  private lightboxReturnFocus: HTMLElement | null = null;
 
   mountLandmarks(): void {
     this.landmarksEl.innerHTML = LANDMARKS.map(
@@ -177,12 +230,10 @@ export class Hud {
 
   openInspect(spec: BuildingSpec): void {
     this.closeDialogue();
-    const photo = spec.photoRef
-      ? `<figure class="inspect-archival">
-          <img class="inspect-photo" src="${spec.photoRef}" alt="${esc(spec.photoCaption ?? spec.title)}" decoding="async" />
-          ${spec.photoCaption ? `<figcaption>${esc(spec.photoCaption)}</figcaption>` : ''}
-        </figure>`
-      : '';
+    this.galleryPhotos = archivalPhotos(spec);
+    this.galleryIndex = 0;
+    this.galleryTitle = spec.title;
+    const photo = renderGallery(spec);
     this.inspectEl.innerHTML = `
       <button type="button" class="drawer-close" data-close="inspect">Close</button>
       <p class="eyebrow">${spec.address}</p>
@@ -206,6 +257,7 @@ export class Hud {
   }
 
   closeInspect(): void {
+    this.closeLightbox();
     const wasOpen = !this.inspectEl.classList.contains('hidden');
     this.inspectEl.classList.add('hidden');
     if (wasOpen) this.onInspectClose();
@@ -335,7 +387,7 @@ export class Hud {
             <li>Evidence colors: gold photo-verified, blue Sanborn plus roster, tan inferred fronts.</li>
             <li>Time of day cycles Daylight, Golden Hour, and 1925 Evening.</li>
           </ul>
-          <p class="note">Massing follows the September 1925 Sanborn map. Only the courthouse, First National Bank Building, and Capitol Theatre have period facade photographs. South and west fronts are reconstructed.</p>
+          <p class="note">Massing follows the September 1925 Sanborn map. Period facade photographs from the 1912 <em>Prospects of Franklin County, Illinois</em> document the Courthouse, the Ward Building and its South Side neighbors, the Hart Building, the Warren &amp; Burkett block at the northwest corner, the South Main Street approach, and the Hotel McCreery / Post Office block that stood on the later Capitol Theatre site. The First National Bank Building and Capitol Theatre also have period photographs, and the Courthouse card includes the official 1941 WPA measured floor plans. Click any archival photo on a building card to view it full-size. Other fronts are reconstructed from the Sanborn map and business rosters.</p>
           <img class="inspect-photo" src="${assetUrl('refs/sanborn-1925-square-crop.jpg')}" alt="1925 Sanborn map of the Benton Public Square" />
         </div>
       `;
@@ -404,10 +456,216 @@ export class Hud {
     ctx.restore();
   }
 
+  /** Selects a photo in the open building card gallery (wraps around). */
+  private showGalleryPhoto(index: number): void {
+    const n = this.galleryPhotos.length;
+    if (n === 0) return;
+    this.galleryIndex = ((index % n) + n) % n;
+    const p = this.galleryPhotos[this.galleryIndex];
+    const main = this.inspectEl.querySelector<HTMLImageElement>('[data-gallery-main]');
+    if (main) {
+      main.src = p.src;
+      main.alt = photoAlt(p, this.galleryTitle);
+    }
+    const cap = this.inspectEl.querySelector<HTMLElement>('[data-gallery-caption]');
+    if (cap) cap.textContent = p.caption;
+    const meta = this.inspectEl.querySelector<HTMLElement>('[data-gallery-meta]');
+    if (meta) {
+      const text = photoMeta(p);
+      meta.textContent = text;
+      meta.hidden = !text;
+    }
+    const counter = this.inspectEl.querySelector<HTMLElement>('[data-gallery-counter]');
+    if (counter) counter.textContent = `${this.galleryIndex + 1} / ${n}`;
+    this.inspectEl.querySelectorAll<HTMLElement>('[data-gallery-thumb]').forEach((t) => {
+      const active = Number(t.dataset.galleryThumb) === this.galleryIndex;
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    if (this.lightboxOpen) this.renderLightbox();
+  }
+
+  get lightboxOpen(): boolean {
+    return Boolean(this.lightboxEl && !this.lightboxEl.classList.contains('hidden'));
+  }
+
+  private ensureLightbox(): HTMLElement {
+    if (this.lightboxEl) return this.lightboxEl;
+    const el = document.createElement('div');
+    el.id = 'lightbox';
+    el.className = 'lightbox hidden';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Archival photo viewer');
+    el.innerHTML = `
+      <button type="button" class="lightbox-close" data-lb="close" aria-label="Close photo viewer">&times; Close</button>
+      <button type="button" class="lightbox-arrow lightbox-prev" data-lb="prev" aria-label="Previous photo">&#8249;</button>
+      <div class="lightbox-stage" data-lb="stage">
+        <img class="lightbox-img" data-lb="img" alt="" draggable="false" />
+      </div>
+      <button type="button" class="lightbox-arrow lightbox-next" data-lb="next" aria-label="Next photo">&#8250;</button>
+      <div class="lightbox-bar">
+        <span class="lightbox-counter" data-lb="counter"></span>
+        <span class="lightbox-caption" data-lb="caption"></span>
+        <span class="lightbox-meta" data-lb="meta"></span>
+        <span class="lightbox-hint" data-lb="hint">Click image to zoom in / out &middot; &larr; &rarr; to browse &middot; Esc to close</span>
+      </div>`;
+    // Keep every pointer event inside the lightbox so nothing reaches the 3D canvas,
+    // pointer-lock look controls, or the info card underneath.
+    for (const type of ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'click', 'dblclick', 'wheel', 'contextmenu', 'touchstart', 'touchmove', 'touchend']) {
+      el.addEventListener(type, (e) => e.stopPropagation());
+    }
+    el.addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-lb]');
+      const kind = t?.dataset.lb;
+      if (kind === 'close') {
+        this.closeLightbox();
+      } else if (kind === 'prev') {
+        this.showGalleryPhoto(this.galleryIndex - 1);
+      } else if (kind === 'next') {
+        this.showGalleryPhoto(this.galleryIndex + 1);
+      } else if (kind === 'img') {
+        this.toggleLightboxZoom(e as MouseEvent);
+      } else if (!t || kind === 'stage') {
+        this.closeLightbox();
+      }
+    });
+    (document.getElementById('app') ?? document.body).appendChild(el);
+    this.lightboxEl = el;
+    return el;
+  }
+
+  private openLightbox(opener: HTMLElement): void {
+    if (this.galleryPhotos.length === 0) return;
+    const el = this.ensureLightbox();
+    this.lightboxReturnFocus = opener;
+    if (document.pointerLockElement) document.exitPointerLock();
+    el.classList.remove('hidden');
+    document.body.classList.add('lightbox-open');
+    this.renderLightbox();
+    el.querySelector<HTMLElement>('[data-lb="close"]')?.focus({ preventScroll: true });
+  }
+
+  closeLightbox(): void {
+    if (!this.lightboxEl || this.lightboxEl.classList.contains('hidden')) return;
+    this.lightboxEl.classList.add('hidden');
+    this.lightboxEl.classList.remove('zoomed');
+    document.body.classList.remove('lightbox-open');
+    const back = this.lightboxReturnFocus;
+    this.lightboxReturnFocus = null;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+  }
+
+  private renderLightbox(): void {
+    const el = this.lightboxEl;
+    const p = this.galleryPhotos[this.galleryIndex];
+    if (!el || !p) return;
+    const n = this.galleryPhotos.length;
+    el.classList.remove('zoomed');
+    const stage = el.querySelector<HTMLElement>('[data-lb="stage"]')!;
+    stage.scrollTop = 0;
+    stage.scrollLeft = 0;
+    const img = el.querySelector<HTMLImageElement>('[data-lb="img"]')!;
+    img.src = p.src;
+    img.alt = photoAlt(p, this.galleryTitle);
+    el.querySelector<HTMLElement>('[data-lb="caption"]')!.textContent = p.caption || this.galleryTitle;
+    const meta = el.querySelector<HTMLElement>('[data-lb="meta"]')!;
+    const metaText = photoMeta(p);
+    meta.textContent = metaText;
+    meta.hidden = !metaText;
+    el.querySelector<HTMLElement>('[data-lb="counter"]')!.textContent = n > 1 ? `${this.galleryIndex + 1} / ${n}` : '';
+    el.querySelectorAll<HTMLElement>('.lightbox-arrow').forEach((b) => b.classList.toggle('hidden', n < 2));
+    el.querySelector<HTMLElement>('[data-lb="hint"]')!.textContent =
+      n > 1 ? 'Click image to zoom in / out · ← → to browse · Esc to close' : 'Click image to zoom in / out · Esc to close';
+  }
+
+  /** Toggles between fit-to-screen and native-resolution view, centering on the clicked point. */
+  private toggleLightboxZoom(e: MouseEvent): void {
+    const el = this.lightboxEl;
+    if (!el) return;
+    const stage = el.querySelector<HTMLElement>('[data-lb="stage"]')!;
+    const img = el.querySelector<HTMLImageElement>('[data-lb="img"]')!;
+    if (el.classList.contains('zoomed')) {
+      el.classList.remove('zoomed');
+      stage.scrollTop = 0;
+      stage.scrollLeft = 0;
+      return;
+    }
+    const rect = img.getBoundingClientRect();
+    const fx = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
+    const fy = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
+    el.classList.add('zoomed');
+    stage.scrollLeft = fx * stage.scrollWidth - stage.clientWidth / 2;
+    stage.scrollTop = fy * stage.scrollHeight - stage.clientHeight / 2;
+  }
+
+  /** Capture-phase keys so Escape / arrows drive the lightbox without closing the card or moving the walker. */
+  private bindLightboxKeys(): void {
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (!this.lightboxOpen) return;
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.closeLightbox();
+        } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.showGalleryPhoto(this.galleryIndex + (e.code === 'ArrowRight' ? 1 : -1));
+        } else if (['ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE'].includes(e.code)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        } else if (e.code === 'Tab') {
+          const focusables = Array.from(
+            this.lightboxEl!.querySelectorAll<HTMLElement>('button:not(.hidden)'),
+          );
+          if (focusables.length) {
+            e.preventDefault();
+            const i = focusables.indexOf(document.activeElement as HTMLElement);
+            const next = e.shiftKey ? i - 1 : i + 1;
+            focusables[(next + focusables.length) % focusables.length].focus();
+          }
+        }
+      },
+      true,
+    );
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        if (!this.lightboxOpen) return;
+        if (['Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
+          e.stopImmediatePropagation();
+        }
+      },
+      true,
+    );
+  }
+
   bindChrome(): void {
+    this.bindLightboxKeys();
     this.inspectEl.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
       if (el.dataset.close === 'inspect') this.closeInspect();
+      const thumb = el.closest<HTMLElement>('[data-gallery-thumb]');
+      if (thumb) {
+        this.showGalleryPhoto(Number(thumb.dataset.galleryThumb));
+        return;
+      }
+      if (el.closest('[data-gallery-prev]')) {
+        this.showGalleryPhoto(this.galleryIndex - 1);
+        return;
+      }
+      if (el.closest('[data-gallery-next]')) {
+        this.showGalleryPhoto(this.galleryIndex + 1);
+        return;
+      }
+      const opener = el.closest<HTMLElement>('[data-gallery-open]');
+      if (opener) {
+        this.openLightbox(opener);
+        return;
+      }
       if (el.dataset.enterCourthouse === '1') {
         this.closeInspect();
         this.onToggleInterior();

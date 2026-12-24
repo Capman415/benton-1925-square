@@ -56,6 +56,27 @@ export interface BuildingTenant {
   source: string;
 }
 
+export interface ArchivalPhoto {
+  src: string;
+  caption: string;
+  /** Year or date range of the photograph / plan, e.g. "1912" or "c. 1916". */
+  year?: string;
+  /** Archival source, e.g. "The Prospects of Franklin County, Illinois (1912), p. 32". */
+  source?: string;
+}
+
+/**
+ * Normalizes a building's archival imagery: prefers `photoRefs`, and falls back to the
+ * legacy single `photoRef` / `photoCaption` pair so older entries keep working.
+ */
+export function archivalPhotos(
+  spec: Pick<BuildingSpec, 'photoRef' | 'photoCaption' | 'photoRefs'>,
+): ArchivalPhoto[] {
+  if (spec.photoRefs && spec.photoRefs.length > 0) return spec.photoRefs;
+  if (spec.photoRef) return [{ src: spec.photoRef, caption: spec.photoCaption ?? '' }];
+  return [];
+}
+
 export interface BuildingSpec {
   id: string;
   address: string;
@@ -80,6 +101,11 @@ export interface BuildingSpec {
   photoRef?: string;
   /** Caption shown beneath the archival photograph in the building info card. */
   photoCaption?: string;
+  /**
+   * Archival photographs / measured plans shown in the building info card gallery.
+   * When present, these are shown instead of the legacy single `photoRef`.
+   */
+  photoRefs?: ArchivalPhoto[];
   /** Verified upstairs / interior tenants, each with its archival source and year. */
   tenants?: BuildingTenant[];
   /** Short source note shown under the tenant roster heading. */

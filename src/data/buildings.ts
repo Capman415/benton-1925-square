@@ -1,4 +1,4 @@
-import { LAYOUT, type BuildingSpec } from './layout';
+import { LAYOUT, type ArchivalPhoto, type BuildingSpec } from './layout';
 import { assetUrl } from '../assetUrl';
 
 const NF = LAYOUT.northFront;
@@ -39,6 +39,125 @@ function east(
   return { ...rest, side: 'east', x0: EF, x1: EF + depth };
 }
 
+const COURTHOUSE_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/courthouse-1874.webp'),
+    caption: 'Archival photograph of the Franklin County Courthouse.',
+    source: 'Archival photograph',
+  },
+  {
+    src: assetUrl('archival/courthouse-1916.webp'),
+    caption: 'Postcard view of the Franklin County Courthouse, with the globe entrance lamps.',
+    year: 'c. 1916',
+    source: 'Period postcard, “Franklin County Courthouse, Benton, Ill.”',
+  },
+  {
+    src: assetUrl('archival/courthouse-1912-prospects.webp'),
+    caption: '“Franklin County Court House, Benton”: elevated three-quarter view showing the lawn, concrete perimeter and diagonal walks, and young lawn trees.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), p. 32',
+  },
+  {
+    src: assetUrl('archival/south-main-street-paving-1912.webp'),
+    caption: '“South Main Street, Benton (Paving)”: looking north up South Main to the Courthouse south entrance and south lawn, with the tall flagpole right of the entrance.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), p. 36',
+  },
+  {
+    src: assetUrl('archival/courthouse-wpa-1941-basement.webp'),
+    caption: 'Measured floor plan: Basement (Junk Room, Toilet, Furnace Room). The WPA notes no material changes were ever made to the building.',
+    year: '1941',
+    source: 'WPA, Inventory of the County Archives of Illinois, No. 28: Franklin County (1941), p. 87',
+  },
+  {
+    src: assetUrl('archival/courthouse-wpa-1941-first-floor.webp'),
+    caption: 'Measured floor plan: First Floor, with the north–south central hall, county offices and vaults, and the twin spiral stairs at the south entrance.',
+    year: '1941',
+    source: 'WPA, Inventory of the County Archives of Illinois, No. 28: Franklin County (1941), p. 88',
+  },
+  {
+    src: assetUrl('archival/courthouse-wpa-1941-second-floor.webp'),
+    caption: 'Measured floor plan: Second Floor, with the central Court Room, jurors’ rooms, and Judges’ Room.',
+    year: '1941',
+    source: 'WPA, Inventory of the County Archives of Illinois, No. 28: Franklin County (1941), p. 89',
+  },
+  {
+    src: assetUrl('archival/courthouse-wpa-1941-attic-mezzanine.webp'),
+    caption: 'Measured floor plan: Attic and the Highway Commissioner’s Office mezzanine in the south entrance tower.',
+    year: '1941',
+    source: 'WPA, Inventory of the County Archives of Illinois, No. 28: Franklin County (1941), p. 90',
+  },
+];
+
+const WARD_BLOCK_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ward-building-street-scene-1912.webp'),
+    caption: '“A Street Scene in Benton Today”: the 3-story Ward Building with its carved WARD BUILDING band, round 3rd-floor bullseye window and corbeled cornice, and the neighboring South Side storefronts with sidewalk canopies.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), PDF p. 4',
+  },
+];
+
+const WARREN_BURKETT_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/warren-burkett-1912.webp'),
+    caption: '“Warren and Burkett”: 2-story corner commercial block with a wraparound post-supported sidewalk canopy, stepped parapet, and projecting 2nd-floor bay windows.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), p. 42',
+  },
+  {
+    src: assetUrl('archival/nw-square-webster-1880s.webp'),
+    caption: 'Earlier on this northwest corner: wooden false-front shops, including Webster’s Drug Store, overlooking the unpaved Square.',
+    year: '1880s–1890s',
+    source: 'Archival photograph of the NW corner of the Square',
+  },
+];
+
+const HART_BUILDING_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/hart-building-1912.webp'),
+    caption: 'Hart Building / Nolen Mercantile, 1912: front elevation of the 2-story, 3-bay brick block.',
+    year: '1912',
+    source: 'Archival photograph, 1912',
+  },
+  {
+    src: assetUrl('archival/hart-williams-1912-prospects.webp'),
+    caption: '“Hart and Williams”: corner view of the 2-story dark brick Hart Building with three wide Chicago-style upper window bays and striped awnings.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), p. 42',
+  },
+];
+
+const SOUTH_MAIN_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/south-main-street-paving-1912.webp'),
+    caption: '“South Main Street, Benton (Paving)”: the South Main approach to the Square, with the corner buildings flanking the street, brick paving, and the Courthouse south entrance beyond.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), p. 36',
+  },
+];
+
+const CAPITOL_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/capitol-theatre.webp'),
+    caption: 'Archival photograph of the Capitol Theatre, with a matinee crowd outside.',
+    year: 'c. 1920s',
+    source: 'Archival photograph',
+  },
+  {
+    src: assetUrl('archival/capitol-theatre-exterior-1924.webp'),
+    caption: 'Exterior of the Capitol Theatre, showing the “Capitol Theatre” marquee.',
+    year: '1924',
+    source: 'Archival exterior photograph, 1924',
+  },
+  {
+    src: assetUrl('archival/hotel-mccreery-post-office-1912.webp'),
+    caption: 'Predecessor on this site: “Hotel McCreery, Benton”, the 3-story U-shaped brick courtyard block with the POST OFFICE in its center bay. It burned before November 1915 and the site was later rebuilt as the Capitol Theatre.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), p. 36',
+  },
+];
+
 export const BUILDINGS: BuildingSpec[] = [
   {
     id: 'courthouse',
@@ -61,8 +180,7 @@ export const BUILDINGS: BuildingSpec[] = [
     canopy: false,
     brick: 0xd8c4a4,
     notes: 'Primary architectural source: 1941 WPA Inventory of the County Archives of Illinois, No. 28: Franklin County (pp. 78–90), which includes measured floor plans of the Basement, First Floor, Second Floor, and Attic/Mezzanine plus full depository dimension tables and explicitly confirms that “no material changes were ever made to this building” across its sixty-five years of use—meaning the 1941 WPA plans match 1925 exactly. Exterior massing and fenestration are also verified against the 1912 Prospects of Franklin County photographs (pp. 32 & 36) and the c.1916 courthouse postcard. First Floor (14 ft ceilings): full North–South central hall flanked at the South entrance by twin curved walnut spiral staircases; West side houses West Wash Room (14×13×7), County Clerk’s Office (14×20×18, 4 windows), County Clerk’s East & West Vaults (12×18×21 & 12×21×21, concrete floors), and Tax Commission Office / Co. Clerk’s Workroom; East side houses East Wash Room (14×13×7), Circuit Clerk’s Office (14×20×18, 4 windows), Circuit Clerk’s South & East Vaults (12×18×11 & 14×21×12), Sheriff’s Office (14×14×18), and Sheriff’s South Room (14×18×6). Second Floor (14 ft+ ceiling): grand central Court Room flanked by North Jurors’ Room (14×26×12, 3 windows) + small washroom, West Jurors’ Room (14×21×13, 4 windows), and Judges’ Room (east wing, 4 windows), with the Highway Commissioner’s Office (10×12×24, 4 windows) on the South tower mezzanine between the 2nd floor and attic. Streetscape: 1912 Prospects notes the Square and thoroughfares were newly paved; c.1916 postcard shows 3-globe cast-iron entrance lamps and the tall white south-lawn flagpole.',
-    photoRef: assetUrl('archival/courthouse-1874.webp'),
-    photoCaption: 'Archival Photo · 1874–75 Franklin County Courthouse (verified with 1941 WPA plans, pp. 78–90)',
+    photoRefs: COURTHOUSE_PHOTOS,
   },
 
   north({
@@ -235,6 +353,7 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
     evidence: 'B', sign: 'BROWNING\'S BOOKS', awning: false, canopy: false, brick: 0x844032,
     notes: 'Blue Sanborn strip at the front; iron posts inside.',
+    photoRefs: WARREN_BURKETT_PHOTOS,
   }),
   west({
     id: 'w506', address: '506 Public Square', title: '506 West Side', z0: -40.8, z1: -17.8,
@@ -242,11 +361,11 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'West-side storefront', businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'A', sign: 'STORE', awning: false, canopy: true, brick: 0x7c3c2e,
     notes: '2 stories, 28 ft, corner on W. Main. Archival “Looking down West Main from Benton Square” photo confirms dark brick, projecting 2nd-floor bay window, dark canvas awning, and 3-light crossbar sidewalk lamps.',
+    photoRefs: WARREN_BURKETT_PHOTOS,
   }),
   west({
     id: 'w601', address: '602 Public Square', title: 'Hart Building', z0: 32.4, z1: 92.0,
-    photoRef: assetUrl('archival/hart-building-1912.webp'),
-    photoCaption: 'Archival Photo · Hart Building / Nolen Mercantile, 1912',
+    photoRefs: HART_BUILDING_PHOTOS,
     stories: 2, height: 28, material: 'brick', occupancy: 'S; 2-rows iron posts, lot 46',
     business: 'Hart Building (Hart block)',
     businessNote: 'West Side of the Square, just south of West Main. The 1912 photo in the 1991 Sesquicentennial book shows this two-story, three-bay brick building as Nolen Mercantile Co., with window lettering “LADIES READY-TO-WEAR, DRY GOODS, SHOES” and “MENS FURNISHINGS, GROCERIES, FURNITURE.” The book notes it was later F. W. Woolworth and, by 1991, Hart & Hart Attorneys and Hart’s Hallmark. The 1918–1920 Scarab ads list Hart & Hart, Lawyers, “Hart Building, West Side of Square.” Hart & Hart was founded by William Henry Hart (born 1862), admitted to the bar in the late 1880s and elected county judge in 1898; his son William W. was the junior member around 1920, and City Attorney Marion Hart was in the city’s January 1925 delegation to the Illinois Firemen’s Convention. 1923: Dr. Hart’s Drug Store, “New Building, W. Side Square.” The 1948 directory lists the Hart Building at 602 Public Square.',
@@ -427,6 +546,7 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'O. Q. Wilson, jeweler and optician', businessNote: 'May 1925 Benton Evening News ad: “O. Q. WILSON — The Up-to-Date Jeweler — South Side Square.” 1923 Scarab ad also S. Side Square. South side verified; exact door not printed, so placement on 807 (corner on S. Main) is tentative.',
     evidence: 'B', sign: 'O. Q. WILSON JEWELER', awning: false, canopy: true, brick: 0x8c4636,
     notes: '2 stories, 32 ft.',
+    photoRefs: SOUTH_MAIN_PHOTOS,
   }),
   south({
     id: 's901', address: '901 Public Square', title: 'J. V. Walker & Sons', x0: 25.6, x1: 47.4,
@@ -435,6 +555,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1925–26: men’s clothing, So. Side Square, Phone 374. Walker was in the Ward Building in 1922.',
     evidence: 'B', sign: 'J. V. WALKER & SONS', awning: true, canopy: false, brick: 0x6a342c,
     notes: '3-story south-side row; hall on the 3rd floor.',
+    photoRefs: SOUTH_MAIN_PHOTOS,
   }),
   south({
     id: 's902', address: '902–903 Public Square', title: 'Ward Building', x0: 47.4, x1: 84.7,
@@ -456,6 +577,7 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
     evidence: 'B', sign: 'WARD BUILDING', awning: false, canopy: false, brick: 0x5e3028,
     notes: '3 stories, 50 ft. Matched to 1912 Prospects of Franklin County street photo: carved WARD BUILDING limestone band above storefronts, round 3rd-floor bullseye window, wide Chicago-style window bays, and corbeled brick cornice.', depth: 92,
+    photoRefs: WARD_BLOCK_PHOTOS,
   }),
   south({
     id: 's904', address: '904 Public Square', title: 'Boys Candy Shop / Ward Building block', x0: 84.7, x1: 107.5,
@@ -463,6 +585,7 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'Boys Candy Shop', businessNote: 'May 1925 Benton Evening News ad: home-made candy, “Courtesy and Service Is Our Motto — Boys Candy Shop, South Side Square, Phone 70.” South side verified; exact door not printed. The ground-floor storefront sign previously read PUBLIC LIBRARY; the library occupied upstairs rooms 27–29 of the Ward Building from August 1924. Placement tentative.',
     evidence: 'B', sign: 'BOYS CANDY SHOP', awning: false, canopy: false, brick: 0x64342a,
     notes: 'Library rooms were upstairs in the Ward Building.',
+    photoRefs: WARD_BLOCK_PHOTOS,
   }),
   south({
     id: 's905', address: '905–906 Public Square', title: 'Cline-Vick Drug / Ward Building block', x0: 107.5, x1: 144.9,
@@ -470,6 +593,7 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'Cline-Vick Drug Co., The Rexall Store', businessNote: '1925 Scarab: “Dr. C. N. Stilley, Dentist, Located at Cline-Vick Drug Store, So. Side Square.” South side verified; exact door not printed. The 905–906 front previously had no sign. Placement tentative.',
     evidence: 'B', sign: 'CLINE-VICK DRUG', awning: false, canopy: false, brick: 0x5a2e26,
     notes: '3 stories, 50 ft.', depth: 90,
+    photoRefs: WARD_BLOCK_PHOTOS,
   }),
 
   {
@@ -515,8 +639,7 @@ export const BUILDINGS: BuildingSpec[] = [
     canopy: false,
     brick: 0x6a3228,
     notes: '3 stories, 40 ft at the west office portion. Stage at the east end with asbestos curtain. Marquee on the north wall.',
-    photoRef: assetUrl('archival/capitol-theatre.webp'),
-    photoCaption: 'Archival Photo · Capitol Theatre',
+    photoRefs: CAPITOL_PHOTOS,
   },
   {
     id: 'cap-west',
