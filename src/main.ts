@@ -655,7 +655,7 @@ declare global {
       setTime: (tod: 'day' | 'golden' | 'evening') => void;
       jump: (id: string) => void;
       overview: () => void;
-      jumpPos: (x: number, z: number, yaw: number) => void;
+      jumpPos: (x: number, z: number, yaw: number, pitch?: number) => void;
       enterCourthouse: (view?: InteriorViewId) => void;
       exitCourthouse: () => void;
       openDialogue: (npcId: string) => void;
@@ -684,9 +684,10 @@ window.__benton = {
     player.setMode('orbit');
     hud.setModeLabel(true);
   },
-  jumpPos: (x, z, yaw) => {
+  jumpPos: (x, z, yaw, pitch) => {
     if (inInterior) exitCourthouse();
     player.jumpTo(x, z, yaw);
+    if (typeof pitch === 'number') player.jumpTo3D(x, 0, z, yaw, pitch);
     hud.setModeLabel(false);
   },
   enterCourthouse: (view = 'hallway') => enterCourthouse(view),
