@@ -202,15 +202,17 @@ export function buildLawnFlags(): LawnFlags {
     cleat: new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: 0.5, metalness: 0.5 }),
   };
 
-  // Flanking the south entrance walk (|x| < 4): clear of the 3-globe lamps (±8.2, 44.5),
-  // the single-globe lamps (±18, 48), benches (±16, 52) and trees.
-  const US_X = -7.0;
-  const IL_X = 10.5;
-  const POLE_Z = 58;
-  const US_H = 36;
+  // Tall white U.S. 48-star flagpole right (east) of the South entrance, matching the
+  // 1912 South Main Street paving photograph (p. 36) where the white pole rises prominently
+  // above the courthouse cornice just east of the south walk; companion 1925 Illinois pole west.
+  const US_X = 10.5;
+  const IL_X = -10.5;
+  const US_Z = 50.5;
+  const IL_Z = 55.0;
+  const US_H = 42.5;
   const IL_H = 33.5;
-  buildFlagpole(group, US_X, POLE_Z, US_H, mats);
-  buildFlagpole(group, IL_X, POLE_Z, IL_H, mats);
+  buildFlagpole(group, US_X, US_Z, US_H, mats);
+  buildFlagpole(group, IL_X, IL_Z, IL_H, mats);
 
   const cloths: Cloth[] = [];
 
@@ -218,7 +220,7 @@ export function buildLawnFlags(): LawnFlags {
   const usW = 12.2;
   const usH = usW / 1.9;
   const us = buildCloth(usW, usH, usFlag48Texture(), 0);
-  us.mesh.position.set(US_X + 0.24, US_H - 0.9 - usH / 2, POLE_Z);
+  us.mesh.position.set(US_X + 0.24, US_H - 0.9 - usH / 2, US_Z);
   group.add(us.mesh);
   cloths.push(us);
 
@@ -226,16 +228,17 @@ export function buildLawnFlags(): LawnFlags {
   const ilW = 11.2;
   const ilH = ilW * 0.6;
   const il = buildCloth(ilW, ilH, illinoisFlag1925Texture(), 1.7);
-  il.mesh.position.set(IL_X + 0.24, IL_H - 0.9 - ilH / 2, POLE_Z);
+  il.mesh.position.set(IL_X + 0.24, IL_H - 0.9 - ilH / 2, IL_Z);
   group.add(il.mesh);
   cloths.push(il);
 
   // small brass clips at the hoist corners
   for (const c of cloths) {
     const topY = c.mesh.position.y + c.h / 2;
+    const poleZ = c.mesh.position.z;
     for (const yy of [topY - 0.15, topY - c.h + 0.15]) {
       const clip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), mats.brass);
-      clip.position.set(c.mesh.position.x - 0.02, yy, POLE_Z + 0.2);
+      clip.position.set(c.mesh.position.x - 0.02, yy, poleZ + 0.2);
       group.add(clip);
     }
   }

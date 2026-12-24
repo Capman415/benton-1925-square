@@ -1525,10 +1525,39 @@ export function jewelerClockFaceTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+export function sandstoneCurbTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(512, 128);
+  // Warm quarried Southern Illinois buff sandstone curb blocks
+  ctx.fillStyle = '#c8b494';
+  ctx.fillRect(0, 0, 512, 128);
+  const blocks = 4;
+  const bw = 512 / blocks;
+  for (let i = 0; i < blocks; i++) {
+    const x = i * bw;
+    const tone = (hash2(i, 19) - 0.5) * 18;
+    ctx.fillStyle = shade(0xcbb796, tone, tone * 0.9, tone * 0.8);
+    ctx.fillRect(x + 2, 2, bw - 4, 124);
+    ctx.fillStyle = 'rgba(255,248,232,0.22)';
+    ctx.fillRect(x + 2, 2, bw - 4, 12);
+    ctx.fillStyle = 'rgba(78,64,46,0.22)';
+    ctx.fillRect(x + 2, 114, bw - 4, 12);
+    for (let s = 0; s < 55; s++) {
+      const sx = x + 4 + hash2(i * 61 + s, 7) * (bw - 8);
+      const sy = 6 + hash2(i * 61 + s, 13) * 116;
+      ctx.fillStyle = s % 2 === 0 ? 'rgba(92,74,52,0.16)' : 'rgba(245,235,212,0.14)';
+      ctx.fillRect(sx, sy, 3, 2);
+    }
+    ctx.fillStyle = '#7e6f58';
+    ctx.fillRect(x, 0, 3, 128);
+  }
+  return toTexture(c, 1, 1, true);
+}
+
 export class TextureBank {
   brick = new Map<number, THREE.CanvasTexture>();
   brickBump = brickBumpTexture(3);
   limestone = limestoneTexture();
+  sandstoneCurb = sandstoneCurbTexture();
   limestoneBump = limestoneBumpTexture();
   roof = roofTexture();
   grass = grassTexture();

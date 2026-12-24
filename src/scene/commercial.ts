@@ -14,7 +14,6 @@ import {
   buildRecessedStorefront,
   buildUpperFacade,
   getBuildingArchitecture,
-  addCurvedArchedWindow,
 } from './facades';
 
 export interface BuiltBuilding {
@@ -452,7 +451,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   }
 
   // 4) Crisp 1925 Framed Painted Fascia Signboard (tucked cleanly on storefront entablature below 2nd-floor sills!)
-  if (spec.sign && spec.id !== 'capitol' && !isWofford) {
+  if (spec.sign && spec.id !== 'capitol' && spec.id !== 's902' && !isWofford) {
     const signW = dressing.isWoolworth ? Math.min(width - 1.2, 32) : Math.min(width - 2.4, 28);
     const signH = dressing.isWoolworth ? 2.15 : 1.75;
     const signY = storeH + (dressing.isWoolworth ? 1.85 : 1.65);
@@ -508,8 +507,70 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   // 4c) Weathered 1920s Painted-Brick Ghost Signs on exposed upper side walls
   addGhostSigns(group, spec);
 
-  // 5) 3D Slanted Striped Canvas Awning / Canopy
-  if (spec.awning || spec.canopy) {
+  // Helper: flat/low-pitched post-supported period metal sidewalk canopy (posts grounded at sidewalk y = 0.5)
+  const addPostSupportedCanopy = (
+    parent: THREE.Group,
+    centerX: number,
+    canW: number,
+    depth: number,
+    canY: number,
+    sidewalkY = 0.5,
+  ) => {
+    const roofMetalMat = new THREE.MeshStandardMaterial({ color: 0x3b3d3e, roughness: 0.62, metalness: 0.35 });
+    const soffitTinMat = new THREE.MeshStandardMaterial({ color: 0xc8c2b4, roughness: 0.72, metalness: 0.12 });
+    const fasciaMat = new THREE.MeshStandardMaterial({ color: 0x262829, roughness: 0.52, metalness: 0.42 });
+
+    // Low-pitched metal roof deck + pressed-tin underside soffit
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(canW, 0.24, depth), roofMetalMat);
+    deck.position.set(centerX, canY, depth / 2);
+    deck.rotation.x = 0.04;
+    deck.castShadow = true;
+    deck.receiveShadow = true;
+    parent.add(deck);
+
+    const soffit = new THREE.Mesh(new THREE.BoxGeometry(canW - 0.3, 0.08, depth - 0.3), soffitTinMat);
+    soffit.position.set(centerX, canY - 0.16, depth / 2);
+    soffit.rotation.x = 0.04;
+    parent.add(soffit);
+
+    // Molded dark metal front & side fascia trim
+    const frontY = canY - Math.sin(0.04) * (depth / 2) - 0.18;
+    const fasciaFront = new THREE.Mesh(new THREE.BoxGeometry(canW + 0.16, 0.78, 0.18), fasciaMat);
+    fasciaFront.position.set(centerX, frontY, depth);
+    parent.add(fasciaFront);
+    for (const sx of [-canW / 2, canW / 2]) {
+      const fasciaSide = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.72, depth), fasciaMat);
+      fasciaSide.position.set(centerX + sx, canY - 0.16, depth / 2);
+      parent.add(fasciaSide);
+    }
+
+    // Slender cast-iron support posts grounded cleanly on sidewalk (y = sidewalkY)
+    const postCount = Math.max(2, Math.round(canW / 10.5) + 1);
+    const postTopY = frontY - 0.22;
+    const postH = Math.max(4, postTopY - sidewalkY);
+    const postZ = depth - 0.55;
+    for (let i = 0; i < postCount; i++) {
+      const px = centerX - canW / 2 + 1.1 + ((canW - 2.2) * i) / Math.max(1, postCount - 1);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, postH, 10), ironMat);
+      shaft.position.set(px, sidewalkY + postH / 2, postZ);
+      shaft.castShadow = true;
+      parent.add(shaft);
+      // Grounded base plinth right on sidewalk
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.48, 0.68), ironMat);
+      base.position.set(px, sidewalkY + 0.24, postZ);
+      parent.add(base);
+      // Capital collar + subtle iron knee-bracket under canopy beam
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.34, 10), ironMat);
+      cap.position.set(px, postTopY - 0.12, postZ);
+      parent.add(cap);
+    }
+  };
+
+  // 5) 3D Post-Supported Metal Sidewalk Canopy OR Slanted Striped Canvas Awning
+  if (spec.canopy) {
+    const canW = spec.id === 's807' || spec.id === 'w506' ? width + 0.2 : width - 0.4;
+    addPostSupportedCanopy(facade, 0, canW, 8.8, storeH - 0.15, 0.5);
+  } else if (spec.awning) {
     const awnTextures = [
       bank.awningGreen,
       bank.awningRed,
@@ -517,8 +578,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       bank.awningTan,
       bank.awningDark,
     ];
-    const awnTex = isWestMainCorner
-      ? bank.awningDark
+    const awnTex = spec.id === 'w601'
+      ? bank.awningTan
       : dressing.theme === 'saddlery'
         ? bank.awningGreen
         : dressing.theme === 'candy'
@@ -532,8 +593,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       side: THREE.DoubleSide,
     });
     const awnW = width - 1.4;
-    const depth = spec.canopy ? 8.2 : 4.9 + (hash % 3) * 0.45;
-    const slope = spec.canopy ? 0.14 : 0.3 + (hash % 4) * 0.04;
+    const depth = 4.9 + (hash % 3) * 0.45;
+    const slope = 0.3 + (hash % 4) * 0.04;
 
     const slopeMesh = new THREE.Mesh(new THREE.BoxGeometry(awnW, 0.22, depth), awnMat);
     slopeMesh.position.set(0, storeH - 0.25, depth / 2 + 0.15);
@@ -554,49 +615,54 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     }
   }
 
-  // 6) West Main Corner Archival Polish (w506 & w601): projecting 2nd-floor bay windows + West Main return facade
-  if (isWestMainCorner) {
+  // 6) West Main Corners — Matched to 1912 Prospects of Franklin County p. 42:
+  //    - NW corner (w506 + w505, Warren & Burkett massing): 3 projecting 2nd-floor bay windows
+  //      (1 on w506 + 2 on w505, all windows behind bays cleanly removed), stepped brick parapet,
+  //      and wraparound post-supported metal sidewalk canopy on w506.
+  //    - SW corner (w601, Hart Building / Hart & Williams): 3 wide Chicago-style upper bays
+  //      with striped awnings (built in facades.ts + section 7b), NO projecting bays, clean W. Main return.
+  if (spec.id === 'w505') {
     const bayY = storeH + (h - storeH) * 0.54;
-    const bayH = Math.min(8.6, (h - storeH) * 0.62);
-    const frontBays: Array<{ x: number; w: number }> =
-      spec.id === 'w506'
-        ? [{ x: 0, w: 9.2 }]
-        : [
-            { x: width / 2 - 11.5, w: 9.6 },
-            { x: -width / 2 + 16, w: 9.6 },
-          ];
-    // Clear the regular 2nd-story windows (and their sills/arches) that sit behind the bays.
+    const bayH = Math.min(8.4, (h - storeH) * 0.6);
+    const frontBays = [
+      { x: -width * 0.24, w: 8.8 },
+      { x: width * 0.24, w: 8.8 },
+    ];
     removeUpperWindowsBehindBays(facade, windows, storeH, frontBays);
     for (const bay of frontBays) {
-      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, bay.x, bayY, bay.w, bayH, 2.8, spec.id, windows);
+      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, bay.x, bayY, bay.w, bayH, 2.7, spec.id, windows);
+    }
+  }
+
+  if (isWestMainCorner) {
+    const bayY = storeH + (h - storeH) * 0.54;
+    const bayH = Math.min(8.4, (h - storeH) * 0.6);
+
+    if (spec.id === 'w506') {
+      // Single centered projecting 2nd-floor bay window on w506 (completing the 3-bay Warren & Burkett rhythm)
+      const frontBays = [{ x: 0, w: 9.0 }];
+      removeUpperWindowsBehindBays(facade, windows, storeH, frontBays);
+      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, 0, bayY, 9.0, bayH, 2.7, spec.id, windows);
+
+      // Stepped brick parapet with raised central crest & stone coping (p044 top)
+      const stepMat = new THREE.MeshStandardMaterial({ color: 0xd2c7b2, roughness: 0.72 });
+      const centerCrest = new THREE.Mesh(new THREE.BoxGeometry(10.5, 2.4, 0.8), wallMat);
+      centerCrest.position.set(0, h + 1.55, 0.05);
+      facade.add(centerCrest);
+      const centerCap = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.45, 1.05), stepMat);
+      centerCap.position.set(0, h + 2.85, 0.1);
+      facade.add(centerCap);
+      for (const sx of [-width / 2 + 2.2, width / 2 - 2.2]) {
+        const wingCrest = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.35, 0.78), wallMat);
+        wingCrest.position.set(sx, h + 1.0, 0.05);
+        facade.add(wingCrest);
+        const wingCap = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.4, 1.0), stepMat);
+        wingCap.position.set(sx, h + 1.8, 0.1);
+        facade.add(wingCap);
+      }
     }
 
-    if (spec.id === 'w601') {
-      // Re-space the Hart Block's arched upper windows into the open brick piers: one narrow
-      // window centered on the south end pier, and the tripartite group centered in the wide
-      // pier between the two bays (the north end pier beside the West Main corner is too
-      // narrow for a window with proper clearance, so it stays plain brick).
-      const whiteTrim = new THREE.MeshStandardMaterial({ color: 0xdccbaa, roughness: 0.62 });
-      const yBase = storeH + (h - storeH) * 0.48 - 0.4;
-      const southBay = frontBays[1];
-      const northBay = frontBays[0];
-      const pierL = -width / 2 + 1.4;
-      const pierR = southBay.x - (southBay.w + 0.9) / 2;
-      const endX = (pierL + pierR) / 2;
-      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, endX, yBase - 0.15, 2.6, 5.9, 0.62, spec.id));
-
-      const gapL = southBay.x + (southBay.w + 0.9) / 2;
-      const gapR = northBay.x - (northBay.w + 0.9) / 2;
-      const gx = (gapL + gapR) / 2;
-      const centerW = 5.0;
-      const sideW = 2.6;
-      const sideOff = centerW / 2 + sideW / 2 + 1.5;
-      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, gx, yBase + 0.3, centerW, 6.6, centerW * 0.4, spec.id));
-      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, gx - sideOff, yBase - 0.15, sideW, 5.9, 0.62, spec.id));
-      windows.push(addCurvedArchedWindow(facade, archWinMat, whiteTrim, whiteTrim, whiteTrim, gx + sideOff, yBase - 0.15, sideW, 5.9, 0.62, spec.id));
-      facade.userData.hartMiddleX = gx;
-    }
-
+    // West Main Street return facade (z = spec.z1 for w506 facing +Z; z = spec.z0 for w601 facing -Z)
     const sideDir = spec.id === 'w506' ? 1 : -1;
     const sideZ = sideDir === 1 ? spec.z1 : spec.z0;
     const sideFacade = new THREE.Group();
@@ -617,20 +683,90 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       parallaxDepth: 0.16,
     });
 
-    const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningDark, roughness: 0.78, side: THREE.DoubleSide });
-    const sAwn = new THREE.Mesh(new THREE.BoxGeometry(21, 0.22, 5.2), sAwnMat);
-    sAwn.position.set(cornerOffset, storeH + 0.15, 2.75);
-    sAwn.rotation.x = 0.36;
-    sideFacade.add(sAwn);
-    const sVal = new THREE.Mesh(new THREE.BoxGeometry(21, 1.0, 0.16), sAwnMat);
-    sVal.position.set(cornerOffset, storeH - 1.3, 5.25);
-    sideFacade.add(sVal);
+    if (spec.id === 'w506') {
+      // Wraparound post-supported metal canopy returning down West Main (p044 top)
+      const wrapW = 28;
+      const wrapCx = w / 2 - wrapW / 2 + 4.4;
+      addPostSupportedCanopy(sideFacade, wrapCx, wrapW, 5.2, storeH - 0.15, 0.5);
 
-    addBayWindow(sideFacade, wallMat, trimMat, woodMat, rectWinMat, cornerOffset, bayY, 9.6, bayH, 2.8, spec.id, windows);
-    const backWinX = sideDir === 1 ? -w / 2 + 14 : w / 2 - 14;
-    for (const off of [-6, 6]) {
-      const p = addSideWindow(sideFacade, archWinMat, trimMat, ironMat, backWinX + off, bayY, 3.8, 6.8, true, spec.id);
-      windows.push(p);
+      // 3 segmental-arched 2nd-floor windows along the West Main side wall (p044 top)
+      for (const wx of [w / 2 - 10, w / 2 - 22, w / 2 - 34]) {
+        const p = addSideWindow(sideFacade, archWinMat, trimMat, ironMat, wx, bayY, 3.8, 6.8, true, spec.id);
+        windows.push(p);
+      }
+    } else {
+      // Hart Building (w601) West Main return: striped awning over corner display + 3 clean 2nd-floor windows
+      const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.78, side: THREE.DoubleSide });
+      const sAwn = new THREE.Mesh(new THREE.BoxGeometry(21, 0.22, 4.8), sAwnMat);
+      sAwn.position.set(cornerOffset, storeH - 0.1, 2.55);
+      sAwn.rotation.x = 0.34;
+      sideFacade.add(sAwn);
+      const sVal = new THREE.Mesh(new THREE.BoxGeometry(21, 0.95, 0.16), sAwnMat);
+      sVal.position.set(cornerOffset, storeH - 1.45, 4.9);
+      sideFacade.add(sVal);
+
+      for (const wx of [-w / 2 + 12, -w / 2 + 24, -w / 2 + 36]) {
+        const p = addSideWindow(sideFacade, rectWinMat, trimMat, ironMat, wx, bayY, 3.8, 6.6, false, spec.id);
+        windows.push(p);
+      }
+    }
+  }
+
+  // 6b) South Main Street Approach Corners (1912 Prospects p. 36 "South Main Street, Benton (Paving)"):
+  //     - SW corner (s807): flat post-supported corner canopy returning onto South Main west sidewalk
+  //     - SE corner (s901): South Main west-facing return facade with upper windows & sloped sidewalk awnings
+  if (spec.id === 's807') {
+    const smReturn = new THREE.Group();
+    smReturn.position.set(spec.x1, 0, cz);
+    smReturn.rotation.y = Math.PI / 2; // facing +X onto South Main Street
+    group.add(smReturn);
+    // Canopy return wrapping cleanly from north front corner (local x = +d/2) southward 24 ft along South Main
+    const retW = 24;
+    const retCx = d / 2 - retW / 2 + 4.4;
+    addPostSupportedCanopy(smReturn, retCx, retW, 5.0, storeH - 0.15, 0.5);
+  }
+
+  if (spec.id === 's901') {
+    const smReturn = new THREE.Group();
+    smReturn.position.set(spec.x0, 0, cz);
+    smReturn.rotation.y = -Math.PI / 2; // facing -X onto South Main Street
+    group.add(smReturn);
+
+    const sCorn = new THREE.Mesh(new THREE.BoxGeometry(d + 0.6, 1.25, 1.35), trimMat);
+    sCorn.position.set(0, h + 0.35, 0.48);
+    smReturn.add(sCorn);
+
+    // 2 ground-floor storefront bays along South Main with sloped canvas awnings (p038 top right!)
+    const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.8, side: THREE.DoubleSide });
+    for (const bx of [-d / 2 + 16, -d / 2 + 42]) {
+      const sfFrame = new THREE.Mesh(new THREE.BoxGeometry(20, storeH - 0.8, 0.34), woodMat);
+      sfFrame.position.set(bx, storeH / 2 - 0.1, 0.08);
+      smReturn.add(sfFrame);
+      addFlatPhotographicWindow(smReturn, spec.id, bx, storeH / 2 - 0.1, 0.42, 18.8, storeH - 1.2, nightGlows, {
+        showLettering: false,
+        parallaxDepth: 0.14,
+      });
+      // Sloped sidewalk awning projecting over the 5-ft South Main east sidewalk
+      const aw = 21;
+      const ad = 4.6;
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.2, ad), sAwnMat);
+      sl.position.set(bx, storeH - 0.25, ad / 2 + 0.12);
+      sl.rotation.x = 0.34;
+      sl.castShadow = true;
+      smReturn.add(sl);
+      const vl = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.9, 0.14), sAwnMat);
+      vl.position.set(bx, storeH - 1.5, ad + 0.08);
+      smReturn.add(vl);
+    }
+
+    // Tall vertical 2nd- and 3rd-floor windows along South Main east side wall
+    const upperYs = [storeH + (h - storeH) * 0.34, storeH + (h - storeH) * 0.74];
+    for (const wy of upperYs) {
+      for (let i = 0; i < 6; i++) {
+        const wx = -d / 2 + 9 + i * 11.5;
+        const p = addSideWindow(smReturn, rectWinMat, trimMat, ironMat, wx, wy, 3.2, 6.2, false, spec.id);
+        windows.push(p);
+      }
     }
   }
 
@@ -663,41 +799,23 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   }
 
 
-  // 7b) Hart Building (w601, 602 Public Square) — 1912 Nolen Mercantile Co. photo:
-  // decorative recessed brick panels above the second-floor windows and striped awnings
-  // over the tripartite upper windows.
+  // 7b) Hart Building (w601, 602 Public Square) — 1912 Prospects p. 42 ("Hart and Williams"):
+  // striped canvas awnings mounted cleanly above all three wide Chicago-style 2nd-floor window bays.
   if (spec.id === 'w601') {
-    const panelMat = new THREE.MeshStandardMaterial({ color: 0x5c2a20, roughness: 0.9 });
-    const panelFrame = new THREE.MeshStandardMaterial({ color: 0x8a4a38, roughness: 0.85 });
-    const stripeMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.8, side: THREE.DoubleSide });
-    const upperTop = h - 2.6;
-    const winTop = storeH + (h - storeH) * 0.86;
-    // Only the pier between the two projecting bay windows keeps its 1912 panel + striped
-    // awning; the outer two panels/awnings would run straight through the bay windows.
-    const midX = (facade.userData.hartMiddleX as number | undefined) ?? 0;
-    for (const bcx of [midX]) {
-      const baySpan = width / 3 - 4.2;
-      const pTop = upperTop;
-      const pBot = Math.min(upperTop - 1.2, Math.max(storeH + 9.2, winTop + 0.6));
-      if (pTop - pBot > 1.0) {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(baySpan + 0.8, pTop - pBot + 0.8, 0.18), panelFrame);
-        frame.position.set(bcx, (pTop + pBot) / 2, 0.1);
-        facade.add(frame);
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(baySpan, pTop - pBot, 0.22), panelMat);
-        panel.position.set(bcx, (pTop + pBot) / 2, 0.16);
-        facade.add(panel);
-      }
-      // Striped awning over each upper-floor window group
-      const aw = Math.min(baySpan, 15);
-      // Hang the awning just above the arched window heads (it used to cut across them).
-      const ay = storeH + (h - storeH) * 0.74 + 2.0;
-      const slope = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.16, 3.0), stripeMat);
-      slope.position.set(bcx, ay, 1.5);
-      slope.rotation.x = 0.2;
+    const stripeMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.78, side: THREE.DoubleSide });
+    const bayCenters = (facade.userData.hartBayCenters as number[] | undefined) ?? [-width / 3, 0, width / 3];
+    const winTopY = (facade.userData.hartWinTopY as number | undefined) ?? storeH + (h - storeH) * 0.74;
+    const baySpan = (facade.userData.hartBaySpan as number | undefined) ?? 13.6;
+    for (const bcx of bayCenters) {
+      const aw = Math.min(baySpan, 14.0);
+      const ay = winTopY + 0.35;
+      const slope = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.16, 2.8), stripeMat);
+      slope.position.set(bcx, ay, 1.45);
+      slope.rotation.x = 0.28;
       slope.castShadow = true;
       facade.add(slope);
-      const val = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.8, 0.12), stripeMat);
-      val.position.set(bcx, ay - 0.62, 2.95);
+      const val = new THREE.Mesh(new THREE.BoxGeometry(aw, 0.72, 0.12), stripeMat);
+      val.position.set(bcx, ay - 0.72, 2.8);
       facade.add(val);
     }
   }

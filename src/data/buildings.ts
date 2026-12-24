@@ -240,7 +240,7 @@ export const BUILDINGS: BuildingSpec[] = [
     id: 'w506', address: '506 Public Square', title: '506 West Side', z0: -40.8, z1: -17.8,
     stories: 2, height: 28, material: 'brick', occupancy: 'S; small frame addition at SE corner',
     business: 'West-side storefront', businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
-    evidence: 'A', sign: 'STORE', awning: true, canopy: false, brick: 0x6f3126,
+    evidence: 'A', sign: 'STORE', awning: false, canopy: true, brick: 0x7c3c2e,
     notes: '2 stories, 28 ft, corner on W. Main. Archival “Looking down West Main from Benton Square” photo confirms dark brick, projecting 2nd-floor bay window, dark canvas awning, and 3-light crossbar sidewalk lamps.',
   }),
   west({
@@ -256,7 +256,7 @@ export const BUILDINGS: BuildingSpec[] = [
       { name: 'Hart & Hart, Lawyers', detail: '“Hart Building, West Side of Square”', source: '1918 yearbook, 1919 & 1920 Scarab' },
       { name: 'Roy C. Martin, Lawyer', detail: '“Hart Bldg.”', source: '1918 yearbook & 1919 Scarab' },
     ],
-    notes: '1912 elevation: three wide bays, decorative recessed brick panels above tripartite second-floor windows with striped awnings, and a continuous transom band over the storefront. Wide 60 ft store with two rows of iron posts. Archival West Main photo confirms dark brick corner massing, projecting 2nd-floor bay windows, dark awnings, and glazed storefront transoms.', depth: 82,
+    notes: '1912 Prospects of Franklin County (Hart & Williams) elevation: dark brick 2-story corner block with three wide Chicago-style second-floor window bays, striped awnings over all three bays, stone-capped pilasters, decorative parapet panels, and continuous ground-floor striped awning over wide display windows.', depth: 82,
   }),
   west({
     id: 'w603', address: '603 Public Square', title: '603 West Side', z0: 92.0, z1: 112.2,
@@ -425,7 +425,7 @@ export const BUILDINGS: BuildingSpec[] = [
     id: 's807', address: '807 Public Square', title: 'O. Q. Wilson jeweler / 807', x0: -46.7, x1: -25.3,
     stories: 2, height: 32, material: 'brick', occupancy: 'S, lot 50',
     business: 'O. Q. Wilson, jeweler and optician', businessNote: 'May 1925 Benton Evening News ad: “O. Q. WILSON — The Up-to-Date Jeweler — South Side Square.” 1923 Scarab ad also S. Side Square. South side verified; exact door not printed, so placement on 807 (corner on S. Main) is tentative.',
-    evidence: 'B', sign: 'O. Q. WILSON JEWELER', awning: false, canopy: false, brick: 0x8c4636,
+    evidence: 'B', sign: 'O. Q. WILSON JEWELER', awning: false, canopy: true, brick: 0x8c4636,
     notes: '2 stories, 32 ft.',
   }),
   south({
@@ -455,7 +455,7 @@ export const BUILDINGS: BuildingSpec[] = [
       { name: 'W. A. McKee, Dentist', detail: '“Ward Building” in 1916 (later N. E. Corner / East Side Square)', source: '1916 Notneb' },
     ],
     evidence: 'B', sign: 'WARD BUILDING', awning: false, canopy: false, brick: 0x5e3028,
-    notes: '3 stories, 50 ft. Probable Ward Building identification.', depth: 92,
+    notes: '3 stories, 50 ft. Matched to 1912 Prospects of Franklin County street photo: carved WARD BUILDING limestone band above storefronts, round 3rd-floor bullseye window, wide Chicago-style window bays, and corbeled brick cornice.', depth: 92,
   }),
   south({
     id: 's904', address: '904 Public Square', title: 'Boys Candy Shop / Ward Building block', x0: 84.7, x1: 107.5,
@@ -508,7 +508,7 @@ export const BUILDINGS: BuildingSpec[] = [
     material: 'brick',
     occupancy: 'Capitol Theatre. Heat: steam, lights: elec., conc. floor, steel truss roof, pilastered walls.',
     business: 'Capitol Theatre — Reid, Yemm & Hayes',
-    businessNote: 'Run in 1925 by Reid, Yemm & Hayes Theatres (also the Star); Fox bought the Capitol and the Star from them about 1929, so there was no Fox signage in 1925. Verified early-1925 programs: on Thursday–Friday in January 1925 the Capitol showed “Tarnish” with a Mack Sennett comedy, and on February 16–17, 1925 it showed “Abraham Lincoln” (recorded in a school diary). The Capitol’s own manager for 1924–26 is not documented; Will Keigley is named as manager of the Star Theatre in January 1925. 1924 exterior photo; 1925 ad: “Southern Illinois’ Most Beautiful Play-House.” Pictures, vaudeville, and road attractions. About 1,160 seats in later listings. The 1991 Sesquicentennial book shows a matinee crowd lined up before a movie, with the original ornate, dark-trimmed marquee, and the 1948 directory lists the Capitol Theatre Building at 1001 Public Square (Capitol Theatre, Capitol Barber Shop, Benton Bath House and offices). The September 1925 Sanborn map indexes the theatre at 1003 Public Square (Cinema Treasures gives 1001). The San Francisco House was a restaurant that moved into the building decades later, after the theatre and church years; it was not there in 1925.',
+    businessNote: 'Run in 1925 by Reid, Yemm & Hayes Theatres (also the Star); Fox bought the Capitol and the Star from them about 1929, so there was no Fox signage in 1925. Verified early-1925 programs: on Thursday–Friday in January 1925 the Capitol showed “Tarnish” with a Mack Sennett comedy, and on February 16–17, 1925 it showed “Abraham Lincoln” (recorded in a school diary). The Capitol’s own manager for 1924–26 is not documented; Will Keigley is named as manager of the Star Theatre in January 1925. 1924 exterior photo; 1925 ad: “Southern Illinois’ Most Beautiful Play-House.” Pictures, vaudeville, and road attractions. About 1,160 seats in later listings. The 1991 Sesquicentennial book shows a matinee crowd lined up before a movie, with the original ornate, dark-trimmed marquee, and the 1948 directory lists the Capitol Theatre Building at 1001 Public Square (Capitol Theatre, Capitol Barber Shop, Benton Bath House and offices). The September 1925 Sanborn map indexes the theatre at 1003 Public Square (Cinema Treasures gives 1001). The San Francisco House was a restaurant that moved into the building decades later, after the theatre and church years; it was not there in 1925. Earlier on this same SE corner site stood W. W. McCreery’s 3-story U-shaped brick courtyard Hotel McCreery & Post Office Block (built 1900–1910, photographed in the 1912 Prospects of Franklin County); it burned before November 1915, when 1-story brick stores and the early “Moving Pictures” house replaced it, and by 1925 the Benton Post Office had relocated to 108 N. Main Street.',
     evidence: 'A',
     sign: 'CAPITOL THEATRE',
     awning: false,

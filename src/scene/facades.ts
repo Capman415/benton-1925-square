@@ -21,7 +21,9 @@ export type FacadeArchetype =
   | 'checkerboard-3bay'
   | 'classical-medallion'
   | 'chicago-triple'
-  | 'three-vent-parapet';
+  | 'three-vent-parapet'
+  | 'ward-building'
+  | 'hart-building-1912';
 
 export interface BuildingArchitecture {
   vestibule: VestibuleStyle;
@@ -86,11 +88,11 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
     case 's901':
       return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x2a221d };
     case 's902':
-      return { vestibule: 'straight', archetype: 'jackson-palladian', trimColor: 0x3a261a };
+      return { vestibule: 'straight', archetype: 'ward-building', trimColor: 0xd4c9b4, brickOverride: 0x64332a };
     case 's904':
-      return { vestibule: 'angled', archetype: 'checkerboard-3bay', trimColor: 0x6e241d };
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0xcfc4ae, brickOverride: 0x68352b };
     case 's905':
-      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x223b2c };
+      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0xcfc4ae, brickOverride: 0x5f3028 };
 
     // --- EAST SIDE (iconic Photo 9 Wofford 1883 + 2-Bay Italianate + Photo 5 3-Vent Corner) ---
     case 'e1101':
@@ -217,7 +219,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
     case 'w506':
       return { vestibule: 'angled', archetype: 'checkerboard-3bay', trimColor: 0x26211e };
     case 'w601':
-      return { vestibule: 'angled', archetype: 'sawtooth-arched', trimColor: 0x2c221c };
+      return { vestibule: 'angled', archetype: 'hart-building-1912', trimColor: 0xd6ccb6, brickOverride: 0x5b2820 };
     case 'w603':
       return { vestibule: 'straight', archetype: 'ribbon-807', trimColor: 0x6e241d };
     case 'w605':
@@ -364,6 +366,45 @@ function parapetTabletTexture(text: string, bg: string, fg: string, border = tru
 
 /** Creates a PlaneGeometry mapped to a UV sub-rectangle of themedStorefrontTexture (display glass only!). */
 /** Cached 3D extruded curved arch hood mold (round or segmental). */
+function carvedWardBandTexture(text: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  // Warm carved Indiana limestone band
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#ded5c2');
+  g.addColorStop(0.5, '#d2c7b1');
+  g.addColorStop(1, '#c4b89f');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 128);
+  // Subtle ashlar stone joints
+  ctx.strokeStyle = 'rgba(90,78,60,0.22)';
+  ctx.lineWidth = 2;
+  for (let x = 128; x < 1024; x += 128) {
+    ctx.beginPath();
+    ctx.moveTo(x, 4);
+    ctx.lineTo(x, 124);
+    ctx.stroke();
+  }
+  // Top & bottom molded border lines
+  ctx.fillStyle = 'rgba(255,250,238,0.45)';
+  ctx.fillRect(0, 6, 1024, 5);
+  ctx.fillStyle = 'rgba(72,60,46,0.38)';
+  ctx.fillRect(0, 116, 1024, 6);
+  // Carved incised lettering
+  ctx.font = 'bold 58px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255,252,240,0.55)';
+  ctx.fillText(text, 514, 67);
+  ctx.fillStyle = '#3a3026';
+  ctx.fillText(text, 512, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function getArchHoodGeometry(innerSpan: number, rise: number, thickness: number, depth: number): THREE.ExtrudeGeometry {
   const key = [innerSpan, rise, thickness, depth].map((v) => v.toFixed(2)).join('_');
   const hit = archGeoCache.get(key);
@@ -1409,6 +1450,228 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           }
         }
       }
+      break;
+    }
+
+    case 'ward-building': {
+      // Matched to 1912 Prospects of Franklin County p. 4 ("A Street Scene in Benton Today"):
+      // Carved limestone "WARD BUILDING" band above storefronts, corbeled brick cornice,
+      // round 3rd-floor bullseye window over narrow 2nd-floor stair window, and wide Chicago-style bays.
+      const stoneMat = getTrimMat(0xd4c9b4);
+      const stoneDarkMat = getTrimMat(0xb8ab94);
+
+      // Carved stone WARD BUILDING sign band across full facade above ground-floor storefronts
+      const bandY = storeH + 1.45;
+      const bandH = 2.35;
+      const bandBacking = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, bandH, 0.42), stoneMat);
+      bandBacking.position.set(0, bandY, 0.18);
+      facade.add(bandBacking);
+      const bandFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(width - 0.6, bandH - 0.16),
+        new THREE.MeshStandardMaterial({ map: carvedWardBandTexture('WARD BUILDING'), roughness: 0.72 }),
+      );
+      bandFace.position.set(0, bandY, 0.41);
+      facade.add(bandFace);
+      // Top & bottom projecting stone moldings around the carved band
+      for (const dy of [-bandH / 2 - 0.18, bandH / 2 + 0.18]) {
+        const mold = new THREE.Mesh(new THREE.BoxGeometry(width + 0.36, 0.34, 0.68), stoneDarkMat);
+        mold.position.set(0, bandY + dy, 0.28);
+        facade.add(mold);
+      }
+
+      // Rich double-row corbeled brick cornice at top (matching p004)
+      const lowerBelt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.4, 0.55, 0.62), stoneMat);
+      lowerBelt.position.set(0, h - 4.3, 0.24);
+      facade.add(lowerBelt);
+      const corbelCount = Math.max(14, Math.floor((width - 1.2) / 1.35));
+      for (let i = 0; i <= corbelCount; i++) {
+        const cxPos = -width / 2 + 0.8 + ((width - 1.6) * i) / corbelCount;
+        // Lower brick dentil row
+        const d1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.05, 0.58), wallMat);
+        d1.position.set(cxPos, h - 3.35, 0.28);
+        facade.add(d1);
+        // Upper projecting corbel bracket row
+        const d2 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.35, 0.92), wallMat);
+        d2.position.set(cxPos, h - 1.85, 0.44);
+        facade.add(d2);
+      }
+      const midFrieze = new THREE.Mesh(new THREE.BoxGeometry(width + 0.5, 0.45, 0.78), stoneDarkMat);
+      midFrieze.position.set(0, h - 2.65, 0.36);
+      facade.add(midFrieze);
+      const topCornice = new THREE.Mesh(new THREE.BoxGeometry(width + 0.8, 0.95, 1.45), stoneMat);
+      topCornice.position.set(0, h - 0.65, 0.65);
+      facade.add(topCornice);
+
+      // Vertical brick piers separating the wide Chicago bays and the narrow stair/bullseye bay
+      const pierXs = [-width / 2 + 0.85, -5.2, 1.2, width / 2 - 0.85];
+      const upperStart = bandY + bandH / 2 + 0.4;
+      const upperSpanH = h - 4.5 - upperStart;
+      for (const px of pierXs) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(1.1, upperSpanH, 0.28), wallMat);
+        pier.position.set(px, upperStart + upperSpanH / 2, 0.12);
+        facade.add(pier);
+      }
+
+      const f2Y = upperStart + upperSpanH * 0.28;
+      const f3Y = upperStart + upperSpanH * 0.74;
+      const winH2 = Math.min(7.8, upperSpanH * 0.34);
+      const winH3 = Math.min(7.4, upperSpanH * 0.32);
+
+      // Helper for wide Chicago-style window bay (3-part on 2nd floor, 4-pane wide on 3rd floor)
+      const addChicagoBay = (bx: number, by: number, bw: number, bh: number, fourPane: boolean) => {
+        const casing = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.6, bh + 0.5, 0.38), whiteMat);
+        casing.position.set(bx, by, 0.12);
+        facade.add(casing);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.1, 0.52, 0.82), stoneMat);
+        sill.position.set(bx, by - bh / 2 - 0.28, 0.32);
+        facade.add(sill);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.1, 0.62, 0.64), stoneMat);
+        lintel.position.set(bx, by + bh / 2 + 0.32, 0.24);
+        facade.add(lintel);
+
+        if (fourPane) {
+          const paneW = (bw - 0.84) / 4;
+          for (let p = 0; p < 4; p++) {
+            const px = bx - bw / 2 + 0.15 + paneW / 2 + p * (paneW + 0.18);
+            const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, bh - 0.16), rectWinMat);
+            pane.position.set(px, by, 0.34);
+            pane.userData.buildingId = spec.id;
+            facade.add(pane);
+            windows.push(pane);
+          }
+        } else {
+          const centerW = bw * 0.48;
+          const sideW = bw * 0.21;
+          const cPane = new THREE.Mesh(new THREE.PlaneGeometry(centerW, bh - 0.16), rectWinMat);
+          cPane.position.set(bx, by, 0.34);
+          cPane.userData.buildingId = spec.id;
+          facade.add(cPane);
+          windows.push(cPane);
+          const sOff = centerW / 2 + sideW / 2 + 0.26;
+          for (const side of [-1, 1] as const) {
+            const sPane = new THREE.Mesh(new THREE.PlaneGeometry(sideW, bh - 0.16), rectWinMat);
+            sPane.position.set(bx + side * sOff, by, 0.34);
+            sPane.userData.buildingId = spec.id;
+            facade.add(sPane);
+            windows.push(sPane);
+          }
+        }
+      };
+
+      // Left wide Chicago bay
+      const leftBx = (-width / 2 + 1.4 + -5.75) / 2;
+      const leftBw = Math.min(10.8, Math.abs(-5.75 - (-width / 2 + 1.4)) - 1.2);
+      addChicagoBay(leftBx, f2Y, leftBw, winH2, false);
+      addChicagoBay(leftBx, f3Y, leftBw, winH3, true);
+
+      // Right wide Chicago bay
+      const rightBx = (1.75 + (width / 2 - 1.4)) / 2;
+      const rightBw = Math.min(12.6, Math.abs(width / 2 - 1.4 - 1.75) - 1.4);
+      addChicagoBay(rightBx, f2Y, rightBw, winH2, false);
+      addChicagoBay(rightBx, f3Y, rightBw, winH3, true);
+
+      // Narrow center-left stair bay: single rectangular 2nd-floor window + iconic round 3rd-floor bullseye window
+      const stairX = -2.0;
+      windows.push(addRectWindow(facade, rectWinMat, whiteMat, stoneMat, stairX, f2Y, 3.2, winH2 * 0.92, spec.id));
+
+      // Round 3rd-floor bullseye window with carved stone surround ring & 4 keystones (p004!)
+      const bullR = 1.95;
+      const bullRing = new THREE.Mesh(new THREE.TorusGeometry(bullR + 0.22, 0.32, 10, 28), stoneMat);
+      bullRing.position.set(stairX, f3Y + 0.35, 0.24);
+      facade.add(bullRing);
+      const bullSash = new THREE.Mesh(new THREE.TorusGeometry(bullR - 0.04, 0.12, 8, 24), whiteMat);
+      bullSash.position.set(stairX, f3Y + 0.35, 0.32);
+      facade.add(bullSash);
+      const bullGlass = new THREE.Mesh(new THREE.CircleGeometry(bullR - 0.08, 24), rectWinMat);
+      bullGlass.position.set(stairX, f3Y + 0.35, 0.34);
+      bullGlass.userData.buildingId = spec.id;
+      facade.add(bullGlass);
+      windows.push(bullGlass);
+      // 4 cardinal stone keystones around the bullseye
+      for (const [kx, ky] of [[0, bullR + 0.35], [0, -(bullR + 0.35)], [bullR + 0.35, 0], [-(bullR + 0.35), 0]] as const) {
+        const ks = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.48), stoneDarkMat);
+        ks.position.set(stairX + kx, f3Y + 0.35 + ky, 0.28);
+        facade.add(ks);
+      }
+      break;
+    }
+
+    case 'hart-building-1912': {
+      // Matched to 1912 Prospects of Franklin County p. 42 ("Hart and Williams"):
+      // 2-story dark brick corner commercial block with 3 wide Chicago-style 2nd-story window bays,
+      // raised brick pilasters with stone caps, decorative light-stone parapet panels, and clean spacing.
+      const stoneMat = getTrimMat(0xd8ceb8);
+      const stonePanelMat = getTrimMat(0xc8bda6);
+      const upperStart = storeH + 2.8;
+      const upperH = h - upperStart;
+
+      // Continuous stone cornice band + parapet coping
+      const corniceBelt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.6, 0.72, 1.15), stoneMat);
+      corniceBelt.position.set(0, h - 0.45, 0.48);
+      facade.add(corniceBelt);
+
+      // 4 raised brick pilasters dividing the facade into 3 wide equal bays, topped with stone caps
+      const bayW = (width - 2.4) / 3;
+      for (let i = 0; i <= 3; i++) {
+        const px = -width / 2 + 1.2 + i * bayW;
+        const pilW = i === 0 || i === 3 ? 2.1 : 1.7;
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(pilW, upperH + 1.4, 0.46), wallMat);
+        pil.position.set(px, upperStart + (upperH + 1.4) / 2, 0.22);
+        facade.add(pil);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(pilW + 0.45, 0.65, 0.78), stoneMat);
+        cap.position.set(px, h + 1.55, 0.34);
+        facade.add(cap);
+      }
+
+      // 3 wide Chicago-style 2nd-floor window bays + decorative light stone parapet panels above each bay
+      const winY = storeH + (h - storeH) * 0.46;
+      const winH = Math.min(6.4, (h - storeH) * 0.44);
+      const bayCenters: number[] = [];
+      for (let b = 0; b < 3; b++) {
+        const bx = -width / 2 + 1.2 + (b + 0.5) * bayW;
+        bayCenters.push(bx);
+        const totalW = Math.min(13.6, bayW - 3.6);
+        const centerW = totalW * 0.48;
+        const sideW = totalW * 0.21;
+
+        const casing = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.6, winH + 0.5, 0.4), whiteMat);
+        casing.position.set(bx, winY, 0.12);
+        facade.add(casing);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.15, 0.5, 0.8), stoneMat);
+        sill.position.set(bx, winY - winH / 2 - 0.28, 0.3);
+        facade.add(sill);
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.15, 0.6, 0.64), stoneMat);
+        lintel.position.set(bx, winY + winH / 2 + 0.32, 0.24);
+        facade.add(lintel);
+
+        const cPane = new THREE.Mesh(new THREE.PlaneGeometry(centerW, winH - 0.16), rectWinMat);
+        cPane.position.set(bx, winY, 0.35);
+        cPane.userData.buildingId = spec.id;
+        facade.add(cPane);
+        windows.push(cPane);
+
+        const sOff = centerW / 2 + sideW / 2 + 0.28;
+        for (const side of [-1, 1] as const) {
+          const sPane = new THREE.Mesh(new THREE.PlaneGeometry(sideW, winH - 0.16), rectWinMat);
+          sPane.position.set(bx + side * sOff, winY, 0.35);
+          sPane.userData.buildingId = spec.id;
+          facade.add(sPane);
+          windows.push(sPane);
+        }
+
+        // Decorative light-stone parapet panel directly above each bay (p044 bottom!)
+        const panelW = totalW - 0.8;
+        const panelY = h - 2.15;
+        const pFrame = new THREE.Mesh(new THREE.BoxGeometry(panelW + 0.5, 1.55, 0.22), stoneMat);
+        pFrame.position.set(bx, panelY, 0.12);
+        facade.add(pFrame);
+        const pInner = new THREE.Mesh(new THREE.BoxGeometry(panelW, 1.05, 0.28), stonePanelMat);
+        pInner.position.set(bx, panelY, 0.16);
+        facade.add(pInner);
+      }
+      facade.userData.hartBayCenters = bayCenters;
+      facade.userData.hartWinTopY = winY + winH / 2 + 0.65;
+      facade.userData.hartBaySpan = Math.min(13.8, bayW - 3.4);
       break;
     }
 

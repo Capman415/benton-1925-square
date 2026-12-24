@@ -418,6 +418,153 @@ function addHydrant(group: THREE.Group, x: number, z: number, baseY: number): vo
   group.add(hyd);
 }
 
+/**
+ * Period 1912–1925 wooden utility poles with crossarms, glass insulators, and subtle sagging
+ * catenary overhead power/telegraph lines along the outer sidewalk curb lines and Main St. approaches.
+ * All poles sit cleanly inside the curb (clear of canopies, awnings, trees, and buildings).
+ */
+function addUtilityPolesAndWires(group: THREE.Group, baseY: number): void {
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.92 });
+  const armMat = new THREE.MeshStandardMaterial({ color: 0x4b3828, roughness: 0.88 });
+  const insulatorMat = new THREE.MeshStandardMaterial({ color: 0x6ea8a8, roughness: 0.28, metalness: 0.1 });
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x1e1d1c, roughness: 0.75, metalness: 0.25 });
+
+  interface PoleSpec {
+    id: string;
+    x: number;
+    z: number;
+    rotY: number;
+    h?: number;
+  }
+
+  const poles: PoleSpec[] = [
+    // West Side & West Main (includes iconic Hart Building SW corner pole from 1912 p044 bottom!)
+    { id: 'w-sw-corner', x: -150.8, z: 30.8, rotY: 0 },
+    { id: 'w-nw-corner', x: -150.8, z: -15.2, rotY: 0 },
+    { id: 'w-north-mid', x: -150.8, z: -82.0, rotY: 0 },
+    { id: 'w-north-end', x: -150.8, z: -138.0, rotY: 0 },
+    { id: 'w-south-mid', x: -150.8, z: 92.0, rotY: 0 },
+    { id: 'w-south-end', x: -150.8, z: 152.0, rotY: 0 },
+    { id: 'wmain-1', x: -194.0, z: 28.6, rotY: Math.PI / 2 },
+    { id: 'wmain-2', x: -232.0, z: 28.6, rotY: Math.PI / 2 },
+
+    // South Side & South Main (matches 1912 p038 top overhead lines above South Main)
+    { id: 's-west-mid', x: -92.0, z: 157.4, rotY: Math.PI / 2 },
+    { id: 's-sw-main', x: -21.4, z: 157.4, rotY: Math.PI / 2 },
+    { id: 's-se-main', x: 21.7, z: 157.4, rotY: Math.PI / 2 },
+    { id: 's-east-mid', x: 86.0, z: 157.4, rotY: Math.PI / 2 },
+    { id: 's-east-end', x: 147.0, z: 157.4, rotY: Math.PI / 2 },
+    { id: 'smain-w1', x: -21.4, z: 215.0, rotY: 0 },
+    { id: 'smain-w2', x: -21.4, z: 278.0, rotY: 0 },
+    { id: 'smain-w3', x: -21.4, z: 342.0, rotY: 0 },
+    { id: 'smain-e1', x: 21.7, z: 215.0, rotY: 0 },
+    { id: 'smain-e2', x: 21.7, z: 278.0, rotY: 0 },
+    { id: 'smain-e3', x: 21.7, z: 342.0, rotY: 0 },
+
+    // East Side & East Main
+    { id: 'e-south-mid', x: 150.4, z: 88.0, rotY: 0 },
+    { id: 'e-se-main', x: 150.4, z: 29.5, rotY: 0 },
+    { id: 'e-ne-main', x: 150.4, z: -15.5, rotY: 0 },
+    { id: 'e-north-mid', x: 150.4, z: -82.0, rotY: 0 },
+    { id: 'e-north-end', x: 150.4, z: -138.0, rotY: 0 },
+    { id: 'emain-1', x: 196.0, z: 27.6, rotY: Math.PI / 2 },
+
+    // North Side & North Main
+    { id: 'n-west-mid', x: -88.0, z: -143.2, rotY: Math.PI / 2 },
+    { id: 'n-nw-main', x: -23.5, z: -143.2, rotY: Math.PI / 2 },
+    { id: 'n-east-mid', x: 48.0, z: -143.2, rotY: Math.PI / 2 },
+    { id: 'n-east-end', x: 112.0, z: -143.2, rotY: Math.PI / 2 },
+    { id: 'nmain-1', x: -22.6, z: -195.0, rotY: 0 },
+  ];
+
+  const poleMap = new Map<string, { x: number; z: number; topY: number; rotY: number }>();
+
+  for (const p of poles) {
+    const h = p.h ?? 31.5;
+    const g = new THREE.Group();
+    g.position.set(p.x, baseY, p.z);
+    g.rotation.y = p.rotY;
+
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.44, h, 8), poleMat);
+    shaft.position.y = h / 2;
+    shaft.castShadow = true;
+    g.add(shaft);
+
+    for (const ay of [h - 1.4, h - 3.4]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.28, 0.26), armMat);
+      arm.position.set(0, ay, 0.26);
+      g.add(arm);
+      for (const ix of [-2.3, -1.0, 1.0, 2.3]) {
+        const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.26, 6), insulatorMat);
+        ins.position.set(ix, ay + 0.24, 0.26);
+        g.add(ins);
+      }
+    }
+
+    group.add(g);
+    poleMap.set(p.id, { x: p.x, z: p.z, topY: baseY + h - 1.2, rotY: p.rotY });
+  }
+
+  const spans: Array<[string, string]> = [
+    ['w-north-end', 'w-north-mid'],
+    ['w-north-mid', 'w-nw-corner'],
+    ['w-nw-corner', 'w-sw-corner'],
+    ['w-sw-corner', 'w-south-mid'],
+    ['w-south-mid', 'w-south-end'],
+    ['w-sw-corner', 'wmain-1'],
+    ['wmain-1', 'wmain-2'],
+
+    ['w-south-end', 's-west-mid'],
+    ['s-west-mid', 's-sw-main'],
+    ['s-sw-main', 's-se-main'],
+    ['s-se-main', 's-east-mid'],
+    ['s-east-mid', 's-east-end'],
+    ['s-sw-main', 'smain-w1'],
+    ['smain-w1', 'smain-w2'],
+    ['smain-w2', 'smain-w3'],
+    ['s-se-main', 'smain-e1'],
+    ['smain-e1', 'smain-e2'],
+    ['smain-e2', 'smain-e3'],
+    ['s-sw-main', 'smain-e1'],
+
+    ['s-east-end', 'e-south-mid'],
+    ['e-south-mid', 'e-se-main'],
+    ['e-se-main', 'e-ne-main'],
+    ['e-ne-main', 'e-north-mid'],
+    ['e-north-mid', 'e-north-end'],
+    ['e-se-main', 'emain-1'],
+
+    ['w-north-end', 'n-west-mid'],
+    ['n-west-mid', 'n-nw-main'],
+    ['n-nw-main', 'n-east-mid'],
+    ['n-east-mid', 'n-east-end'],
+    ['n-east-end', 'e-north-end'],
+    ['n-nw-main', 'nmain-1'],
+  ];
+
+  for (const [aId, bId] of spans) {
+    const a = poleMap.get(aId);
+    const b = poleMap.get(bId);
+    if (!a || !b) continue;
+    const dist = Math.hypot(b.x - a.x, b.z - a.z);
+    const sag = Math.min(2.6, dist * 0.028);
+    const nx = -(b.z - a.z) / Math.max(1, dist);
+    const nz = (b.x - a.x) / Math.max(1, dist);
+    for (const offset of [-1.2, 1.2]) {
+      const p0 = new THREE.Vector3(a.x + nx * offset, a.topY, a.z + nz * offset);
+      const p1 = new THREE.Vector3(
+        (a.x + b.x) / 2 + nx * offset,
+        (a.topY + b.topY) / 2 - sag,
+        (a.z + b.z) / 2 + nz * offset,
+      );
+      const p2 = new THREE.Vector3(b.x + nx * offset, b.topY, b.z + nz * offset);
+      const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.042, 4, false), wireMat);
+      group.add(tube);
+    }
+  }
+}
+
 export function buildStreetscape(bank: TextureBank): Streetscape {
   const group = new THREE.Group();
   const lampGlobes: THREE.Mesh[] = [];
@@ -444,16 +591,18 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     roughness: 0.9,
   });
   const curbMat = new THREE.MeshStandardMaterial({
-    map: bank.limestone,
-    color: 0xd9d4c8,
-    roughness: 0.82,
+    map: bank.sandstoneCurb,
+    bumpMap: bank.limestoneBump,
+    bumpScale: 0.04,
+    color: 0xdfd3be,
+    roughness: 0.84,
   });
   const lawnMat = new THREE.MeshStandardMaterial({ map: bank.grass, roughness: 0.95 });
 
   // Paved roadway (1911-12 paving) everywhere under the square and street stubs.
-  const groundGeo = new THREE.PlaneGeometry(720, 720);
-  planeWorldUV(groundGeo, 720, 720, PAVING_TILE_FT);
-  const ground = mesh(groundGeo, paving, 20, 0, 20);
+  const groundGeo = new THREE.PlaneGeometry(720, 820);
+  planeWorldUV(groundGeo, 720, 820, PAVING_TILE_FT);
+  const ground = mesh(groundGeo, paving, 20, 0, 60);
   ground.rotation.x = -Math.PI / 2;
   group.add(ground);
 
@@ -480,7 +629,6 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   const stubLen = 70;
   const SSW = 5; // narrow stub walks so the roadway stays open (North Main opening is ~24 ft)
   const nStubZ0 = NF - stubLen;
-  const sStubZ1 = SF + stubLen;
   const wStubX0 = WF - stubLen;
   const eStubX1 = EF + stubLen + 24;
   // North Main
@@ -488,11 +636,14 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   slab(group, walk, LAYOUT.nMainEast - SSW, LAYOUT.nMainEast, nStubZ0, NF, 0, WALK_TOP, SIDEWALK_TILE_FT);
   curb(LAYOUT.nMainWest + SSW, LAYOUT.nMainWest + SSW + CW, nStubZ0, NF);
   curb(LAYOUT.nMainEast - SSW - CW, LAYOUT.nMainEast - SSW, nStubZ0, NF);
-  // South Main
-  slab(group, walk, LAYOUT.sMainWest, LAYOUT.sMainWest + SSW, SF, sStubZ1, 0, WALK_TOP, SIDEWALK_TILE_FT);
-  slab(group, walk, LAYOUT.sMainEast - SSW, LAYOUT.sMainEast, SF, sStubZ1, 0, WALK_TOP, SIDEWALK_TILE_FT);
-  curb(LAYOUT.sMainWest + SSW, LAYOUT.sMainWest + SSW + CW, SF, sStubZ1);
-  curb(LAYOUT.sMainEast - SSW - CW, LAYOUT.sMainEast - SSW, SF, sStubZ1);
+  // South Main — extended cleanly past 807 side wing & 1922 First Baptist Church (z = 385)
+  const sMainEnd = 385;
+  slab(group, walk, LAYOUT.sMainWest, LAYOUT.sMainWest + SSW, SF, sMainEnd, 0, WALK_TOP, SIDEWALK_TILE_FT);
+  slab(group, walk, LAYOUT.sMainEast - SSW, LAYOUT.sMainEast, SF, sMainEnd, 0, WALK_TOP, SIDEWALK_TILE_FT);
+  curb(LAYOUT.sMainWest + SSW, LAYOUT.sMainWest + SSW + CW, SF, sMainEnd);
+  curb(LAYOUT.sMainEast - SSW - CW, LAYOUT.sMainEast - SSW, SF, sMainEnd);
+  gutter(LAYOUT.sMainWest + SSW + CW, LAYOUT.sMainWest + SSW + CW + GW, SF, sMainEnd);
+  gutter(LAYOUT.sMainEast - SSW - CW - GW, LAYOUT.sMainEast - SSW - CW, SF, sMainEnd);
   // West Main
   slab(group, walk, wStubX0, WF, LAYOUT.wMainNorth, LAYOUT.wMainNorth + SSW, 0, WALK_TOP, SIDEWALK_TILE_FT);
   slab(group, walk, wStubX0, WF, LAYOUT.wMainSouth - SSW, LAYOUT.wMainSouth, 0, WALK_TOP, SIDEWALK_TILE_FT);
@@ -580,10 +731,30 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     gutter(lE + CW, lE + CW + GW, a, b);
   }
 
-  // entrance walks across the lawn
+  // entrance walks across the lawn + diagonal corner walks (verified in 1912 Prospects p. 32)
   const pathMat = walk;
   slab(group, pathMat, -4, 4, lN, lS, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
   slab(group, pathMat, lW, lE, 4, 12, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
+  const diagCorners: Array<[number, number, number, number]> = [
+    [lW + LW * 0.5, lN + LW * 0.5, -24, -22],
+    [lE - LW * 0.5, lN + LW * 0.5, 24, -22],
+    [lW + LW * 0.5, lS - LW * 0.5, -24, 30],
+    [lE - LW * 0.5, lS - LW * 0.5, 24, 30],
+  ];
+  for (const [x0, z0, x1, z1] of diagCorners) {
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    const dw = 5.0;
+    const dh = LAWN_WALK_TOP - LAWN_Y + 0.015;
+    const geo = new THREE.BoxGeometry(dw, dh, len);
+    boxWorldUV(geo, dw, dh, len, SIDEWALK_TILE_FT);
+    const diag = new THREE.Mesh(geo, pathMat);
+    diag.position.set((x0 + x1) / 2, LAWN_Y + dh / 2 - 0.005, (z0 + z1) / 2);
+    diag.rotation.y = Math.atan2(dx, dz);
+    diag.receiveShadow = true;
+    group.add(diag);
+  }
 
   const trees: Array<[number, number, number]> = [
     [-70, -70, 1.1], [70, -68, 1.05], [-78, 70, 1.15], [74, 78, 1.0],
@@ -676,6 +847,9 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   addHydrant(group, eLampX + 1, nLampZ + 1, WALK_TOP);
   addHydrant(group, wLampX - 1, sLampZ + 2, WALK_TOP);
   addHydrant(group, eLampX + 1, sLampZ + 2, WALK_TOP);
+
+  // Period 1912–1925 wooden utility poles & subtle overhead power/telegraph lines
+  addUtilityPolesAndWires(group, WALK_TOP);
 
   // 1925 vehicles & South Side horse-drawn farm cart are built by src/scene/vehicles.ts
 
