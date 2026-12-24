@@ -10,7 +10,7 @@ import { PlayerRig } from './controls/player';
 import { Hud } from './ui/hud';
 import { LANDMARKS } from './data/landmarks';
 import { buildingById } from './data/buildings';
-import { NPCS, type NpcSpec } from './data/npcs';
+import { INTERIOR_NPCS, NPCS, type NpcSpec } from './data/npcs';
 import { pickTownsfolkRemark } from './data/townsfolkRemarks';
 import type { Pedestrian } from './scene/people';
 import { LocalHistoricalDialogue } from './dialogue/provider';
@@ -79,6 +79,7 @@ const pointer = new THREE.Vector2();
 hud.setLoading('Raising the courthouse…');
 world.build(renderer);
 interior.build();
+interior.setTime(world.tod);
 hud.mountLandmarks();
 hud.bindChrome();
 hud.onCloseDialogue = () => {
@@ -122,10 +123,21 @@ type PickTarget =
   | { kind: 'pedestrian'; id: string }
   | { kind: 'building'; id: string };
 
-/** Hover pick with click-identical accuracy, skipping hidden merged-away source meshes. */
+/** True only when an object AND every ancestor up to the scene root is visible. */
+function isEffectivelyVisible(obj: THREE.Object3D | null): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
+/** Hover pick with click-identical accuracy, skipping hidden objects (e.g. dusk-only NPCs in Daylight). */
 function pickHoverTarget(): PickTarget | null {
   const hits = hoverRaycaster.intersectObjects(world.pickables, true);
   for (const hit of hits) {
+    if (!isEffectivelyVisible(hit.object)) continue;
     let obj: THREE.Object3D | null = hit.object;
     while (obj) {
       if (obj.userData.courthouseDoor) return { kind: 'door' };
@@ -180,9 +192,31 @@ function clearHover(): void {
 function updateHover(now: number): void {
   const locked = player.locked && player.mode === 'walk';
   if (inInterior) {
-    if (hoverBuildingId || hoverOverNpc) clearHover();
     highlight.setSelected(null);
     hud.setCrosshair(false, false);
+    if (!locked && hoverDirty && !pointerHeld && now - lastHoverCheck >= 50) {
+      lastHoverCheck = now;
+      hoverDirty = false;
+      pointer.x = (hoverX / window.innerWidth) * 2 - 1;
+      pointer.y = -(hoverY / window.innerHeight) * 2 + 1;
+      hoverRaycaster.setFromCamera(pointer, camera);
+      const hits = hoverRaycaster.intersectObjects(interior.pickables, true);
+      let overInteractive = false;
+      for (const hit of hits) {
+        if (!isEffectivelyVisible(hit.object)) continue;
+        let obj: THREE.Object3D | null = hit.object;
+        while (obj) {
+          if (obj.userData.exitCourthouse || obj.userData.npcId) {
+            overInteractive = true;
+            break;
+          }
+          obj = obj.parent;
+        }
+        if (overInteractive) break;
+      }
+      hoverOverNpc = overInteractive;
+      canvas.style.cursor = overInteractive ? 'pointer' : '';
+    }
     return;
   }
   highlight.setSelected(selectedBuildingId);
@@ -240,6 +274,9 @@ function enterCourthouse(viewId: InteriorViewId = 'hallway'): void {
     savedExterior = { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch };
   }
   inInterior = true;
+  camera.near = 0.35;
+  camera.far = 350;
+  camera.updateProjectionMatrix();
   hud.closeDialogue();
   hud.closeInspect();
   player.moveResolver = (x, y, z, nx, nz) => interior.resolveMove(x, y, z, nx, nz);
@@ -250,6 +287,10 @@ function enterCourthouse(viewId: InteriorViewId = 'hallway'): void {
 function exitCourthouse(): void {
   if (!inInterior) return;
   inInterior = false;
+  camera.near = 0.25;
+  camera.far = 4200;
+  camera.updateProjectionMatrix();
+  hud.closeDialogue();
   hud.closeInspect();
   player.moveResolver = null;
   hud.setInteriorMode(false);
@@ -302,6 +343,7 @@ document.getElementById('btn-mode')?.addEventListener('click', () => {
 document.getElementById('btn-tod')?.addEventListener('click', () => {
   const tod = nextTime(world.tod);
   world.setTime(tod, renderer);
+  interior.setTime(tod);
   hud.setTimeLabel(timeLabel(tod));
 });
 document.getElementById('btn-evidence')?.addEventListener('click', () => {
@@ -377,6 +419,22 @@ function findNearestNpc(maxDist: number) {
   return best;
 }
 
+function findNearestInteriorNpc(maxDist: number) {
+  let best = null;
+  let bestD = maxDist;
+  for (const n of interior.npcs) {
+    if (!n.group.visible) continue;
+    const ny = n.spec.y ?? 0;
+    if (Math.abs(ny - player.y) > 6) continue;
+    const d = Math.hypot(n.x - player.x, n.z - player.z);
+    if (d < bestD) {
+      bestD = d;
+      best = n;
+    }
+  }
+  return best;
+}
+
 function findNearestPedestrian(maxDist: number): Pedestrian | null {
   let best: Pedestrian | null = null;
   let bestD = maxDist;
@@ -399,7 +457,12 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyE') {
     if (inInterior) {
-      if (nearInteriorExit()) exitCourthouse();
+      if (nearInteriorExit()) {
+        exitCourthouse();
+        return;
+      }
+      const nearIntNpc = findNearestInteriorNpc(14);
+      if (nearIntNpc) openNpcChat(nearIntNpc.spec);
       return;
     }
     if (nearCourthouseEntrance()) {
@@ -450,10 +513,16 @@ canvas.addEventListener('pointerup', (e) => {
   if (inInterior) {
     const hits = raycaster.intersectObjects(interior.pickables, true);
     for (const hit of hits) {
+      if (!isEffectivelyVisible(hit.object)) continue;
       let obj: THREE.Object3D | null = hit.object;
       while (obj) {
         if (obj.userData.exitCourthouse) {
           exitCourthouse();
+          return;
+        }
+        if (obj.userData.npcId) {
+          const npc = INTERIOR_NPCS.find((n) => n.id === obj?.userData.npcId);
+          if (npc) openNpcChat(npc);
           return;
         }
         obj = obj.parent;
@@ -464,6 +533,7 @@ canvas.addEventListener('pointerup', (e) => {
 
   const hits = raycaster.intersectObjects(world.pickables, true);
   for (const hit of hits) {
+    if (!isEffectivelyVisible(hit.object)) continue;
     let obj: THREE.Object3D | null = hit.object;
     while (obj) {
       if (obj.userData.courthouseDoor) {
@@ -525,7 +595,15 @@ function frame(): void {
   hud.setLockLabel(player.locked);
 
   if (inInterior) {
-    hud.setPrompt(nearInteriorExit() ? 'Press E or click doors to exit to Public Square' : null);
+    interior.update(dt, player.x, player.y, player.z, world.activeDialogueNpcId);
+    const nearIntNpc = findNearestInteriorNpc(14);
+    if (nearInteriorExit()) {
+      hud.setPrompt('Press E or click doors to exit to Public Square');
+    } else if (nearIntNpc) {
+      hud.setPrompt(`Press E or click to speak with ${nearIntNpc.spec.name}`);
+    } else {
+      hud.setPrompt(null);
+    }
     renderer.render(interior.scene, camera);
   } else {
     world.update(dt, t, player.x, player.z, camera);
@@ -584,6 +662,9 @@ declare global {
       openInspect: (buildingId: string) => void;
       openPedestrianRemark: (index?: number) => { id: string; name: string; role: string; remark: string; isStudent: boolean } | null;
       getNpcPos: (npcId: string) => { x: number; z: number } | null;
+      getNpcVisible: (npcId: string) => boolean | null;
+      getInteriorNpcVisible: (npcId: string) => boolean | null;
+      jumpInteriorPos: (x: number, y: number, z: number, yaw: number, pitch?: number) => void;
       highlightState: () => { hover: string | null; selected: string | null };
       getPedestrianPos: (index: number) => { x: number; z: number; yaw: number; visible: boolean; isStudent: boolean; displayName: string } | null;
       soundStatus: () => Record<string, unknown>;
@@ -594,6 +675,7 @@ declare global {
 window.__benton = {
   setTime: (tod) => {
     world.setTime(tod, renderer);
+    interior.setTime(tod);
     hud.setTimeLabel(timeLabel(tod));
   },
   jump: (id) => hud.onLandmark(id),
@@ -614,7 +696,9 @@ window.__benton = {
     if (b) hud.openInspect(b);
   },
   openDialogue: (npcId) => {
-    const npc = NPCS.find((n) => n.id === npcId);
+    const npc = (inInterior ? INTERIOR_NPCS : NPCS).find((n) => n.id === npcId)
+      ?? NPCS.find((n) => n.id === npcId)
+      ?? INTERIOR_NPCS.find((n) => n.id === npcId);
     if (npc) openNpcChat(npc);
   },
   openPedestrianRemark: (index = 0) => {
@@ -632,6 +716,18 @@ window.__benton = {
   getNpcPos: (npcId) => {
     const found = world.npcs.find((n) => n.spec.id === npcId);
     return found ? { x: found.x, z: found.z } : null;
+  },
+  getNpcVisible: (npcId) => {
+    const found = world.npcs.find((n) => n.spec.id === npcId);
+    return found ? found.group.visible : null;
+  },
+  getInteriorNpcVisible: (npcId) => {
+    const found = interior.npcs.find((n) => n.spec.id === npcId);
+    return found ? found.group.visible : null;
+  },
+  jumpInteriorPos: (x, y, z, yaw, pitch = -0.04) => {
+    if (!inInterior) enterCourthouse('hallway');
+    player.jumpTo3D(x, y, z, yaw, pitch);
   },
   highlightState: () => ({ hover: highlight.hover, selected: highlight.selected }),
   getPedestrianPos: (index) => {

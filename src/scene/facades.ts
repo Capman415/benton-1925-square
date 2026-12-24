@@ -958,12 +958,12 @@ export function addCurvedArchedWindow(
   wg.position.set(x, y, 0);
 
   const rectH = Math.max(2.0, h - rise * 0.65);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, rectH + 0.2, 0.34), frameMat);
-  frame.position.set(0, -rise * 0.28, 0.05);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, rectH + 0.2, 0.24), frameMat);
+  frame.position.set(0, -rise * 0.28, 0.07);
   wg.add(frame);
 
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), winMat);
-  pane.position.set(0, 0, 0.24);
+  pane.position.set(0, 0, 0.29);
   pane.userData.buildingId = buildingId;
   wg.add(pane);
 
@@ -998,12 +998,12 @@ function addRectWindow(
   const wg = new THREE.Group();
   wg.position.set(x, y, 0);
 
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, h + 0.32, 0.36), frameMat);
-  frame.position.z = 0.06;
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, h + 0.32, 0.26), frameMat);
+  frame.position.z = 0.07;
   wg.add(frame);
 
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), winMat);
-  pane.position.z = 0.26;
+  pane.position.z = 0.30;
   pane.userData.buildingId = buildingId;
   wg.add(pane);
 
@@ -1123,16 +1123,19 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
   cornice.castShadow = true;
   facade.add(cornice);
 
+  const hasCustomPiers = arch.archetype === 'ward-building' || arch.archetype === 'hart-building-1912';
   const useWhitePilasters = arch.archetype === 'jackson-palladian' || arch.archetype === 'sawtooth-arched';
-  const pilMat = useWhitePilasters ? whiteMat : wallMat;
-  for (const sx of [-width / 2 + 0.75, width / 2 - 0.75]) {
-    const pil = new THREE.Mesh(new THREE.BoxGeometry(useWhitePilasters ? 1.15 : 1.5, h, 0.58), pilMat);
-    pil.position.set(sx, h / 2, 0.18);
-    facade.add(pil);
-    if (useWhitePilasters) {
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.3, 0.85), whiteMat);
-      cap.position.set(sx, h - 0.2, 0.3);
-      facade.add(cap);
+  if (!hasCustomPiers) {
+    const pilMat = useWhitePilasters ? whiteMat : wallMat;
+    for (const sx of [-width / 2 + 0.75, width / 2 - 0.75]) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(useWhitePilasters ? 1.15 : 1.5, h, 0.58), pilMat);
+      pil.position.set(sx, h / 2, 0.18);
+      facade.add(pil);
+      if (useWhitePilasters) {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.3, 0.85), whiteMat);
+        cap.position.set(sx, h - 0.2, 0.3);
+        facade.add(cap);
+      }
     }
   }
 
@@ -1143,7 +1146,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
   const stepY = upperFloors > 1 ? (topY - startY) / (upperFloors - 1) : 0;
   const singleFloorY = storeH + (h - storeH) * 0.48;
 
-  if (upperFloors >= 2) {
+  if (upperFloors >= 2 && arch.archetype !== 'ward-building') {
     const belt = new THREE.Mesh(new THREE.BoxGeometry(width + 0.45, 0.65, 0.68), trimMat);
     belt.position.set(0, storeH + (h - storeH) * 0.5, 0.25);
     facade.add(belt);
@@ -1164,19 +1167,19 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           roughness: 0.78,
         });
         const tablet = new THREE.Mesh(new THREE.PlaneGeometry(panelW, 1.9), tabletMat);
-        tablet.position.set(0, h - 1.9, 0.42);
+        tablet.position.set(0, h - 1.9, 0.48);
         facade.add(tablet);
       }
 
-      const groups = width >= 34 ? 2 : 1;
-      const gSpan = (width - 3.6) / groups;
+      const groups = width >= 36 ? 2 : 1;
+      const gSpan = (width - 3.8) / groups;
       for (let f = 0; f < upperFloors; f++) {
         const y = getFloorY(f) - 0.5;
         for (let g = 0; g < groups; g++) {
-          const gx = -(width - 3.6) / 2 + (g + 0.5) * gSpan;
-          const centerW = Math.min(5.2, gSpan * 0.31);
-          const sideW = Math.min(2.7, gSpan * 0.16);
-          const sideOff = centerW / 2 + sideW / 2 + Math.min(1.6, gSpan * 0.08);
+          const gx = -(width - 3.8) / 2 + (g + 0.5) * gSpan;
+          const centerW = Math.min(5.0, gSpan * 0.28);
+          const sideW = Math.min(2.5, gSpan * 0.15);
+          const sideOff = centerW / 2 + sideW / 2 + Math.max(1.15, Math.min(1.6, gSpan * 0.09));
 
           windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx, y + 0.35, centerW, 6.8, centerW * 0.42, spec.id));
           windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx - sideOff, y - 0.15, sideW, 6.0, 0.65, spec.id));
@@ -1204,15 +1207,15 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
         facade.add(dash);
       }
 
-      const groups = width >= 34 ? 2 : 1;
-      const gSpan = (width - 3.6) / groups;
+      const groups = width >= 36 ? 2 : 1;
+      const gSpan = (width - 3.8) / groups;
       for (let f = 0; f < upperFloors; f++) {
         const y = getFloorY(f) - 0.4;
         for (let g = 0; g < groups; g++) {
-          const gx = -(width - 3.6) / 2 + (g + 0.5) * gSpan;
-          const centerW = Math.min(5.0, gSpan * 0.3);
-          const sideW = Math.min(2.6, gSpan * 0.16);
-          const sideOff = centerW / 2 + sideW / 2 + Math.min(1.5, gSpan * 0.08);
+          const gx = -(width - 3.8) / 2 + (g + 0.5) * gSpan;
+          const centerW = Math.min(4.8, gSpan * 0.27);
+          const sideW = Math.min(2.4, gSpan * 0.15);
+          const sideOff = centerW / 2 + sideW / 2 + Math.max(1.15, Math.min(1.5, gSpan * 0.09));
           windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx, y + 0.3, centerW, 6.6, centerW * 0.4, spec.id));
           windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx - sideOff, y - 0.15, sideW, 5.9, 0.62, spec.id));
           windows.push(addCurvedArchedWindow(facade, archWinMat, whiteMat, whiteMat, whiteMat, gx + sideOff, y - 0.15, sideW, 5.9, 0.62, spec.id));
@@ -1274,7 +1277,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           roughness: 0.72,
         });
         const pFace = new THREE.Mesh(new THREE.PlaneGeometry(plaqueW - 0.2, 1.9), pMat);
-        pFace.position.set(0, y + winH * 0.32, 0.46);
+        pFace.position.set(0, y + winH * 0.32, 0.53);
         facade.add(pFace);
       }
       break;
@@ -1297,8 +1300,8 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       const ribH = Math.min(6.4, h - storeH - 6.0);
       const y = singleFloorY - 0.9;
 
-      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(ribW + 0.7, ribH + 0.65, 0.44), whiteMat);
-      outerFrame.position.set(0, y, 0.14);
+      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(ribW + 0.7, ribH + 0.65, 0.30), whiteMat);
+      outerFrame.position.set(0, y, 0.09);
       facade.add(outerFrame);
 
       const sill = new THREE.Mesh(new THREE.BoxGeometry(ribW + 1.2, 0.48, 0.76), whiteMat);
@@ -1310,7 +1313,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       for (let i = 0; i < panes; i++) {
         const px = -ribW / 2 + pw / 2 + i * (pw + 0.36);
         const pane = new THREE.Mesh(new THREE.PlaneGeometry(pw - 0.08, ribH - 0.12), rectWinMat);
-        pane.position.set(px, y, 0.38);
+        pane.position.set(px, y, 0.34);
         pane.userData.buildingId = spec.id;
         facade.add(pane);
         windows.push(pane);
@@ -1332,9 +1335,9 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
         facade.add(lightBlock);
       }
 
-      const cols = Math.max(3, Math.min(6, Math.floor((width - 3) / 6.2)));
-      const span = width - 5.2;
-      const winW = Math.min(3.1, (span / cols) * 0.58);
+      const cols = Math.max(2, Math.min(6, Math.floor((width - 3.6) / 6.2)));
+      const span = Math.max(4.4, width - 5.6);
+      const winW = Math.min(3.1, (span / Math.max(2, cols)) * 0.54);
       const winH = Math.min(7.2, ((h - storeH - 5.5) / upperFloors) * 0.66);
 
       for (let f = 0; f < upperFloors; f++) {
@@ -1422,8 +1425,8 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           const centerW = totalW * 0.48;
           const sideW = totalW * 0.22;
 
-          const casing = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.65, winH + 0.55, 0.42), whiteMat);
-          casing.position.set(gx, y, 0.12);
+          const casing = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.65, winH + 0.55, 0.28), whiteMat);
+          casing.position.set(gx, y, 0.09);
           facade.add(casing);
 
           const sill = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.15, 0.48, 0.78), trimMat);
@@ -1435,7 +1438,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           facade.add(lintel);
 
           const cPane = new THREE.Mesh(new THREE.PlaneGeometry(centerW, winH - 0.16), rectWinMat);
-          cPane.position.set(gx, y, 0.36);
+          cPane.position.set(gx, y, 0.33);
           cPane.userData.buildingId = spec.id;
           facade.add(cPane);
           windows.push(cPane);
@@ -1443,7 +1446,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           const sOff = centerW / 2 + sideW / 2 + 0.28;
           for (const side of [-1, 1] as const) {
             const sPane = new THREE.Mesh(new THREE.PlaneGeometry(sideW, winH - 0.16), rectWinMat);
-            sPane.position.set(gx + side * sOff, y, 0.36);
+            sPane.position.set(gx + side * sOff, y, 0.33);
             sPane.userData.buildingId = spec.id;
             facade.add(sPane);
             windows.push(sPane);
@@ -1463,14 +1466,14 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       // Carved stone WARD BUILDING sign band across full facade above ground-floor storefronts
       const bandY = storeH + 1.45;
       const bandH = 2.35;
-      const bandBacking = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, bandH, 0.42), stoneMat);
-      bandBacking.position.set(0, bandY, 0.18);
+      const bandBacking = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, bandH, 0.32), stoneMat);
+      bandBacking.position.set(0, bandY, 0.14);
       facade.add(bandBacking);
       const bandFace = new THREE.Mesh(
         new THREE.PlaneGeometry(width - 0.6, bandH - 0.16),
         new THREE.MeshStandardMaterial({ map: carvedWardBandTexture('WARD BUILDING'), roughness: 0.72 }),
       );
-      bandFace.position.set(0, bandY, 0.41);
+      bandFace.position.set(0, bandY, 0.39);
       facade.add(bandFace);
       // Top & bottom projecting stone moldings around the carved band
       for (const dy of [-bandH / 2 - 0.18, bandH / 2 + 0.18]) {
@@ -1519,8 +1522,8 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
 
       // Helper for wide Chicago-style window bay (3-part on 2nd floor, 4-pane wide on 3rd floor)
       const addChicagoBay = (bx: number, by: number, bw: number, bh: number, fourPane: boolean) => {
-        const casing = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.6, bh + 0.5, 0.38), whiteMat);
-        casing.position.set(bx, by, 0.12);
+        const casing = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.6, bh + 0.5, 0.26), whiteMat);
+        casing.position.set(bx, by, 0.09);
         facade.add(casing);
         const sill = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.1, 0.52, 0.82), stoneMat);
         sill.position.set(bx, by - bh / 2 - 0.28, 0.32);
@@ -1534,7 +1537,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           for (let p = 0; p < 4; p++) {
             const px = bx - bw / 2 + 0.15 + paneW / 2 + p * (paneW + 0.18);
             const pane = new THREE.Mesh(new THREE.PlaneGeometry(paneW, bh - 0.16), rectWinMat);
-            pane.position.set(px, by, 0.34);
+            pane.position.set(px, by, 0.32);
             pane.userData.buildingId = spec.id;
             facade.add(pane);
             windows.push(pane);
@@ -1543,14 +1546,14 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           const centerW = bw * 0.48;
           const sideW = bw * 0.21;
           const cPane = new THREE.Mesh(new THREE.PlaneGeometry(centerW, bh - 0.16), rectWinMat);
-          cPane.position.set(bx, by, 0.34);
+          cPane.position.set(bx, by, 0.32);
           cPane.userData.buildingId = spec.id;
           facade.add(cPane);
           windows.push(cPane);
           const sOff = centerW / 2 + sideW / 2 + 0.26;
           for (const side of [-1, 1] as const) {
             const sPane = new THREE.Mesh(new THREE.PlaneGeometry(sideW, bh - 0.16), rectWinMat);
-            sPane.position.set(bx + side * sOff, by, 0.34);
+            sPane.position.set(bx + side * sOff, by, 0.32);
             sPane.userData.buildingId = spec.id;
             facade.add(sPane);
             windows.push(sPane);
@@ -1634,8 +1637,8 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
         const centerW = totalW * 0.48;
         const sideW = totalW * 0.21;
 
-        const casing = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.6, winH + 0.5, 0.4), whiteMat);
-        casing.position.set(bx, winY, 0.12);
+        const casing = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.6, winH + 0.5, 0.26), whiteMat);
+        casing.position.set(bx, winY, 0.09);
         facade.add(casing);
         const sill = new THREE.Mesh(new THREE.BoxGeometry(totalW + 1.15, 0.5, 0.8), stoneMat);
         sill.position.set(bx, winY - winH / 2 - 0.28, 0.3);
@@ -1645,7 +1648,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
         facade.add(lintel);
 
         const cPane = new THREE.Mesh(new THREE.PlaneGeometry(centerW, winH - 0.16), rectWinMat);
-        cPane.position.set(bx, winY, 0.35);
+        cPane.position.set(bx, winY, 0.32);
         cPane.userData.buildingId = spec.id;
         facade.add(cPane);
         windows.push(cPane);
@@ -1653,7 +1656,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
         const sOff = centerW / 2 + sideW / 2 + 0.28;
         for (const side of [-1, 1] as const) {
           const sPane = new THREE.Mesh(new THREE.PlaneGeometry(sideW, winH - 0.16), rectWinMat);
-          sPane.position.set(bx + side * sOff, winY, 0.35);
+          sPane.position.set(bx + side * sOff, winY, 0.32);
           sPane.userData.buildingId = spec.id;
           facade.add(sPane);
           windows.push(sPane);
@@ -1708,9 +1711,9 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       contSill.position.set(0, y - winH / 2 - 0.28, 0.28);
       facade.add(contSill);
 
-      const cols = Math.max(3, Math.min(5, Math.floor((width - 3.6) / 5.8)));
-      const span = width - 5.8;
-      const winW = Math.min(3.3, (span / cols) * 0.62);
+      const cols = Math.max(2, Math.min(5, Math.floor((width - 3.8) / 5.8)));
+      const span = Math.max(4.4, width - 6.0);
+      const winW = Math.min(3.2, (span / Math.max(2, cols)) * 0.56);
       for (let c = 0; c < cols; c++) {
         const x = -span / 2 + (span * c) / (cols - 1);
         windows.push(addRectWindow(facade, rectWinMat, whiteMat, trimMat, x, y, winW, winH, spec.id, false, false));

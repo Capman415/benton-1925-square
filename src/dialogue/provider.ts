@@ -19,7 +19,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   sheriff: {
     root: {
       id: 'root',
-      text: 'Afternoon. Sheriff Robert S. Watkins, Franklin County. Sixty-four years old—born March first, 1861—and still keeping a steady eye on this Square from the courthouse walk. What brings you by?',
+      text: 'Afternoon. Step on into the Sheriff’s Office—Robert S. Watkins, Franklin County Sheriff. Sixty-four years old, born March first, 1861. I handle warrants and desk business in here by day, and step out onto the courthouse lawn at dusk when Charlie Birger’s touring car rolls around the Square. What brings you by?',
       choices: [
         { label: 'How is law and order in 1925?', nextId: 'prohibition' },
         { label: 'Hear anything about Charlie Birger?', nextId: 'birger' },
@@ -483,12 +483,169 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       ],
     },
   },
+  county_clerk: {
+    root: {
+      id: 'root',
+      text: 'Good day—welcome to the Franklin County Clerk’s Office. We keep the official land deeds, coal-mineral leases, marriage licenses, and county tax rolls right behind this counter and inside our fireproof west vaults.',
+      choices: [
+        { label: 'What’s stored inside those iron-door vaults?', nextId: 'vaults' },
+        { label: 'How busy is the Clerk’s office in 1925?', nextId: 'busy' },
+        { label: 'Tell me about this 1875 courthouse', nextId: 'building' },
+      ],
+    },
+    vaults: {
+      id: 'vaults',
+      text: 'Step right through that open iron door and look for yourself—two concrete-floored brick vaults packed with leather-bound county deed books, plat maps, and steel deed boxes going back to Franklin County’s earliest surveys.',
+      choices: [
+        { label: 'How busy is the office in 1925?', nextId: 'busy' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    busy: {
+      id: 'busy',
+      text: 'Busier than ever! Between shaft-mine mineral leases, new town lots around Benton and West Frankfort, and marriage licenses every Saturday, our typewriters and fountain pens barely cool off before five o’clock.',
+      choices: [
+        { label: 'What’s stored in the vaults?', nextId: 'vaults' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    building: {
+      id: 'building',
+      text: 'Plans were adopted in January 1874 and builder John J. St. Clair finished her in September 1875 for about twenty-five thousand dollars. Fourteen-foot ceilings keep these offices cool in a Southern Illinois summer.',
+      choices: [
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  circuit_clerk: {
+    root: {
+      id: 'root',
+      text: 'Circuit Clerk’s Office—we maintain the Second Judicial Circuit court dockets, civil filings, probate orders, and jury venires for Franklin County. Upstairs is the grand Court Room.',
+      choices: [
+        { label: 'What cases are on the 1925 docket?', nextId: 'docket' },
+        { label: 'How do I get up to the Court Room?', nextId: 'stairs' },
+        { label: 'What’s in your east vaults?', nextId: 'vaults' },
+      ],
+    },
+    docket: {
+      id: 'docket',
+      text: 'A steady mix of civil property disputes, coal-company right-of-way filings, and Prohibition liquor cases. When Circuit Court is in session, attorneys from First National Bank and the Ward Building keep this counter crowded all morning.',
+      choices: [
+        { label: 'How do I reach the Court Room?', nextId: 'stairs' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    stairs: {
+      id: 'stairs',
+      text: 'Head back out to the south end of the central hall—either of the twin cast-iron spiral staircases takes you straight up to the second-floor landing and the double doors of the Circuit Court Room.',
+      choices: [
+        { label: 'What’s on the 1925 docket?', nextId: 'docket' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    vaults: {
+      id: 'vaults',
+      text: 'Our South and East Vaults hold bound judgment dockets, court decrees, and estate files. The East Vault sits inside the projecting east wing of the courthouse—fourteen-foot ceiling and thick brick walls to keep every docket dry and fireproof.',
+      choices: [
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  court_judge: {
+    root: {
+      id: 'root',
+      text: 'Good day, counselor—or visitor. You’re standing in the Franklin County Circuit Court Room, the heart of the Second Judicial Circuit here in Benton since September of 1875.',
+      choices: [
+        { label: 'Tell me about this courtroom', nextId: 'courtroom' },
+        { label: 'What are the wing rooms off to the sides?', nextId: 'wings' },
+        { label: 'How is justice holding up in 1925?', nextId: 'justice' },
+      ],
+    },
+    courtroom: {
+      id: 'courtroom',
+      text: 'Every tall arched window lets in Southern Illinois daylight across the well and the spectator pews. Twelve Franklin County jurors sit in that tiered oak box to my right, and when a big trial draws a crowd, folks fill every bench back to the double doors.',
+      choices: [
+        { label: 'What are the wing rooms around the courtroom?', nextId: 'wings' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    wings: {
+      id: 'wings',
+      text: 'Behind me through the north door is the North Jurors’ Room, to the west is the West Jurors’ Room, and through that east doorway is my Judges’ Room—my chambers for reviewing Illinois Statutes and written briefs between motions.',
+      choices: [
+        { label: 'Tell me about this courtroom', nextId: 'courtroom' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    justice: {
+      id: 'justice',
+      text: 'These are restless years in the coal belt—Prohibition, booming towns, and rough characters crossing county lines. Inside these brick walls, though, the law moves by evidence, sworn testimony, and twelve good neighbors in the jury box.',
+      choices: [
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  court_bailiff: {
+    root: {
+      id: 'root',
+      text: 'Step quietly past the walnut bar if court is about to convene—I’m the Court Bailiff. Visitors are welcome to take in the grand Court Room while we’re between calls on the docket.',
+      choices: [
+        { label: 'Where do the jurors and attorneys sit?', nextId: 'layout' },
+        { label: 'Is Sheriff Watkins in the building today?', nextId: 'sheriff' },
+      ],
+    },
+    layout: {
+      id: 'layout',
+      text: 'Counsel for both sides sit at the two oak tables right inside the rail, the witness takes the box to the Judge’s left, and the twelve jurors sit in the tiered box along the west wall. Folks from around the county watch from the pews behind me.',
+      choices: [
+        { label: 'Where is Sheriff Watkins?', nextId: 'sheriff' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    sheriff: {
+      id: 'sheriff',
+      text: 'During the daytime Sheriff Watkins works downstairs in the First Floor Sheriff’s Office on the east side of the hall. Come dusk—especially when Charlie Birger’s black touring car shows up on the Square—the Sheriff heads right outside onto the courthouse lawn to keep watch.',
+      choices: [
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  court_visitor: {
+    root: {
+      id: 'root',
+      text: 'Drove the wagon in from east of Benton this morning to record a fence-line deed downstairs and thought I’d climb the spiral stairs to see the old courtroom again. Grand room, isn’t it?',
+      choices: [
+        { label: 'Have you been coming to this courthouse long?', nextId: 'memories' },
+        { label: 'How’s the rest of the Square looking today?', nextId: 'square' },
+      ],
+    },
+    memories: {
+      id: 'memories',
+      text: 'My father watched them raise these brick walls back in 1874 and ’75. They haven’t changed a wall inside since—same tall windows, same twin spiral stairs, same proud 48-star flag standing beside the bench.',
+      choices: [
+        { label: 'How’s the Square outside?', nextId: 'square' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    square: {
+      id: 'square',
+      text: 'Busy as a county fair! You can pick up harness leather at Jackson’s Saddlery, a soda at Abney Drug, or catch a silent picture at the Capitol Theatre once the evening lights come on.',
+      choices: [
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
 };
 
 const FALLBACK_NODE: DialogueNode = {
   id: 'root',
   text: 'Good day on the Benton Public Square, September 1925.',
   choices: [],
+
 };
 
 export class LocalHistoricalDialogue implements DialogueProvider {

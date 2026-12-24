@@ -120,9 +120,9 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
       const reveal = new THREE.Mesh(new THREE.BoxGeometry(5.6, 7.2, 0.65), darkIron);
       reveal.position.z = 0.05;
       wg.add(reveal);
-      // Glazed pane
+      // Glazed pane (cleanly proud of reveal front at 0.375)
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 6.8), winMat);
-      pane.position.z = 0.4;
+      pane.position.z = 0.46;
       pane.userData.buildingId = 'capitol';
       wg.add(pane);
       windows.push(pane);

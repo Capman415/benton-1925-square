@@ -81,7 +81,7 @@ function addSideWindow(
   const wg = new THREE.Group();
   wg.position.set(x, y, 0);
 
-  const reveal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, h + 0.35, 0.38), frameMat);
+  const reveal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, h + 0.35, 0.24), frameMat);
   reveal.position.z = 0.06;
   wg.add(reveal);
 
@@ -146,11 +146,11 @@ function addBayWindow(
 
   const frontPaneW = bayW * 0.38;
   for (const fx of [-bayW * 0.23, bayW * 0.23]) {
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(frontPaneW + 0.26, bayH - 1.1, 0.22), woodMat);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(frontPaneW + 0.26, bayH - 1.1, 0.18), woodMat);
     frame.position.set(fx, 0, proj - 0.04);
     bg.add(frame);
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(frontPaneW, bayH - 1.4), winMat);
-    pane.position.set(fx, 0, proj + 0.09);
+    pane.position.set(fx, 0, proj + 0.14);
     pane.userData.buildingId = buildingId;
     bg.add(pane);
     windows.push(pane);
@@ -159,7 +159,7 @@ function addBayWindow(
   for (const side of [-1, 1]) {
     const sPane = new THREE.Mesh(new THREE.PlaneGeometry(proj * 0.62, bayH - 1.5), winMat);
     sPane.rotation.y = side * (Math.PI / 2);
-    sPane.position.set(side * (bayW / 2 + 0.05), 0, proj * 0.52);
+    sPane.position.set(side * (bayW / 2 + 0.10), 0, proj * 0.52);
     sPane.userData.buildingId = buildingId;
     bg.add(sPane);
     windows.push(sPane);
@@ -395,8 +395,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       const bx = -innerW / 2 + (b + 0.5) * bayW;
       const glassW = Math.max(4.5, bayW - 1.6);
       if (!useShallowRecess) {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.4, storeH - 0.8, 0.35), woodMat);
-        frame.position.set(bx, storeH / 2 - 0.1, 0.08);
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.4, storeH - 0.8, 0.20), woodMat);
+        frame.position.set(bx, storeH / 2 - 0.1, 0.06);
         facade.add(frame);
       } else {
         const fw = glassW + 0.4;
@@ -414,9 +414,9 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
           facade.add(jamb);
         }
       }
-      addFlatPhotographicWindow(facade, spec.id, bx, storeH / 2 - 0.1, 0.30, glassW, storeH - 1.2, nightGlows, {
+      addFlatPhotographicWindow(facade, spec.id, bx, storeH / 2 - 0.1, 0.42, glassW, storeH - 1.2, nightGlows, {
         showLettering: spec.id !== 'capitol',
-        parallaxDepth: useShallowRecess ? 4.35 : 0.18,
+        parallaxDepth: useShallowRecess ? 4.35 : 0.14,
         uvRange: [b / bayCount, (b + 1) / bayCount],
         sideSlot: b % 2 === 0 ? 'left' : 'right',
         with3DRoom: useShallowRecess,
@@ -459,9 +459,9 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const frameMat = dressing.isWoolworth
       ? new THREE.MeshStandardMaterial({ color: 0xc89a38, roughness: 0.38, metalness: 0.55 })
       : woodMat;
-    const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.42, 0.44), frameMat);
+    const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.42, 0.34), frameMat);
     signFrame.userData.signboard = true;
-    signFrame.position.set(0, signY, 0.22);
+    signFrame.position.set(0, signY, 0.17);
     facade.add(signFrame);
 
     let signMat: THREE.MeshStandardMaterial;
@@ -675,12 +675,12 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     sideFacade.add(sCorn);
 
     const cornerOffset = sideDir === 1 ? w / 2 - 18 : -w / 2 + 18;
-    const sFrame = new THREE.Mesh(new THREE.BoxGeometry(20, storeH - 0.8, 0.35), woodMat);
-    sFrame.position.set(cornerOffset, storeH / 2 - 0.1, 0.08);
+    const sFrame = new THREE.Mesh(new THREE.BoxGeometry(20, storeH - 0.8, 0.20), woodMat);
+    sFrame.position.set(cornerOffset, storeH / 2 - 0.1, 0.06);
     sideFacade.add(sFrame);
     addFlatPhotographicWindow(sideFacade, spec.id, cornerOffset, storeH / 2 - 0.1, 0.44, 19, storeH - 1.2, nightGlows, {
       showLettering: true,
-      parallaxDepth: 0.16,
+      parallaxDepth: 0.14,
     });
 
     if (spec.id === 'w506') {
@@ -739,8 +739,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     // 2 ground-floor storefront bays along South Main with sloped canvas awnings (p038 top right!)
     const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.8, side: THREE.DoubleSide });
     for (const bx of [-d / 2 + 16, -d / 2 + 42]) {
-      const sfFrame = new THREE.Mesh(new THREE.BoxGeometry(20, storeH - 0.8, 0.34), woodMat);
-      sfFrame.position.set(bx, storeH / 2 - 0.1, 0.08);
+      const sfFrame = new THREE.Mesh(new THREE.BoxGeometry(20, storeH - 0.8, 0.20), woodMat);
+      sfFrame.position.set(bx, storeH / 2 - 0.1, 0.06);
       smReturn.add(sfFrame);
       addFlatPhotographicWindow(smReturn, spec.id, bx, storeH / 2 - 0.1, 0.42, 18.8, storeH - 1.2, nightGlows, {
         showLettering: false,
@@ -864,8 +864,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       wg.position.set(wx, winY2, 0);
 
       // White-painted arched/rectangular outer surround frame
-      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.65, wh + 0.65, 0.36), whiteTrimMat);
-      outerFrame.position.z = 0.08;
+      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.65, wh + 0.65, 0.22), whiteTrimMat);
+      outerFrame.position.z = 0.06;
       wg.add(outerFrame);
 
       // Segmental arch crown cap
@@ -886,9 +886,9 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       wg.add(pane);
       windows.push(pane);
 
-      // White center sash meeting rail
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.22, 0.08), whiteTrimMat);
-      rail.position.set(0, 0.15, 0.31);
+      // White center sash meeting rail (cleanly proud of pane at z=0.29)
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.22, 0.06), whiteTrimMat);
+      rail.position.set(0, 0.15, 0.35);
       wg.add(rail);
 
       // Projecting stone sill
@@ -909,20 +909,20 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       dg.rotation.z = Math.PI / 4;
 
       const dSize = 2.65;
-      const dFrame = new THREE.Mesh(new THREE.BoxGeometry(dSize + 0.48, dSize + 0.48, 0.34), whiteTrimMat);
+      const dFrame = new THREE.Mesh(new THREE.BoxGeometry(dSize + 0.48, dSize + 0.48, 0.22), whiteTrimMat);
       dg.add(dFrame);
 
       const dGlass = new THREE.Mesh(new THREE.PlaneGeometry(dSize - 0.12, dSize - 0.12), darkGlassMat);
-      dGlass.position.z = 0.2;
+      dGlass.position.z = 0.22;
       dGlass.userData.buildingId = spec.id;
       dg.add(dGlass);
 
-      // Crisp inner muntin cross
-      const m1 = new THREE.Mesh(new THREE.BoxGeometry(dSize, 0.14, 0.08), whiteTrimMat);
-      m1.position.z = 0.23;
+      // Crisp inner muntin cross (staggered z so bars never z-fight at crossing)
+      const m1 = new THREE.Mesh(new THREE.BoxGeometry(dSize, 0.14, 0.05), whiteTrimMat);
+      m1.position.z = 0.27;
       dg.add(m1);
-      const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, dSize, 0.08), whiteTrimMat);
-      m2.position.z = 0.23;
+      const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, dSize, 0.05), whiteTrimMat);
+      m2.position.z = 0.30;
       dg.add(m2);
 
       eastMainWall.add(dg);
@@ -933,7 +933,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   //    from cutting across the storefront signboard. Any upper-facade piece of the lowest
   //    upper floor that dips into the sign band is raised (together with its whole floor
   //    group) until it clears the top of the sign frame.
-  if (spec.sign && spec.id !== 'capitol' && !isWofford) {
+  if (spec.sign && spec.id !== 'capitol' && spec.id !== 's902' && !isWofford) {
     const signTop = storeH + (dressing.isWoolworth ? 1.85 + (2.15 + 0.42) / 2 : 1.65 + (1.75 + 0.42) / 2);
     raiseUpperTrimAboveSign(facade, storeH, h, signTop + 0.2);
   }

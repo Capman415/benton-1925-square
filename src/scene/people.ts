@@ -1043,7 +1043,7 @@ function animIntervalFor(x: number, y: number, z: number): number {
 }
 
 /** Throttled wrapper around updateSkeletalRig. forceFull = talking / facing player. */
-function tickSkeletalRig(
+export function tickSkeletalRig(
   rig: SkeletalRig,
   dt: number,
   walking: boolean,

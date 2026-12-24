@@ -150,12 +150,12 @@ function addCourthouseWindow(
   wg.rotation.y = rotY;
 
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat);
-  pane.position.z = 0.24;
+  pane.position.z = 0.26;
   pane.userData.buildingId = 'courthouse';
   wg.add(pane);
 
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, h + 0.45, 0.22), frameMat);
-  frame.position.z = 0.1;
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, h + 0.45, 0.18), frameMat);
+  frame.position.z = 0.07;
   wg.add(frame);
 
   const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.9, 0.52, 0.72), stoneMat);
@@ -216,7 +216,7 @@ function addDormerWindow(
   dg.add(frame);
 
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat);
-  pane.position.set(0, 0, 0.54);
+  pane.position.set(0, 0, 0.58);
   pane.userData.buildingId = 'courthouse';
   dg.add(pane);
 

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { INTERIOR_NPCS } from '../data/npcs';
+import { buildNpc, tickSkeletalRig, type BuiltNpc } from './people';
+import type { TimeOfDay } from './atmosphere';
 import { signTexture } from './textures';
 
 export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
@@ -280,11 +283,202 @@ interface Mats {
   porcelain: THREE.MeshStandardMaterial;
 }
 
+function directoryBoardTexture(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(512, 640);
+  ctx.fillStyle = '#1c1814';
+  ctx.fillRect(0, 0, 512, 640);
+  ctx.strokeStyle = '#c8a148';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, 484, 612);
+  ctx.strokeStyle = '#7a6028';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, 464, 592);
+
+  ctx.fillStyle = '#f0d384';
+  ctx.font = 'bold 28px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('FRANKLIN COUNTY', 256, 70);
+  ctx.font = 'bold 22px Georgia, serif';
+  ctx.fillText('COURT HOUSE · 1925', 256, 102);
+
+  ctx.fillStyle = '#c8a148';
+  ctx.fillRect(64, 118, 384, 2);
+
+  const drawSection = (title: string, y0: number, rows: Array<[string, string]>) => {
+    ctx.fillStyle = '#e8c468';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(title, 48, y0);
+    ctx.font = '18px Georgia, serif';
+    ctx.fillStyle = '#ece5d4';
+    rows.forEach(([left, right], i) => {
+      const y = y0 + 32 + i * 30;
+      ctx.textAlign = 'left';
+      ctx.fillText(left, 56, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#cbb88a';
+      ctx.fillText(right, 456, y);
+      ctx.fillStyle = '#ece5d4';
+    });
+  };
+
+  drawSection('FIRST FLOOR', 162, [
+    ['County Clerk’s Office', 'West'],
+    ['County Clerk’s Vaults', 'West Wing'],
+    ['Tax Commission Office', 'SW'],
+    ['Circuit Clerk’s Office', 'East'],
+    ['Circuit Clerk’s Vaults', 'East Wing'],
+    ['Sheriff’s Office', 'SE'],
+  ]);
+
+  drawSection('SECOND FLOOR (SPIRAL STAIRS)', 402, [
+    ['Circuit Court Room', 'Center'],
+    ['North Jurors’ Room', 'North'],
+    ['West Jurors’ Room', 'West Wing'],
+    ['Judges’ Room', 'East Wing'],
+  ]);
+
+  ctx.fillStyle = '#a89672';
+  ctx.font = 'italic 15px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Erected 1874–1875 · Benton, Illinois', 256, 594);
+
+  return makeTex(c);
+}
+
+function countyMapTexture(title: string): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(512, 384);
+  ctx.fillStyle = '#e7dac0';
+  ctx.fillRect(0, 0, 512, 384);
+  ctx.strokeStyle = '#6a5337';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(12, 12, 488, 360);
+  // Township grid lines (Franklin County 4x3 townships)
+  ctx.strokeStyle = 'rgba(110,82,50,0.38)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i <= 4; i++) {
+    const x = 76 + i * 90;
+    ctx.beginPath(); ctx.moveTo(x, 66); ctx.lineTo(x, 326); ctx.stroke();
+  }
+  for (let j = 0; j <= 3; j++) {
+    const y = 66 + j * 86;
+    ctx.beginPath(); ctx.moveTo(76, y); ctx.lineTo(436, y); ctx.stroke();
+  }
+  // Big Muddy River & rail lines
+  ctx.strokeStyle = '#4e768c';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(140, 68); ctx.bezierCurveTo(185, 140, 150, 230, 110, 324);
+  ctx.stroke();
+  ctx.strokeStyle = '#7e2d24';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(256, 66); ctx.lineTo(256, 326);
+  ctx.moveTo(76, 196); ctx.lineTo(436, 196);
+  ctx.stroke();
+  // Benton County Seat star
+  ctx.fillStyle = '#8b241d';
+  ctx.beginPath(); ctx.arc(256, 196, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2a1d12';
+  ctx.font = 'bold 18px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 256, 44);
+  ctx.font = 'bold 14px Georgia, serif';
+  ctx.fillText('BENTON', 292, 190);
+  ctx.font = '12px Georgia, serif';
+  ctx.fillText('WEST FRANKFORT', 284, 294);
+  ctx.fillText('CHRISTOPHER', 135, 224);
+  ctx.fillText('SESSER', 132, 128);
+  ctx.fillText('EWING', 330, 124);
+  return makeTex(c);
+}
+
+function wallClockTexture(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#f5eedc';
+  ctx.beginPath(); ctx.arc(128, 128, 118, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#2a1d14';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  ctx.fillStyle = '#1e1610';
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    ctx.fillText(numerals[i], 128 + Math.cos(a) * 88, 128 + Math.sin(a) * 88);
+  }
+  // Clock hands (2:15 PM)
+  ctx.strokeStyle = '#18120e';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(128 + 48, 128 - 22); ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(128, 128); ctx.lineTo(128 + 74, 128 + 2); ctx.stroke();
+  ctx.fillStyle = '#b88e36';
+  ctx.beginPath(); ctx.arc(128, 128, 7, 0, Math.PI * 2); ctx.fill();
+  return makeTex(c);
+}
+
+function sealPortraitTexture(kind: 'seal' | 'lincoln'): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(320, 400);
+  ctx.fillStyle = kind === 'seal' ? '#1e2c40' : '#2d231b';
+  ctx.fillRect(0, 0, 320, 400);
+  ctx.strokeStyle = '#c8a148';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(14, 14, 292, 372);
+  if (kind === 'seal') {
+    ctx.fillStyle = '#e7d7b0';
+    ctx.beginPath(); ctx.arc(160, 185, 92, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b58d35';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#23364f';
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('STATE OF ILLINOIS', 160, 146);
+    ctx.fillStyle = '#8b241d';
+    ctx.font = 'bold 28px Georgia, serif';
+    ctx.fillText('1818', 160, 194);
+    ctx.fillStyle = '#23364f';
+    ctx.font = 'bold 13px Georgia, serif';
+    ctx.fillText('STATE SOVEREIGNTY', 160, 228);
+    ctx.fillText('NATIONAL UNION', 160, 246);
+    ctx.fillStyle = '#f0d790';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.fillText('SECOND JUDICIAL CIRCUIT', 160, 336);
+  } else {
+    // Classic sepia-toned Abraham Lincoln portrait medallion
+    ctx.fillStyle = '#c8b694';
+    ctx.beginPath(); ctx.ellipse(160, 180, 96, 122, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a2018';
+    // Coat shoulders
+    ctx.beginPath(); ctx.ellipse(160, 286, 72, 42, 0, Math.PI, Math.PI * 2); ctx.fill();
+    // White shirt V & bow tie
+    ctx.fillStyle = '#e8dfd0';
+    ctx.beginPath(); ctx.moveTo(142, 248); ctx.lineTo(178, 248); ctx.lineTo(160, 294); ctx.closePath(); ctx.fill();
+    // Head & beard silhouette
+    ctx.fillStyle = '#8c7258';
+    ctx.beginPath(); ctx.ellipse(160, 178, 36, 48, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a2018';
+    ctx.beginPath(); ctx.ellipse(160, 142, 37, 18, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(160, 200, 32, 0.15 * Math.PI, 0.85 * Math.PI); ctx.fill();
+    ctx.fillStyle = '#f0d790';
+    ctx.font = 'bold 16px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ABRAHAM LINCOLN', 160, 344);
+  }
+  return makeTex(c);
+}
+
 export class CourthouseInterior {
   readonly scene = new THREE.Scene();
   readonly pickables: THREE.Object3D[] = [];
+  readonly npcs: BuiltNpc[] = [];
   private readonly mats: Mats;
   private built = false;
+  private tod: TimeOfDay = 'day';
 
   constructor() {
     this.scene.background = new THREE.Color(0x1f1913);
@@ -342,6 +536,49 @@ export class CourthouseInterior {
     this.buildFirstFloor();
     this.buildTwinSpiralStairs();
     this.buildSecondFloor();
+    this.buildInteriorNpcs();
+    this.setTime(this.tod);
+  }
+
+  private buildInteriorNpcs(): void {
+    for (const spec of INTERIOR_NPCS) {
+      const npc = buildNpc(spec);
+      this.scene.add(npc.group);
+      this.pickables.push(npc.group);
+      this.npcs.push(npc);
+    }
+  }
+
+  /** Sync interior NPC schedule: Sheriff Robert S. Watkins is in his office by day, outdoors on the lawn at dusk/night. */
+  setTime(tod: TimeOfDay): void {
+    this.tod = tod;
+    const isDay = tod === 'day';
+    for (const npc of this.npcs) {
+      if (npc.spec.id === 'sheriff') {
+        npc.group.visible = isDay;
+        if (!isDay) npc.label.visible = false;
+      }
+    }
+  }
+
+  update(dt: number, playerX: number, playerY: number, playerZ: number, activeNpcId: string | null): void {
+    for (const npc of this.npcs) {
+      if (!npc.group.visible) continue;
+      const ny = npc.spec.y ?? 0;
+      const d = Math.hypot(npc.x - playerX, npc.z - playerZ);
+      const sameFloor = Math.abs(ny - playerY) < 6;
+      const near = sameFloor && d < 18;
+      if (near || activeNpcId === npc.spec.id) {
+        const want = Math.atan2(playerX - npc.x, playerZ - npc.z);
+        let diff = want - npc.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        npc.yaw += diff * Math.min(1, dt * 4.5);
+        npc.group.rotation.y = npc.yaw;
+      }
+      npc.label.visible = near && d < 16;
+      tickSkeletalRig(npc.rig, dt, false, npc.x, ny, npc.z);
+    }
   }
 
   private addBox(
@@ -372,35 +609,43 @@ export class CourthouseInterior {
     door?: { cx: number; w: number; h?: number; plaque?: string; plaqueSide?: 1 | -1 },
   ): void {
     const m = this.mats;
+    const wainH = 3.6;
+    const wainThick = thick + 0.16;
     if (!door) {
-      this.addBox(parent, m.plaster, x1 - x0, h, thick, (x0 + x1) / 2, y0 + h / 2, z);
-      this.addBox(parent, m.walnut, x1 - x0, 3.6, thick + 0.08, (x0 + x1) / 2, y0 + 1.8, z);
+      const len = x1 - x0;
+      if (len <= 0.05) return;
+      this.addBox(parent, m.plaster, len, h, thick, (x0 + x1) / 2, y0 + h / 2, z);
+      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.08), wainH, wainThick, (x0 + x1) / 2, y0 + wainH / 2, z);
       return;
     }
     const dh = door.h ?? 9.2;
     const dl = door.cx - door.w / 2;
     const dr = door.cx + door.w / 2;
     if (dl > x0 + 0.05) {
-      this.addBox(parent, m.plaster, dl - x0, h, thick, (x0 + dl) / 2, y0 + h / 2, z);
-      this.addBox(parent, m.walnut, dl - x0, 3.6, thick + 0.08, (x0 + dl) / 2, y0 + 1.8, z);
+      const len = dl - x0;
+      this.addBox(parent, m.plaster, len, h, thick, (x0 + dl) / 2, y0 + h / 2, z);
+      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.08), wainH, wainThick, (x0 + dl) / 2, y0 + wainH / 2, z);
     }
     if (x1 > dr + 0.05) {
-      this.addBox(parent, m.plaster, x1 - dr, h, thick, (dr + x1) / 2, y0 + h / 2, z);
-      this.addBox(parent, m.walnut, x1 - dr, 3.6, thick + 0.08, (dr + x1) / 2, y0 + 1.8, z);
+      const len = x1 - dr;
+      this.addBox(parent, m.plaster, len, h, thick, (dr + x1) / 2, y0 + h / 2, z);
+      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.08), wainH, wainThick, (dr + x1) / 2, y0 + wainH / 2, z);
     }
-    // Header above doorway
+    // Exact-width header above doorway (never overlaps left/right plaster walls)
     if (h > dh + 0.1) {
-      this.addBox(parent, m.plaster, door.w + 0.1, h - dh, thick, door.cx, y0 + dh + (h - dh) / 2, z);
+      this.addBox(parent, m.plaster, door.w, h - dh, thick, door.cx, y0 + dh + (h - dh) / 2, z);
     }
-    // Walnut jambs & lintel
-    this.addBox(parent, m.darkWalnut, 0.35, dh, thick + 0.22, dl, y0 + dh / 2, z);
-    this.addBox(parent, m.darkWalnut, 0.35, dh, thick + 0.22, dr, y0 + dh / 2, z);
-    this.addBox(parent, m.darkWalnut, door.w + 0.6, 0.42, thick + 0.28, door.cx, y0 + dh + 0.15, z);
+    // Walnut jambs & lintel proud of plaster + wainscoting
+    this.addBox(parent, m.darkWalnut, 0.36, dh, thick + 0.28, dl, y0 + dh / 2, z);
+    this.addBox(parent, m.darkWalnut, 0.36, dh, thick + 0.28, dr, y0 + dh / 2, z);
+    this.addBox(parent, m.darkWalnut, door.w + 0.64, 0.44, thick + 0.34, door.cx, y0 + dh + 0.18, z);
     if (door.plaque) {
       const side = door.plaqueSide ?? 1;
+      const pw = Math.min(door.w + 1.4, 7.6);
+      this.addBox(parent, m.darkWalnut, pw + 0.2, 1.2, 0.1, door.cx, y0 + dh + 1.15, z + side * (thick / 2 + 0.06));
       const pMat = new THREE.MeshStandardMaterial({ map: plaqueTexture(door.plaque), roughness: 0.45 });
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(door.w + 1.4, 7.6), 1.05), pMat);
-      sign.position.set(door.cx, y0 + dh + 1.05, z + side * (thick / 2 + 0.06));
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(pw, 1.05), pMat);
+      sign.position.set(door.cx, y0 + dh + 1.15, z + side * (thick / 2 + 0.14));
       if (side < 0) sign.rotation.y = Math.PI;
       parent.add(sign);
     }
@@ -417,33 +662,43 @@ export class CourthouseInterior {
     door?: { cz: number; w: number; h?: number; plaque?: string; plaqueSide?: 1 | -1 },
   ): void {
     const m = this.mats;
+    // Slightly shorter wainscoting than X-walls (3.55 vs 3.60) + end inset so corners never z-fight
+    const wainH = 3.55;
+    const wainThick = thick + 0.14;
     if (!door) {
-      this.addBox(parent, m.plaster, thick, h, z1 - z0, x, y0 + h / 2, (z0 + z1) / 2);
-      this.addBox(parent, m.walnut, thick + 0.08, 3.6, z1 - z0, x, y0 + 1.8, (z0 + z1) / 2);
+      const len = z1 - z0;
+      if (len <= 0.05) return;
+      this.addBox(parent, m.plaster, thick, h, len, x, y0 + h / 2, (z0 + z1) / 2);
+      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.12), x, y0 + wainH / 2, (z0 + z1) / 2);
       return;
     }
     const dh = door.h ?? 9.2;
     const d0 = door.cz - door.w / 2;
     const d1 = door.cz + door.w / 2;
     if (d0 > z0 + 0.05) {
-      this.addBox(parent, m.plaster, thick, h, d0 - z0, x, y0 + h / 2, (z0 + d0) / 2);
-      this.addBox(parent, m.walnut, thick + 0.08, 3.6, d0 - z0, x, y0 + 1.8, (z0 + d0) / 2);
+      const len = d0 - z0;
+      this.addBox(parent, m.plaster, thick, h, len, x, y0 + h / 2, (z0 + d0) / 2);
+      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.12), x, y0 + wainH / 2, (z0 + d0) / 2);
     }
     if (z1 > d1 + 0.05) {
-      this.addBox(parent, m.plaster, thick, h, z1 - d1, x, y0 + h / 2, (d1 + z1) / 2);
-      this.addBox(parent, m.walnut, thick + 0.08, 3.6, z1 - d1, x, y0 + 1.8, (d1 + z1) / 2);
+      const len = z1 - d1;
+      this.addBox(parent, m.plaster, thick, h, len, x, y0 + h / 2, (d1 + z1) / 2);
+      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.12), x, y0 + wainH / 2, (d1 + z1) / 2);
     }
+    // Exact-width header above doorway (never overlaps adjoining plaster walls)
     if (h > dh + 0.1) {
-      this.addBox(parent, m.plaster, thick, h - dh, door.w + 0.1, x, y0 + dh + (h - dh) / 2, door.cz);
+      this.addBox(parent, m.plaster, thick, h - dh, door.w, x, y0 + dh + (h - dh) / 2, door.cz);
     }
-    this.addBox(parent, m.darkWalnut, thick + 0.22, dh, 0.35, x, y0 + dh / 2, d0);
-    this.addBox(parent, m.darkWalnut, thick + 0.22, dh, 0.35, x, y0 + dh / 2, d1);
-    this.addBox(parent, m.darkWalnut, thick + 0.28, 0.42, door.w + 0.6, x, y0 + dh + 0.15, door.cz);
+    this.addBox(parent, m.darkWalnut, thick + 0.28, dh, 0.36, x, y0 + dh / 2, d0);
+    this.addBox(parent, m.darkWalnut, thick + 0.28, dh, 0.36, x, y0 + dh / 2, d1);
+    this.addBox(parent, m.darkWalnut, thick + 0.34, 0.44, door.w + 0.64, x, y0 + dh + 0.18, door.cz);
     if (door.plaque) {
       const side = door.plaqueSide ?? 1;
+      const pw = Math.min(door.w + 1.4, 7.6);
+      this.addBox(parent, m.darkWalnut, 0.1, 1.2, pw + 0.2, x + side * (thick / 2 + 0.06), y0 + dh + 1.15, door.cz);
       const pMat = new THREE.MeshStandardMaterial({ map: plaqueTexture(door.plaque), roughness: 0.45 });
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(door.w + 1.4, 7.6), 1.05), pMat);
-      sign.position.set(x + side * (thick / 2 + 0.06), y0 + dh + 1.05, door.cz);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(pw, 1.05), pMat);
+      sign.position.set(x + side * (thick / 2 + 0.14), y0 + dh + 1.15, door.cz);
       sign.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
       parent.add(sign);
     }
@@ -464,22 +719,22 @@ export class CourthouseInterior {
     wg.rotation.y = rotY;
     const m = this.mats;
 
-    this.addBox(wg, m.darkWalnut, w + 0.65, h + 0.65, 0.28, 0, 0, 0);
+    this.addBox(wg, m.darkWalnut, w + 0.65, h + 0.65, 0.22, 0, 0, 0.04);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m.winDay);
-    glass.position.z = 0.16;
+    glass.position.z = 0.24;
     wg.add(glass);
 
-    // Muntins
-    this.addBox(wg, m.darkWalnut, 0.12, h, 0.1, 0, 0, 0.18);
-    this.addBox(wg, m.darkWalnut, w, 0.14, 0.1, 0, 0, 0.18);
+    // Muntins (staggered z so vertical and horizontal bars never z-fight at intersections)
+    this.addBox(wg, m.darkWalnut, 0.12, h, 0.06, 0, 0, 0.30);
+    this.addBox(wg, m.darkWalnut, w, 0.14, 0.05, 0, 0, 0.34);
     if (arched) {
-      this.addBox(wg, m.darkWalnut, w, 0.12, 0.1, 0, h * 0.26, 0.18);
+      this.addBox(wg, m.darkWalnut, w, 0.12, 0.05, 0, h * 0.26, 0.34);
       // Wide period wooden Venetian blind slats in upper third
       for (let i = 0; i < 5; i++) {
-        this.addBox(wg, m.walnut, w - 0.16, 0.16, 0.08, 0, h * 0.44 - i * 0.34, 0.24);
+        this.addBox(wg, m.walnut, w - 0.16, 0.16, 0.06, 0, h * 0.44 - i * 0.34, 0.40);
       }
     }
-    this.addBox(wg, m.walnut, w + 1.0, 0.35, 0.65, 0, -h / 2 - 0.22, 0.22);
+    this.addBox(wg, m.walnut, w + 1.0, 0.35, 0.65, 0, -h / 2 - 0.22, 0.28);
     parent.add(wg);
   }
 
@@ -615,153 +870,375 @@ export class CourthouseInterior {
     parent.add(g);
   }
 
+  // ---- 1925 Period Office & Courtroom Decor Helpers ----
+  private addBankersLamp(parent: THREE.Object3D, x: number, y: number, z: number): void {
+    const m = this.mats;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.1, 10), m.brass);
+    base.position.y = 0.05;
+    g.add(base);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.85, 8), m.brass);
+    stem.position.y = 0.5;
+    g.add(stem);
+    const shadeMat = new THREE.MeshStandardMaterial({
+      color: 0x1b6b3a,
+      emissive: 0x1f7a3f,
+      emissiveIntensity: 0.42,
+      roughness: 0.28,
+    });
+    const shade = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.42), shadeMat);
+    shade.position.set(0, 0.96, 0.06);
+    shade.rotation.x = 0.2;
+    g.add(shade);
+    parent.add(g);
+  }
+
+  private addTypewriter(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    const blackMat = this.mats.ironDoor;
+    const paperMat = this.mats.porcelain;
+    this.addBox(g, blackMat, 1.05, 0.34, 0.92, 0, 0.17, 0);
+    this.addBox(g, blackMat, 1.32, 0.22, 0.32, 0, 0.42, -0.26);
+    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.42, 8), blackMat);
+    roller.rotation.z = Math.PI / 2;
+    roller.position.set(0, 0.54, -0.26);
+    g.add(roller);
+    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.62, 0.03), paperMat);
+    sheet.position.set(0, 0.78, -0.28);
+    sheet.rotation.x = -0.18;
+    g.add(sheet);
+    // Brass keyboard plate accent
+    this.addBox(g, this.mats.brass, 0.86, 0.08, 0.36, 0, 0.28, 0.26);
+    parent.add(g);
+  }
+
+  private addOpenLedger(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.addBox(g, this.mats.bookRed, 1.56, 0.08, 1.08, 0, 0.04, 0);
+    this.addBox(g, this.mats.porcelain, 0.7, 0.08, 0.98, -0.37, 0.09, 0);
+    this.addBox(g, this.mats.porcelain, 0.7, 0.08, 0.98, 0.37, 0.09, 0);
+    // Fountain pen & brass inkwell beside ledger
+    this.addBox(g, this.mats.brass, 0.18, 0.16, 0.18, 0.96, 0.08, -0.28);
+    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 6), this.mats.ironDoor);
+    pen.rotation.z = Math.PI / 2.2;
+    pen.rotation.y = 0.4;
+    pen.position.set(0.92, 0.06, 0.22);
+    g.add(pen);
+    parent.add(g);
+  }
+
+  private addFilingCabinet(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.addBox(g, this.mats.oakDesk, 1.8, 4.6, 2.2, 0, 2.3, 0);
+    for (let i = 0; i < 4; i++) {
+      const dy = 0.62 + i * 1.1;
+      this.addBox(g, this.mats.walnut, 1.58, 0.94, 0.08, 0, dy, 1.12);
+      this.addBox(g, this.mats.brass, 0.36, 0.12, 0.12, 0, dy + 0.06, 1.18);
+    }
+    parent.add(g);
+  }
+
+  private addCoatRack(parent: THREE.Object3D, x: number, y: number, z: number): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 5.8, 8), this.mats.darkWalnut);
+    pole.position.y = 2.9;
+    g.add(pole);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.14), this.mats.darkWalnut);
+      leg.position.set(Math.cos(a) * 0.42, 0.12, Math.sin(a) * 0.42);
+      leg.rotation.y = -a;
+      g.add(leg);
+      const hook = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.07), this.mats.brass);
+      hook.position.set(Math.cos(a) * 0.22, 5.45, Math.sin(a) * 0.22);
+      hook.rotation.y = -a;
+      g.add(hook);
+    }
+    // Period felt hat perched on top hook
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 12), this.mats.ironDoor);
+    hatBrim.position.set(0.28, 5.65, 0);
+    hatBrim.rotation.z = -0.35;
+    g.add(hatBrim);
+    const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.34, 10), this.mats.ironDoor);
+    hatCrown.position.set(0.34, 5.82, 0);
+    hatCrown.rotation.z = -0.35;
+    g.add(hatCrown);
+    parent.add(g);
+  }
+
+  private addWastebasket(parent: THREE.Object3D, x: number, y: number, z: number): void {
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.36, 1.05, 10), this.mats.vaultSteel);
+    bin.position.set(x, y + 0.525, z);
+    parent.add(bin);
+  }
+
+  private addHallBench(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.addBox(g, this.mats.walnut, 6.4, 0.22, 1.75, 0, 1.55, 0);
+    this.addBox(g, this.mats.walnut, 6.4, 1.65, 0.2, 0, 2.55, -0.78);
+    for (const lx of [-2.8, 0, 2.8]) {
+      this.addBox(g, this.mats.darkWalnut, 0.24, 1.55, 1.65, lx, 0.775, 0);
+    }
+    for (const ax of [-3.1, 3.1]) {
+      this.addBox(g, this.mats.darkWalnut, 0.22, 0.85, 1.75, ax, 2.05, 0);
+    }
+    parent.add(g);
+  }
+
+  private addWallClock(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.addBox(g, this.mats.darkWalnut, 1.65, 2.85, 0.36, 0, -0.45, 0.18);
+    const dial = new THREE.Mesh(
+      new THREE.CircleGeometry(0.68, 20),
+      new THREE.MeshStandardMaterial({ map: wallClockTexture(), roughness: 0.35 }),
+    );
+    dial.position.set(0, 0.22, 0.42);
+    g.add(dial);
+    // Brass pendulum bob behind lower case
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 0.04), this.mats.brass);
+    rod.position.set(0, -1.05, 0.39);
+    g.add(rod);
+    const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12), this.mats.brass);
+    bob.rotation.x = Math.PI / 2;
+    bob.position.set(0, -1.48, 0.40);
+    g.add(bob);
+    parent.add(g);
+  }
+
+  private addFramedWallArt(
+    parent: THREE.Object3D,
+    tex: THREE.CanvasTexture,
+    w: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    rotY = 0,
+  ): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.addBox(g, this.mats.darkWalnut, w + 0.38, h + 0.38, 0.16, 0, 0, 0.08);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }),
+    );
+    face.position.set(0, 0, 0.21);
+    g.add(face);
+    parent.add(g);
+  }
+
+  private addGavelAndBlotter(parent: THREE.Object3D, x: number, y: number, z: number): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    this.addBox(g, this.mats.blotter, 2.8, 0.05, 1.5, 0, 0.025, 0);
+    // Sound block + gavel
+    const block = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 12), this.mats.darkWalnut);
+    block.position.set(1.85, 0.07, 0.18);
+    g.add(block);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.85, 8), this.mats.walnut);
+    handle.rotation.z = Math.PI / 2;
+    handle.rotation.y = 0.35;
+    handle.position.set(1.75, 0.24, 0.2);
+    g.add(handle);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 10), this.mats.darkWalnut);
+    head.rotation.x = Math.PI / 2;
+    head.rotation.z = -0.35;
+    head.position.set(2.08, 0.25, 0.08);
+    g.add(head);
+    parent.add(g);
+  }
+
+  private addLawBookStack(parent: THREE.Object3D, x: number, y: number, z: number, count = 3): void {
+    const mats = [this.mats.bookTan, this.mats.bookRed, this.mats.bookBlue];
+    for (let i = 0; i < count; i++) {
+      this.addBox(parent, mats[i % mats.length], 0.96 - i * 0.04, 0.22, 0.72 - i * 0.03, x, y + 0.11 + i * 0.22, z);
+    }
+  }
+
+  private addWaterPitcherSet(parent: THREE.Object3D, x: number, y: number, z: number): void {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.05, 14), this.mats.brass);
+    tray.position.y = 0.025;
+    g.add(tray);
+    const pitcher = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.72, 10), this.mats.porcelain);
+    pitcher.position.set(-0.14, 0.41, 0);
+    g.add(pitcher);
+    for (const [gx, gz] of [[0.24, -0.18], [0.24, 0.22]]) {
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.32, 8), this.mats.winDay);
+      glass.position.set(gx, 0.21, gz);
+      g.add(glass);
+    }
+    parent.add(g);
+  }
+
+  private addSteelDeedBoxes(parent: THREE.Object3D, x: number, y: number, z: number): void {
+    for (let i = 0; i < 3; i++) {
+      this.addBox(parent, this.mats.ironDoor, 1.15, 0.56, 0.76, x + i * 1.28, y + 0.28, z);
+      this.addBox(parent, this.mats.brass, 0.24, 0.1, 0.06, x + i * 1.28, y + 0.32, z + 0.40);
+    }
+  }
+
   private buildFirstFloor(): void {
     const g = new THREE.Group();
     const m = this.mats;
     const H = 14.0;
     const VH = 12.0;
 
-    // ---- Floors ----
-    // Central N-S Hall (x: -7..7, z: -45..45)
+    // ---- Floors (strictly non-overlapping in XZ so zero floor z-fighting!) ----
+    // Central N-S Hall (x: -7.2..7.2, z: -45..45)
     this.addBox(g, m.tile, 14.4, 0.2, 90.0, 0, -0.1, 0);
-    // South stair vestibule wings (x: -14..-7 and +7..+14, z: 31.5..45)
-    this.addBox(g, m.tile, 7.2, 0.2, 13.6, -10.5, -0.1, 38.2);
-    this.addBox(g, m.tile, 7.2, 0.2, 13.6, 10.5, -0.1, 38.2);
-    // West & East Wash Rooms (wood)
-    this.addBox(g, m.oakFloor, 7.6, 0.2, 13.8, -10.8, -0.1, -38.0);
-    this.addBox(g, m.oakFloor, 7.6, 0.2, 13.8, 10.8, -0.1, -38.0);
-    // County Clerk's Office & Circuit Clerk's Office (wood)
+    // South stair vestibule wings (x: -13.8..-7.2 and +7.2..+13.8, z: 31.4..45.0)
+    this.addBox(g, m.tile, 6.6, 0.2, 13.6, -10.5, -0.1, 38.2);
+    this.addBox(g, m.tile, 6.6, 0.2, 13.6, 10.5, -0.1, 38.2);
+    // West & East Wash Rooms (x: ±7.2..±14.5, z: -45.0..-31.4)
+    this.addBox(g, m.oakFloor, 7.3, 0.2, 13.6, -10.85, -0.1, -38.2);
+    this.addBox(g, m.oakFloor, 7.3, 0.2, 13.6, 10.85, -0.1, -38.2);
+    // County Clerk's Office & Circuit Clerk's Office (x: ±7.2..±27.2, z: -31.4..-10.6)
     this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, -17.2, -0.1, -21.0);
     this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, 17.2, -0.1, -21.0);
-    // County Clerk's Vaults & Circuit Clerk's Vaults (concrete, per WPA p. 84)
-    this.addBox(g, m.concrete, 34.0, 0.2, 21.4, -24.0, -0.1, 0);
-    this.addBox(g, m.concrete, 34.0, 0.2, 21.4, 24.0, -0.1, 0);
-    // Tax Commission Office & Sheriff's Office + Sheriff's South Room (wood)
+    // County Clerk's Vaults & Circuit Clerk's Vaults (x: ±7.2..±41.0, z: -10.6..10.6)
+    this.addBox(g, m.concrete, 33.8, 0.2, 21.2, -24.1, -0.1, 0);
+    this.addBox(g, m.concrete, 33.8, 0.2, 21.2, 24.1, -0.1, 0);
+    // Tax Commission Office & Sheriff's Office + Sheriff's South Room (x: ±7.2..±27.2, z: 10.6..31.4)
     this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, -17.2, -0.1, 21.0);
     this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, 17.2, -0.1, 21.0);
 
-    // ---- Ceilings (1st floor) ----
-    // Central hall ceiling (stops south at z=32.5 where South stair vestibule opens, center bridge continues to 45)
-    this.addBox(g, m.ceiling, 14.4, 0.35, 77.5, 0, H - 0.48, -6.25);
-    this.addBox(g, m.ceiling, 12.2, 0.35, 13.0, 0, H - 0.48, 38.5);
+    // ---- Ceilings (1st floor, strictly non-overlapping in XZ) ----
+    // Central hall ceiling (z: -45.0..32.0) + South bridge ceiling (z: 32.0..45.0)
+    this.addBox(g, m.ceiling, 14.4, 0.35, 77.0, 0, H - 0.48, -6.5);
+    this.addBox(g, m.ceiling, 11.6, 0.35, 13.0, 0, H - 0.48, 38.5);
     // North washroom ceilings
-    this.addBox(g, m.ceiling, 7.6, 0.35, 13.8, -10.8, H - 0.48, -38.0);
-    this.addBox(g, m.ceiling, 7.6, 0.35, 13.8, 10.8, H - 0.48, -38.0);
+    this.addBox(g, m.ceiling, 7.3, 0.35, 13.6, -10.85, H - 0.48, -38.2);
+    this.addBox(g, m.ceiling, 7.3, 0.35, 13.6, 10.85, H - 0.48, -38.2);
     // Office ceilings (14 ft)
     this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, -17.2, H - 0.48, -21.0);
     this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, 17.2, H - 0.48, -21.0);
     this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, -17.2, H - 0.48, 21.0);
     this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, 17.2, H - 0.48, 21.0);
     // Vault ceilings (12 ft for Co. Clk. Vaults & Cir. Clk. South Vault; 14 ft for Cir. Clk. East Vault per WPA p. 84)
-    this.addBox(g, m.ceiling, 34.0, 0.4, 21.4, -24.0, VH - 0.48, 0);
-    this.addBox(g, m.ceiling, 19.6, 0.4, 21.4, 17.0, VH - 0.48, 0);
-    this.addBox(g, m.ceiling, 14.4, 0.4, 21.4, 34.0, H - 0.48, 0);
+    this.addBox(g, m.ceiling, 33.8, 0.4, 21.2, -24.1, VH - 0.48, 0);
+    this.addBox(g, m.ceiling, 19.8, 0.4, 21.2, 17.1, VH - 0.48, 0);
+    this.addBox(g, m.ceiling, 14.0, 0.4, 21.2, 34.0, H - 0.48, 0);
 
-    // ---- Perimeter Exterior Walls (1st Floor) ----
+    // ---- Perimeter Exterior Walls (1st Floor, inset at all corners to prevent coplanar overlap) ----
     // North Wing (z = -45, x = -14.5..14.5)
     this.addPartitionX(g, -14.5, -4.3, -45.0, 0, H, 0.8);
     this.addPartitionX(g, 4.3, 14.5, -45.0, 0, H, 0.8);
-    this.addBox(g, m.plaster, 8.8, 3.6, 0.8, 0, 12.2, -45.0);
-    this.addPartitionZ(g, -45.0, -31.4, -14.5, 0, H, 0.8);
-    this.addPartitionZ(g, -45.0, -31.4, 14.5, 0, H, 0.8);
+    this.addBox(g, m.plaster, 8.6, 3.6, 0.8, 0, 12.2, -45.0);
+    this.addPartitionZ(g, -44.55, -31.85, -14.5, 0, H, 0.8);
+    this.addPartitionZ(g, -44.55, -31.85, 14.5, 0, H, 0.8);
 
     // South Tower (z = +45, x = -13.8..13.8)
     this.addPartitionX(g, -13.8, -4.3, 45.0, 0, H, 0.8);
     this.addPartitionX(g, 4.3, 13.8, 45.0, 0, H, 0.8);
-    this.addBox(g, m.plaster, 8.8, 3.6, 0.8, 0, 12.2, 45.0);
-    this.addPartitionZ(g, 31.4, 45.0, -13.8, 0, H, 0.8);
-    this.addPartitionZ(g, 31.4, 45.0, 13.8, 0, H, 0.8);
+    this.addBox(g, m.plaster, 8.6, 3.6, 0.8, 0, 12.2, 45.0);
+    this.addPartitionZ(g, 31.85, 44.55, -13.8, 0, H, 0.8);
+    this.addPartitionZ(g, 31.85, 44.55, 13.8, 0, H, 0.8);
 
     // Main Core North & South outer walls
-    this.addPartitionX(g, -27.2, -14.5, -31.4, 0, H, 0.8);
-    this.addPartitionX(g, 14.5, 27.2, -31.4, 0, H, 0.8);
-    this.addPartitionX(g, -27.2, -13.8, 31.4, 0, H, 0.8);
-    this.addPartitionX(g, 13.8, 27.2, 31.4, 0, H, 0.8);
+    this.addPartitionX(g, -27.2, -14.1, -31.4, 0, H, 0.8);
+    this.addPartitionX(g, 14.1, 27.2, -31.4, 0, H, 0.8);
+    this.addPartitionX(g, -27.2, -13.4, 31.4, 0, H, 0.8);
+    this.addPartitionX(g, 13.4, 27.2, 31.4, 0, H, 0.8);
 
-    // Main Core West & East outer walls (north & south bays)
-    this.addPartitionZ(g, -31.4, -10.8, -27.2, 0, H, 0.8);
-    this.addPartitionZ(g, 10.8, 31.4, -27.2, 0, H, 0.8);
-    this.addPartitionZ(g, -31.4, -10.8, 27.2, 0, H, 0.8);
-    this.addPartitionZ(g, 10.8, 31.4, 27.2, 0, H, 0.8);
+    // Main Core West & East outer walls (north & south bays, cleanly inset from X-walls)
+    this.addPartitionZ(g, -30.95, -11.15, -27.2, 0, H, 0.8);
+    this.addPartitionZ(g, 11.15, 30.95, -27.2, 0, H, 0.8);
+    this.addPartitionZ(g, -30.95, -11.15, 27.2, 0, H, 0.8);
+    this.addPartitionZ(g, 11.15, 30.95, 27.2, 0, H, 0.8);
 
-    // West & East Projecting Vault Wings (x = ±41.0, z = -10.8..+10.8)
-    this.addPartitionX(g, -41.0, -27.2, -10.8, 0, VH, 0.9);
-    this.addPartitionX(g, -41.0, -27.2, 10.8, 0, VH, 0.9);
-    this.addPartitionZ(g, -10.8, 10.8, -41.0, 0, VH, 0.9);
-    this.addPartitionX(g, 27.2, 41.0, -10.8, 0, H, 0.9);
-    this.addPartitionX(g, 27.2, 41.0, 10.8, 0, H, 0.9);
-    this.addPartitionZ(g, -10.8, 10.8, 41.0, 0, H, 0.9);
+    // West & East Projecting Vault Wings (x = ±41.0, z = -10.6..+10.6 aligned with vault cross walls)
+    this.addPartitionX(g, -41.0, -27.65, -10.6, 0, VH, 0.9);
+    this.addPartitionX(g, -41.0, -27.65, 10.6, 0, VH, 0.9);
+    this.addPartitionZ(g, -10.1, 10.1, -41.0, 0, VH, 0.9);
+    this.addPartitionX(g, 27.65, 41.0, -10.6, 0, H, 0.9);
+    this.addPartitionX(g, 27.65, 41.0, 10.6, 0, H, 0.9);
+    this.addPartitionZ(g, -10.1, 10.1, 41.0, 0, H, 0.9);
 
-    // ---- Interior Hallway & Office Partition Walls (1st Floor) ----
-    // West Hall Wall (x = -7.2): Wash Room, Co. Clerk's Office, Vault solid wall, Tax Commission Office
-    this.addPartitionZ(g, -44.6, -31.4, -7.2, 0, H, 0.7, {
+    // ---- Interior Hallway & Office Partition Walls (1st Floor, non-overlapping T-junctions) ----
+    // West Hall Wall (x = -7.2)
+    this.addPartitionZ(g, -44.55, -31.85, -7.2, 0, H, 0.7, {
       cz: -37.5,
       w: 4.4,
       plaque: 'WEST WASH ROOM',
       plaqueSide: 1,
     });
-    this.addPartitionZ(g, -31.4, -10.6, -7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -31.85, -11.15, -7.2, 0, H, 0.7, {
       cz: -21.0,
       w: 5.6,
       plaque: "COUNTY CLERK'S OFFICE",
       plaqueSide: 1,
     });
-    this.addPartitionZ(g, -10.6, 10.6, -7.2, 0, H, 1.0); // Solid masonry vault wall along hall
-    this.addPartitionZ(g, 10.6, 31.4, -7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -11.15, 11.15, -7.2, 0, H, 1.0); // Solid masonry vault wall along hall
+    this.addPartitionZ(g, 11.15, 31.85, -7.2, 0, H, 0.7, {
       cz: 21.0,
       w: 5.6,
       plaque: 'TAX COMMISSION OFFICE',
       plaqueSide: 1,
     });
 
-    // East Hall Wall (x = +7.2): Wash Room, Cir. Clerk's Office, Vault solid wall, Sheriff's Office
-    this.addPartitionZ(g, -44.6, -31.4, 7.2, 0, H, 0.7, {
+    // East Hall Wall (x = +7.2)
+    this.addPartitionZ(g, -44.55, -31.85, 7.2, 0, H, 0.7, {
       cz: -37.5,
       w: 4.4,
       plaque: 'EAST WASH ROOM',
       plaqueSide: -1,
     });
-    this.addPartitionZ(g, -31.4, -10.6, 7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -31.85, -11.15, 7.2, 0, H, 0.7, {
       cz: -21.0,
       w: 5.6,
       plaque: "CIRCUIT CLERK'S OFFICE",
       plaqueSide: -1,
     });
-    this.addPartitionZ(g, -10.6, 10.6, 7.2, 0, H, 1.0); // Solid masonry vault wall along hall
-    this.addPartitionZ(g, 10.6, 31.4, 7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -11.15, 11.15, 7.2, 0, H, 1.0); // Solid masonry vault wall along hall
+    this.addPartitionZ(g, 11.15, 31.85, 7.2, 0, H, 0.7, {
       cz: 18.0,
       w: 5.4,
       plaque: "SHERIFF'S OFFICE",
       plaqueSide: -1,
     });
 
-    // Cross walls between Offices and Vaults (z = -10.6 and z = +10.6)
-    this.addPartitionX(g, -27.0, -7.2, -10.6, 0, H, 1.0, {
+    // Cross walls between Offices and Vaults (z = ±10.6, cleanly inset between x=±7.75 and x=±26.65)
+    this.addPartitionX(g, -26.65, -7.75, -10.6, 0, H, 1.0, {
       cx: -17.5,
       w: 5.0,
       h: 8.8,
       plaque: "COUNTY CLERK'S VAULTS",
       plaqueSide: -1,
     });
-    this.addPartitionX(g, -27.0, -7.2, 10.6, 0, H, 1.0); // Solid south wall of Co. Clk. East Vault
-    this.addPartitionX(g, 7.2, 27.0, -10.6, 0, H, 1.0, {
+    this.addPartitionX(g, -26.65, -7.75, 10.6, 0, H, 1.0); // Solid south wall of Co. Clk. East Vault
+    this.addPartitionX(g, 7.75, 26.65, -10.6, 0, H, 1.0, {
       cx: 17.5,
       w: 5.0,
       h: 8.8,
       plaque: "CIRCUIT CLERK'S VAULTS",
       plaqueSide: -1,
     });
-    this.addPartitionX(g, 7.2, 27.0, 10.6, 0, H, 1.0); // Solid south wall of Cir. Clk. South Vault
+    this.addPartitionX(g, 7.75, 26.65, 10.6, 0, H, 1.0); // Solid south wall of Cir. Clk. South Vault
 
-    // Archway dividers between Inner and Outer Vaults (x = ±27.0)
-    this.addPartitionZ(g, -10.6, 10.6, -27.0, 0, VH, 1.0, {
+    // Archway dividers between Inner and Outer Vaults (x = ±27.15, cleanly inset between z=±10.05)
+    this.addPartitionZ(g, -10.05, 10.05, -27.15, 0, VH, 1.0, {
       cz: 0,
       w: 6.4,
       h: 9.0,
       plaque: 'WEST VAULT',
       plaqueSide: 1,
     });
-    this.addPartitionZ(g, -10.6, 10.6, 27.0, 0, VH, 1.0, {
+    this.addPartitionZ(g, -10.05, 10.05, 27.15, 0, VH, 1.0, {
       cz: 0,
       w: 6.4,
       h: 9.0,
@@ -770,7 +1247,7 @@ export class CourthouseInterior {
     });
 
     // Partition between Sheriff's Office (z=10.6..24.8) & Sheriff's South Room (z=24.8..31.4)
-    this.addPartitionX(g, 7.2, 27.0, 24.8, 0, H, 0.6, {
+    this.addPartitionX(g, 7.6, 26.75, 24.8, 0, H, 0.6, {
       cx: 15.0,
       w: 4.4,
       plaque: "SHERIFF'S SOUTH ROOM",
@@ -786,34 +1263,34 @@ export class CourthouseInterior {
     this.addExitDoor(g, -44.5, false);
 
     // ---- 1st Floor Windows (exact WPA counts) ----
-    // West & East Wash Rooms (1 each)
-    this.addInteriorWindow(g, -14.0, 7.2, -39.0, Math.PI / 2, 3.4, 7.6, false);
-    this.addInteriorWindow(g, 14.0, 7.2, -39.0, -Math.PI / 2, 3.4, 7.6, false);
+    // West & East Wash Rooms (1 each, sills cleanly above 3.6 ft wainscoting)
+    this.addInteriorWindow(g, -14.0, 7.6, -39.0, Math.PI / 2, 3.4, 7.2, false);
+    this.addInteriorWindow(g, 14.0, 7.6, -39.0, -Math.PI / 2, 3.4, 7.2, false);
     // County Clerk's Office (4 windows: 2 N, 2 W)
-    this.addInteriorWindow(g, -23.8, 7.2, -30.9, 0, 3.4, 7.6, false);
-    this.addInteriorWindow(g, -18.2, 7.2, -30.9, 0, 3.4, 7.6, false);
-    this.addInteriorWindow(g, -26.7, 7.2, -25.0, Math.PI / 2, 3.4, 7.6, false);
-    this.addInteriorWindow(g, -26.7, 7.2, -18.4, Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -23.8, 7.6, -30.9, 0, 3.4, 7.2, false);
+    this.addInteriorWindow(g, -18.2, 7.6, -30.9, 0, 3.4, 7.2, false);
+    this.addInteriorWindow(g, -26.7, 7.6, -25.0, Math.PI / 2, 3.4, 7.2, false);
+    this.addInteriorWindow(g, -26.7, 7.6, -18.4, Math.PI / 2, 3.4, 7.2, false);
     // Circuit Clerk's Office (4 windows: 2 N, 2 E)
-    this.addInteriorWindow(g, 18.2, 7.2, -30.9, 0, 3.4, 7.6, false);
-    this.addInteriorWindow(g, 23.8, 7.2, -30.9, 0, 3.4, 7.6, false);
-    this.addInteriorWindow(g, 26.7, 7.2, -25.0, -Math.PI / 2, 3.4, 7.6, false);
-    this.addInteriorWindow(g, 26.7, 7.2, -18.4, -Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 18.2, 7.6, -30.9, 0, 3.4, 7.2, false);
+    this.addInteriorWindow(g, 23.8, 7.6, -30.9, 0, 3.4, 7.2, false);
+    this.addInteriorWindow(g, 26.7, 7.6, -25.0, -Math.PI / 2, 3.4, 7.2, false);
+    this.addInteriorWindow(g, 26.7, 7.6, -18.4, -Math.PI / 2, 3.4, 7.2, false);
     // Outer Vaults (2 each: 1 N, 1 S)
-    this.addInteriorWindow(g, -35.0, 6.6, -10.3, 0, 3.2, 6.8, false);
-    this.addInteriorWindow(g, -35.0, 6.6, 10.3, Math.PI, 3.2, 6.8, false);
-    this.addInteriorWindow(g, 35.0, 7.0, -10.3, 0, 3.2, 7.2, false);
-    this.addInteriorWindow(g, 35.0, 7.0, 10.3, Math.PI, 3.2, 7.2, false);
+    this.addInteriorWindow(g, -35.0, 7.2, -10.05, 0, 3.2, 6.2, false);
+    this.addInteriorWindow(g, -35.0, 7.2, 10.05, Math.PI, 3.2, 6.2, false);
+    this.addInteriorWindow(g, 35.0, 7.4, -10.05, 0, 3.2, 6.6, false);
+    this.addInteriorWindow(g, 35.0, 7.4, 10.05, Math.PI, 3.2, 6.6, false);
     // Tax Commission Office (4 windows: 2 W, 2 S)
-    this.addInteriorWindow(g, -26.7, 7.2, 18.4, Math.PI / 2, 3.4, 7.6, false);
-    this.addInteriorWindow(g, -26.7, 7.2, 25.0, Math.PI / 2, 3.4, 7.6, false);
-    this.addInteriorWindow(g, -23.8, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
-    this.addInteriorWindow(g, -18.0, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -26.7, 7.6, 18.4, Math.PI / 2, 3.4, 7.2, false);
+    this.addInteriorWindow(g, -26.7, 7.6, 25.0, Math.PI / 2, 3.4, 7.2, false);
+    this.addInteriorWindow(g, -23.8, 7.6, 30.9, Math.PI, 3.4, 7.2, false);
+    this.addInteriorWindow(g, -18.0, 7.6, 30.9, Math.PI, 3.4, 7.2, false);
     // Sheriff's Office (1 E) & Sheriff's South Room (2 S, 1 E)
-    this.addInteriorWindow(g, 26.7, 7.2, 18.4, -Math.PI / 2, 3.4, 7.6, false);
-    this.addInteriorWindow(g, 26.7, 7.2, 27.8, -Math.PI / 2, 3.0, 6.8, false);
-    this.addInteriorWindow(g, 18.0, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
-    this.addInteriorWindow(g, 23.8, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 26.7, 7.6, 18.4, -Math.PI / 2, 3.4, 7.2, false);
+    this.addInteriorWindow(g, 26.7, 7.4, 27.8, -Math.PI / 2, 3.0, 6.4, false);
+    this.addInteriorWindow(g, 18.0, 7.6, 30.9, Math.PI, 3.4, 7.2, false);
+    this.addInteriorWindow(g, 23.8, 7.6, 30.9, Math.PI, 3.4, 7.2, false);
 
     // ---- 1st Floor Furnishings ----
     // County Clerk's Office: public counter + desks + steel shelf
@@ -881,6 +1358,72 @@ export class CourthouseInterior {
       this.addBox(g, m.porcelain, 0.55, 2.6, 0.55, side * 10.8, 1.3, -43.2);
       this.addVaultShelf(g, side * 12.8, 0, -34.2, 4.6, side > 0 ? -Math.PI / 2 : Math.PI / 2);
     }
+
+    // ---- 1st Floor 1925 Period Decor (Hallway, Offices & Vaults) ----
+    // Central Hallway: 1925 Courthouse Directory Board + waiting benches + brass umbrella stands
+    this.addFramedWallArt(g, directoryBoardTexture(), 3.6, 4.5, -6.72, 6.8, 28.0, Math.PI / 2);
+    this.addHallBench(g, -5.6, 0, -4.0, Math.PI / 2);
+    this.addHallBench(g, 5.6, 0, -4.0, -Math.PI / 2);
+    this.addHallBench(g, -5.6, 0, 5.0, Math.PI / 2);
+    this.addHallBench(g, 5.6, 0, 5.0, -Math.PI / 2);
+    // Brass spittoons / umbrella stands near benches
+    for (const sx of [-5.8, 5.8]) {
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.65, 10), m.brass);
+      stand.position.set(sx, 0.325, 9.6);
+      g.add(stand);
+    }
+
+    // County Clerk's Office decor (desk y=2.66, counter y=3.69)
+    this.addOpenLedger(g, -13.0, 3.69, -20.8, Math.PI / 2);
+    this.addBankersLamp(g, -13.0, 3.69, -16.8);
+    this.addTypewriter(g, -21.5, 2.66, -24.0, Math.PI / 2);
+    this.addBankersLamp(g, -21.5, 2.66, -25.8);
+    this.addOpenLedger(g, -21.5, 2.66, -17.0, Math.PI / 2);
+    this.addBankersLamp(g, -21.5, 2.66, -15.4);
+    this.addFilingCabinet(g, -10.0, 0, -29.6, 0);
+    this.addFilingCabinet(g, -12.0, 0, -29.6, 0);
+    this.addCoatRack(g, -9.2, 0, -12.2);
+    this.addWastebasket(g, -22.2, 0, -21.5);
+    this.addWallClock(g, -7.68, 8.6, -14.5, -Math.PI / 2);
+    this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY, ILL. · 1925'), 4.6, 3.4, -17.5, 6.8, -11.2, Math.PI);
+
+    // Circuit Clerk's Office decor
+    this.addOpenLedger(g, 13.0, 3.69, -21.4, -Math.PI / 2);
+    this.addBankersLamp(g, 13.0, 3.69, -17.0);
+    this.addTypewriter(g, 21.5, 2.66, -24.2, -Math.PI / 2);
+    this.addBankersLamp(g, 21.5, 2.66, -25.8);
+    this.addLawBookStack(g, 21.5, 2.66, -17.6, 4);
+    this.addBankersLamp(g, 21.5, 2.66, -15.8);
+    this.addFilingCabinet(g, 10.0, 0, -29.6, 0);
+    this.addFilingCabinet(g, 12.0, 0, -29.6, 0);
+    this.addCoatRack(g, 9.2, 0, -12.2);
+    this.addWastebasket(g, 22.2, 0, -21.5);
+    this.addWallClock(g, 7.68, 8.6, -14.5, Math.PI / 2);
+    this.addFramedWallArt(g, countyMapTexture('SECOND JUDICIAL CIRCUIT · 1925'), 4.6, 3.4, 17.5, 6.8, -11.2, Math.PI);
+
+    // Tax Commission Office decor
+    this.addOpenLedger(g, -18.8, 2.72, 21.0, 0);
+    this.addOpenLedger(g, -15.8, 2.72, 21.0, Math.PI);
+    this.addBankersLamp(g, -17.5, 2.72, 19.6);
+    this.addTypewriter(g, -13.8, 2.72, 21.0, -Math.PI / 2);
+    this.addFilingCabinet(g, -10.0, 0, 29.6, Math.PI);
+    this.addWastebasket(g, -12.6, 0, 22.8);
+
+    // Sheriff's Office decor (Sheriff Robert S. Watkins)
+    this.addOpenLedger(g, 19.5, 2.66, 17.6, -Math.PI / 2);
+    this.addBankersLamp(g, 19.5, 2.66, 19.6);
+    this.addTypewriter(g, 21.0, 2.66, 28.0, Math.PI);
+    this.addFilingCabinet(g, 24.8, 0, 12.6, 0);
+    this.addCoatRack(g, 9.2, 0, 12.2);
+    this.addWastebasket(g, 20.6, 0, 20.8);
+    this.addWallClock(g, 7.68, 8.6, 13.0, Math.PI / 2);
+    this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY PATROL MAP'), 4.2, 3.1, 17.5, 6.6, 24.3, Math.PI);
+
+    // Vaults: steel deed boxes & stacked leather county deed volumes on reading tables
+    this.addSteelDeedBoxes(g, -18.6, 2.72, -0.4);
+    this.addLawBookStack(g, -15.2, 2.72, 0.5, 4);
+    this.addSteelDeedBoxes(g, 15.8, 2.72, -0.4);
+    this.addLawBookStack(g, 19.2, 2.72, 0.5, 4);
 
     // ---- 1st Floor Hanging Lights ----
     for (const hz of [-36, -18, 0, 18, 36]) {
@@ -988,35 +1531,35 @@ export class CourthouseInterior {
     const HC = 16.0; // Grand Court Room ceiling height (14 ft+ per WPA)
     const HW = 14.0; // Wing rooms ceiling height (14 ft per WPA p. 85)
 
-    // ---- 2nd Floor Floors ----
+    // ---- 2nd Floor Floors (strictly non-overlapping in XZ) ----
     // Grand Court Room main core (x: -27.2..27.2, z: -31.4..31.4)
-    this.addBox(g, m.oakFloor, 54.4, 0.25, 62.8, 0, Y0 - 0.12, 0);
-    // South Landing center bridge + south walkway behind stairwells
-    this.addBox(g, m.oakFloor, 11.6, 0.25, 13.4, 0, Y0 - 0.12, 38.2);
-    this.addBox(g, m.oakFloor, 27.6, 0.25, 4.4, 0, Y0 - 0.12, 42.8);
-    // North Jurors' Room + Wash rm (x: -14.5..14.5, z: -45..-31.4)
-    this.addBox(g, m.oakFloor, 29.0, 0.25, 13.8, 0, Y0 - 0.12, -38.2);
+    this.addBox(g, m.oakFloor, 54.4, 0.25, 62.8, 0, Y0 - 0.125, 0);
+    // South Landing center bridge (z: 31.4..40.6) + south walkway behind stairwells (z: 40.6..45.0)
+    this.addBox(g, m.oakFloor, 11.6, 0.25, 9.2, 0, Y0 - 0.125, 36.0);
+    this.addBox(g, m.oakFloor, 27.6, 0.25, 4.4, 0, Y0 - 0.125, 42.8);
+    // North Jurors' Room + Wash rm (x: -14.5..14.5, z: -45.0..-31.4)
+    this.addBox(g, m.oakFloor, 29.0, 0.25, 13.6, 0, Y0 - 0.125, -38.2);
     // West Jurors' Room & Judges' Room (x: ±27.2..±41.0, z: -10.8..10.8)
-    this.addBox(g, m.oakFloor, 14.0, 0.25, 21.6, -34.0, Y0 - 0.12, 0);
-    this.addBox(g, m.oakFloor, 14.0, 0.25, 21.6, 34.0, Y0 - 0.12, 0);
+    this.addBox(g, m.oakFloor, 13.8, 0.25, 21.6, -34.1, Y0 - 0.125, 0);
+    this.addBox(g, m.oakFloor, 13.8, 0.25, 21.6, 34.1, Y0 - 0.125, 0);
 
-    // ---- 2nd Floor Ceilings ----
-    this.addBox(g, m.ceiling, 54.8, 0.4, 63.2, 0, Y0 + HC, 0);
-    this.addBox(g, m.ceiling, 28.0, 0.4, 14.0, 0, Y0 + HW, 38.2);
-    this.addBox(g, m.ceiling, 29.2, 0.4, 14.0, 0, Y0 + HW, -38.2);
-    this.addBox(g, m.ceiling, 14.2, 0.4, 21.8, -34.0, Y0 + HW, 0);
-    this.addBox(g, m.ceiling, 14.2, 0.4, 21.8, 34.0, Y0 + HW, 0);
+    // ---- 2nd Floor Ceilings (strictly non-overlapping in XZ) ----
+    this.addBox(g, m.ceiling, 54.4, 0.4, 62.8, 0, Y0 + HC, 0);
+    this.addBox(g, m.ceiling, 27.6, 0.4, 13.6, 0, Y0 + HW, 38.2);
+    this.addBox(g, m.ceiling, 29.0, 0.4, 13.6, 0, Y0 + HW, -38.2);
+    this.addBox(g, m.ceiling, 13.8, 0.4, 21.6, -34.1, Y0 + HW, 0);
+    this.addBox(g, m.ceiling, 13.8, 0.4, 21.6, 34.1, Y0 + HW, 0);
 
-    // Decorative coffered ceiling beams across Court Room
+    // Decorative coffered ceiling beams across Court Room (inset inside walls)
     for (const bz of [-20, -6, 8, 22]) {
-      this.addBox(g, m.walnut, 54.0, 0.65, 0.7, 0, Y0 + HC - 0.35, bz);
+      this.addBox(g, m.walnut, 53.2, 0.65, 0.7, 0, Y0 + HC - 0.52, bz);
     }
 
-    // ---- 2nd Floor Perimeter & Wing Partition Walls ----
+    // ---- 2nd Floor Perimeter & Wing Partition Walls (clean corner insets, zero coplanar overlap) ----
     // South Landing exterior walls (z = 45, x = ±13.8)
     this.addPartitionX(g, -13.8, 13.8, 45.0, Y0, HW, 0.8);
-    this.addPartitionZ(g, 31.4, 45.0, -13.8, Y0, HW, 0.8);
-    this.addPartitionZ(g, 31.4, 45.0, 13.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, 31.85, 44.55, -13.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, 31.85, 44.55, 13.8, Y0, HW, 0.8);
 
     // Court Room South Wall (z = 31.4) with grand double doorway from South Landing
     this.addPartitionX(g, -27.2, 27.2, 31.4, Y0, HC, 0.8, {
@@ -1036,8 +1579,8 @@ export class CourthouseInterior {
       plaqueSide: 1,
     });
 
-    // Court Room West Wall (x = -27.2) with doorway to West Jurors' Room (z = -4.0 per WPA p. 89)
-    this.addPartitionZ(g, -31.4, 31.4, -27.2, Y0, HC, 0.8, {
+    // Court Room West Wall (x = -27.2, cleanly inset between z = ±30.95)
+    this.addPartitionZ(g, -30.95, 30.95, -27.2, Y0, HC, 0.8, {
       cz: -4.0,
       w: 5.0,
       h: 9.2,
@@ -1045,8 +1588,8 @@ export class CourthouseInterior {
       plaqueSide: 1,
     });
 
-    // Court Room East Wall (x = +27.2) with doorway to Judges' Room (z = -4.0 per WPA p. 89)
-    this.addPartitionZ(g, -31.4, 31.4, 27.2, Y0, HC, 0.8, {
+    // Court Room East Wall (x = +27.2, cleanly inset between z = ±30.95)
+    this.addPartitionZ(g, -30.95, 30.95, 27.2, Y0, HC, 0.8, {
       cz: -4.0,
       w: 5.0,
       h: 9.2,
@@ -1054,22 +1597,22 @@ export class CourthouseInterior {
       plaqueSide: -1,
     });
 
-    // North Jurors' Room outer walls + Wash rm partition (WPA p. 89)
+    // North Jurors' Room outer walls + Wash rm partition (WPA p. 89, cleanly inset at corners)
     this.addPartitionX(g, -14.5, 14.5, -45.0, Y0, HW, 0.8);
-    this.addPartitionZ(g, -45.0, -31.4, -14.5, Y0, HW, 0.8);
-    this.addPartitionZ(g, -45.0, -31.4, 14.5, Y0, HW, 0.8);
-    this.addPartitionZ(g, -45.0, -37.2, -8.5, Y0, HW, 0.5);
-    this.addPartitionX(g, -14.5, -8.5, -37.2, Y0, HW, 0.5, { cx: -11.4, w: 3.4, h: 8.2 });
+    this.addPartitionZ(g, -44.55, -31.85, -14.5, Y0, HW, 0.8);
+    this.addPartitionZ(g, -44.55, -31.85, 14.5, Y0, HW, 0.8);
+    this.addPartitionZ(g, -44.55, -37.5, -8.5, Y0, HW, 0.5);
+    this.addPartitionX(g, -14.05, -8.8, -37.2, Y0, HW, 0.5, { cx: -11.4, w: 3.4, h: 8.2 });
 
-    // West Jurors' Room outer walls
-    this.addPartitionX(g, -41.0, -27.2, -10.8, Y0, HW, 0.8);
-    this.addPartitionX(g, -41.0, -27.2, 10.8, Y0, HW, 0.8);
-    this.addPartitionZ(g, -10.8, 10.8, -41.0, Y0, HW, 0.8);
+    // West Jurors' Room outer walls (cleanly inset from Court Room wall x=-27.2)
+    this.addPartitionX(g, -41.0, -27.65, -10.8, Y0, HW, 0.8);
+    this.addPartitionX(g, -41.0, -27.65, 10.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, -10.35, 10.35, -41.0, Y0, HW, 0.8);
 
-    // Judges' Room outer walls
-    this.addPartitionX(g, 27.2, 41.0, -10.8, Y0, HW, 0.8);
-    this.addPartitionX(g, 27.2, 41.0, 10.8, Y0, HW, 0.8);
-    this.addPartitionZ(g, -10.8, 10.8, 41.0, Y0, HW, 0.8);
+    // Judges' Room outer walls (cleanly inset from Court Room wall x=+27.2)
+    this.addPartitionX(g, 27.65, 41.0, -10.8, Y0, HW, 0.8);
+    this.addPartitionX(g, 27.65, 41.0, 10.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, -10.35, 10.35, 41.0, Y0, HW, 0.8);
 
     // Protective walnut balustrades around the two open stairwells on the 2nd floor South Landing
     for (const side of [-1, 1]) {
@@ -1082,40 +1625,40 @@ export class CourthouseInterior {
       this.addBox(g, m.darkWalnut, 0.42, 3.5, 0.42, side * 5.6, Y0 + 1.75, 40.5);
     }
 
-    // ---- 2nd Floor Tall Arched Windows (exact WPA counts) ----
+    // ---- 2nd Floor Tall Arched Windows (exact WPA counts, sills cleanly above 3.6 ft wainscoting) ----
     // South Landing (2 South, 1 W, 1 E)
-    this.addInteriorWindow(g, -3.9, Y0 + 7.6, 44.5, Math.PI, 4.0, 10.8, true);
-    this.addInteriorWindow(g, 3.9, Y0 + 7.6, 44.5, Math.PI, 4.0, 10.8, true);
-    this.addInteriorWindow(g, -13.3, Y0 + 7.4, 39.0, Math.PI / 2, 3.4, 10.2, true);
-    this.addInteriorWindow(g, 13.3, Y0 + 7.4, 39.0, -Math.PI / 2, 3.4, 10.2, true);
+    this.addInteriorWindow(g, -3.9, Y0 + 8.6, 44.5, Math.PI, 4.0, 9.2, true);
+    this.addInteriorWindow(g, 3.9, Y0 + 8.6, 44.5, Math.PI, 4.0, 9.2, true);
+    this.addInteriorWindow(g, -13.3, Y0 + 8.5, 39.0, Math.PI / 2, 3.4, 9.0, true);
+    this.addInteriorWindow(g, 13.3, Y0 + 8.5, 39.0, -Math.PI / 2, 3.4, 9.0, true);
 
     // Court Room Perimeter Windows (4 N, 4 S, 4 W, 4 E)
     for (const wx of [-23.8, -18.2, 18.2, 23.8]) {
-      this.addInteriorWindow(g, wx, Y0 + 8.0, -30.9, 0, 3.5, 11.4, true);
-      this.addInteriorWindow(g, wx, Y0 + 8.0, 30.9, Math.PI, 3.5, 11.4, true);
+      this.addInteriorWindow(g, wx, Y0 + 9.4, -30.9, 0, 3.5, 10.4, true);
+      this.addInteriorWindow(g, wx, Y0 + 9.4, 30.9, Math.PI, 3.5, 10.4, true);
     }
     for (const wz of [-25.0, -18.4, 18.4, 25.0]) {
-      this.addInteriorWindow(g, -26.7, Y0 + 8.0, wz, Math.PI / 2, 3.5, 11.4, true);
-      this.addInteriorWindow(g, 26.7, Y0 + 8.0, wz, -Math.PI / 2, 3.5, 11.4, true);
+      this.addInteriorWindow(g, -26.7, Y0 + 9.4, wz, Math.PI / 2, 3.5, 10.4, true);
+      this.addInteriorWindow(g, 26.7, Y0 + 9.4, wz, -Math.PI / 2, 3.5, 10.4, true);
     }
 
     // North Jurors' Room (2 N, 1 E) + Wash rm (1 W)
-    this.addInteriorWindow(g, -3.9, Y0 + 7.4, -44.5, 0, 3.8, 10.4, true);
-    this.addInteriorWindow(g, 3.9, Y0 + 7.4, -44.5, 0, 3.8, 10.4, true);
-    this.addInteriorWindow(g, 14.0, Y0 + 7.4, -39.0, -Math.PI / 2, 3.4, 10.2, true);
-    this.addInteriorWindow(g, -14.0, Y0 + 7.4, -39.0, Math.PI / 2, 3.4, 10.2, true);
+    this.addInteriorWindow(g, -3.9, Y0 + 8.5, -44.5, 0, 3.8, 9.0, true);
+    this.addInteriorWindow(g, 3.9, Y0 + 8.5, -44.5, 0, 3.8, 9.0, true);
+    this.addInteriorWindow(g, 14.0, Y0 + 8.5, -39.0, -Math.PI / 2, 3.4, 9.0, true);
+    this.addInteriorWindow(g, -14.0, Y0 + 8.5, -39.0, Math.PI / 2, 3.4, 9.0, true);
 
     // West Jurors' Room (4 windows: 2 W, 1 N, 1 S)
-    this.addInteriorWindow(g, -40.5, Y0 + 7.4, -4.2, Math.PI / 2, 3.8, 10.4, true);
-    this.addInteriorWindow(g, -40.5, Y0 + 7.4, 4.2, Math.PI / 2, 3.8, 10.4, true);
-    this.addInteriorWindow(g, -35.0, Y0 + 7.4, -10.3, 0, 3.4, 10.2, true);
-    this.addInteriorWindow(g, -35.0, Y0 + 7.4, 10.3, Math.PI, 3.4, 10.2, true);
+    this.addInteriorWindow(g, -40.5, Y0 + 8.5, -4.2, Math.PI / 2, 3.8, 9.0, true);
+    this.addInteriorWindow(g, -40.5, Y0 + 8.5, 4.2, Math.PI / 2, 3.8, 9.0, true);
+    this.addInteriorWindow(g, -35.0, Y0 + 8.5, -10.3, 0, 3.4, 9.0, true);
+    this.addInteriorWindow(g, -35.0, Y0 + 8.5, 10.3, Math.PI, 3.4, 9.0, true);
 
     // Judges' Room (4 windows: 2 E, 1 N, 1 S)
-    this.addInteriorWindow(g, 40.5, Y0 + 7.4, -4.2, -Math.PI / 2, 3.8, 10.4, true);
-    this.addInteriorWindow(g, 40.5, Y0 + 7.4, 4.2, -Math.PI / 2, 3.8, 10.4, true);
-    this.addInteriorWindow(g, 35.0, Y0 + 7.4, -10.3, 0, 3.4, 10.2, true);
-    this.addInteriorWindow(g, 35.0, Y0 + 7.4, 10.3, Math.PI, 3.4, 10.2, true);
+    this.addInteriorWindow(g, 40.5, Y0 + 8.5, -4.2, -Math.PI / 2, 3.8, 9.0, true);
+    this.addInteriorWindow(g, 40.5, Y0 + 8.5, 4.2, -Math.PI / 2, 3.8, 9.0, true);
+    this.addInteriorWindow(g, 35.0, Y0 + 8.5, -10.3, 0, 3.4, 9.0, true);
+    this.addInteriorWindow(g, 35.0, Y0 + 8.5, 10.3, Math.PI, 3.4, 9.0, true);
 
     // ---- Grand Court Room Furnishings ----
     // Elevated Judge's Dais & Bench (North-Center, facing South +Z; leaves x=+4.5 path to N. Jurors' Rm clear)
@@ -1267,6 +1810,44 @@ export class CourthouseInterior {
     this.addChair(g, 31.4, Y0, 3.0, Math.PI / 2);
     this.addVaultShelf(g, 34.0, Y0, -9.2, 9.5, 0);
     this.addVaultShelf(g, 34.0, Y0, 9.2, 9.5, Math.PI);
+
+    // ---- 2nd Floor 1925 Period Courtroom & Wing Decor ----
+    // Judge's Bench top (y = benchY + 3.55 = 19.15, bench front z = -20.5): gavel, sound block, blotter, lamp, law books
+    this.addGavelAndBlotter(g, -4.2, benchY + 3.55, -20.5);
+    this.addBankersLamp(g, -8.2, benchY + 3.55, -20.5);
+    this.addLawBookStack(g, -0.4, benchY + 3.55, -20.5, 4);
+
+    // Framed Illinois State Seal & Abraham Lincoln portrait flanking the North Courtroom wall behind the Judge's Bench
+    this.addFramedWallArt(g, sealPortraitTexture('seal'), 3.4, 4.2, -10.8, Y0 + 8.2, -30.92, 0);
+    this.addFramedWallArt(g, sealPortraitTexture('lincoln'), 3.4, 4.2, 11.4, Y0 + 8.2, -30.92, 0);
+    this.addWallClock(g, 0, Y0 + 12.6, 30.88, Math.PI);
+
+    // Counsel Tables (y = Y0 + 2.66, x = ±6.8, z = -10.5): open law briefs, inkwells, law book stacks
+    this.addOpenLedger(g, -6.8, Y0 + 2.66, -10.5, 0);
+    this.addLawBookStack(g, -9.2, Y0 + 2.66, -10.5, 3);
+    this.addOpenLedger(g, 6.8, Y0 + 2.66, -10.5, 0);
+    this.addLawBookStack(g, 9.2, Y0 + 2.66, -10.5, 3);
+
+    // Court Stenographer's small oak desk & typewriter near Witness Box
+    this.addDesk(g, 11.8, Y0, -16.8, -Math.PI / 2);
+    this.addTypewriter(g, 11.8, Y0 + 2.66, -16.8, -Math.PI / 2);
+    this.addChair(g, 13.8, Y0, -16.8, -Math.PI / 2);
+
+    // North & West Jurors' Rooms: water pitcher & tumblers on deliberation tables + coat racks
+    this.addWaterPitcherSet(g, 2.0, Y0 + 2.72, -38.5);
+    this.addOpenLedger(g, -0.5, Y0 + 2.72, -38.5, 0);
+    this.addCoatRack(g, 12.4, Y0, -33.2);
+
+    this.addWaterPitcherSet(g, -34.0, Y0 + 2.72, 0);
+    this.addOpenLedger(g, -34.0, Y0 + 2.72, 2.4, Math.PI / 2);
+    this.addCoatRack(g, -29.2, Y0, 8.8);
+
+    // Judges' Room: green banker's lamp, open volume & law books on desk, coat rack, framed portrait
+    this.addBankersLamp(g, 34.5, Y0 + 2.66, -1.6);
+    this.addOpenLedger(g, 34.5, Y0 + 2.66, 0.2, -Math.PI / 2);
+    this.addLawBookStack(g, 34.5, Y0 + 2.66, 2.2, 4);
+    this.addCoatRack(g, 29.2, Y0, 8.8);
+    this.addFramedWallArt(g, sealPortraitTexture('lincoln'), 3.0, 3.8, 34.0, Y0 + 7.2, -10.32, 0);
 
     // ---- 2nd Floor Chandeliers & Daylight ----
     for (const cz of [-19, -5, 9, 23]) {

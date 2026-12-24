@@ -246,7 +246,7 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
 
     for (const sx of [-(pw + gap) / 2, (pw + gap) / 2]) {
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), winMat);
-      pane.position.set(sx, 0, 0.38);
+      pane.position.set(sx, 0, 0.44);
       pane.userData.buildingId = spec.id;
       bg.add(pane);
       windows.push(pane);
@@ -254,7 +254,7 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
 
     // Center limestone/wood mullion
     const mullion = new THREE.Mesh(new THREE.BoxGeometry(gap, ph + 0.2, 0.55), limestone);
-    mullion.position.set(0, 0, 0.22);
+    mullion.position.set(0, 0, 0.28);
     bg.add(mullion);
 
     // Limestone sill

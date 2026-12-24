@@ -309,8 +309,8 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
     wg.position.set(wingX1, y, z);
     wg.rotation.y = Math.PI / 2;
 
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, h + 0.3, 0.34), darkWoodMat);
-    frame.position.z = 0.08;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, h + 0.3, 0.22), darkWoodMat);
+    frame.position.z = 0.06;
     wg.add(frame);
 
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h - 0.1), lit ? winWarmMat : winDarkMat);
@@ -378,8 +378,9 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
     depthWrite: false,
     roughness: 0.9,
   });
-  const brickSign = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 6.8), signMat);
-  brickSign.position.set(wingX1 + 0.08, 13.8, 178.5);
+  // Positioned cleanly above s807's corner canopy return (y=12.1) and below 2nd-floor sills (y=18.5)
+  const brickSign = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 4.6), signMat);
+  brickSign.position.set(wingX1 + 0.12, 15.3, 176.5);
   brickSign.rotation.y = Math.PI / 2;
   group.add(brickSign);
 
@@ -395,7 +396,7 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
     dFrame.position.set(0, 4.8, 0.05);
     dg.add(dFrame);
     const dPanel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 8.6, 0.25), oakDoorMat);
-    dPanel.position.set(0, 4.3, 0.16);
+    dPanel.position.set(0, 4.3, 0.26);
     dg.add(dPanel);
     const dLintel = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.65, 0.72), limestoneMat);
     dLintel.position.set(0, 9.8, 0.22);
@@ -658,11 +659,11 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
     }
 
     // Tall limestone-trimmed sanctuary window centered above each door
-    const wFrame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 10.8, 0.42), limestoneMat);
-    wFrame.position.set(0, 18.6, 0.12);
+    const wFrame = new THREE.Mesh(new THREE.BoxGeometry(5.4, 10.8, 0.28), limestoneMat);
+    wFrame.position.set(0, 18.6, 0.08);
     dg.add(wFrame);
     const wGlass = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 9.8), stainedMat);
-    wGlass.position.set(0, 18.6, 0.36);
+    wGlass.position.set(0, 18.6, 0.32);
     dg.add(wGlass);
     const wSill = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.65, 0.88), limestoneMat);
     wSill.position.set(0, 13.0, 0.32);
