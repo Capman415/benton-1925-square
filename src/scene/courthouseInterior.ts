@@ -3,6 +3,7 @@ import { INTERIOR_NPCS } from '../data/npcs';
 import { buildNpc, tickSkeletalRig, type BuiltNpc } from './people';
 import type { TimeOfDay } from './atmosphere';
 import { signTexture } from './textures';
+import { assetUrl } from '../assetUrl';
 
 export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
 
@@ -1068,9 +1069,22 @@ export class CourthouseInterior {
     parent.add(g);
   }
 
+  private lincolnTex: THREE.Texture | null = null;
+
+  /** Real public-domain 1863 Alexander Gardner photograph of Abraham Lincoln (sepia-toned, with nameplate). */
+  private lincolnPortraitTexture(): THREE.Texture {
+    if (!this.lincolnTex) {
+      const tex = new THREE.TextureLoader().load(assetUrl('archival/lincoln-portrait.webp'));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      this.lincolnTex = tex;
+    }
+    return this.lincolnTex;
+  }
+
   private addFramedWallArt(
     parent: THREE.Object3D,
-    tex: THREE.CanvasTexture,
+    tex: THREE.Texture,
     w: number,
     h: number,
     x: number,
@@ -1577,10 +1591,6 @@ export class CourthouseInterior {
         g.add(tube);
       }
 
-      // Flush wooden landing bridge tread joining top spiral step (ang=+0.5*PI, z≈38.4..39.75) to 2nd-floor South walkway (z=40.2)
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 1.0), m.oakFloor);
-      bridge.position.set(cx, STAIR_FLOOR2_Y - 0.125, 39.7);
-      g.add(bridge);
     };
 
     buildOne(STAIR_W_CX, true);
@@ -1612,6 +1622,14 @@ export class CourthouseInterior {
     // South Landing center bridge (x: -5.4..5.4, z: 31.4..40.2) + south walkway behind stairwells (x: -13.8..13.8, z: 40.2..45.0)
     this.addBox(g, m.oakFloor, 10.8, 0.25, 8.8, 0, Y0 - 0.125, 35.8);
     this.addBox(g, m.oakFloor, 27.6, 0.25, 4.8, 0, Y0 - 0.125, 42.6);
+    // Solid oak landing aprons closing the chasm between each spiral's top tread and the south walkway.
+    // South edge of the stairwell opening moves north from z=40.2 to z=39.56, right at the top tread's outer edge
+    // (top tread reaches z≈39.7, and its top is flush at y=14). Top is 0.008 below the floor top to avoid coplanar overlap
+    // with the top tread, visually flush. Underside y=13.75 stays above step 22 (top 13.42) and clear of climbers' heads
+    // (walking line of the upper steps is z≈38.0..38.4).
+    for (const side of [-1, 1]) {
+      this.addBox(g, m.oakFloor, 8.0, 0.242, 0.66, side * 9.4, Y0 - 0.129, 39.89);
+    }
     // North Jurors' Room + Wash rm (x: -14.5..14.5, z: -45.0..-31.4)
     this.addBox(g, m.oakFloor, 29.0, 0.25, 13.6, 0, Y0 - 0.125, -38.2);
     // West Jurors' Room & Judges' Room (x: ±27.2..±41.0, z: -10.8..10.8)
@@ -1694,38 +1712,39 @@ export class CourthouseInterior {
       // Stairwell opening spans x = ±5.4..±13.4, z = 31.8..40.2
       // Fascia apron (y = 13.34..14.02) capping the slab edges around the open well
       this.addBox(g, m.darkWalnut, 0.24, 0.68, 8.6, side * 5.42, Y0 - 0.32, 36.0);
-      this.addBox(g, m.darkWalnut, 8.2, 0.68, 0.24, side * 9.4, Y0 - 0.32, 40.22);
+      // South fascia moved to the new opening edge (z = 39.56), capping the apron/slab edge above the well
+      this.addBox(g, m.darkWalnut, 8.2, 0.68, 0.22, side * 9.4, Y0 - 0.32, 39.47);
       this.addBox(g, m.darkWalnut, 8.2, 0.68, 0.24, side * 9.4, Y0 - 0.32, 31.84);
       this.addBox(g, m.darkWalnut, 0.24, 0.68, 8.4, side * 13.36, Y0 - 0.32, 36.0);
 
       // Inner guardrail along center bridge (x = ±5.42, z = 31.9..40.22)
       this.addBox(g, m.darkWalnut, 0.28, 0.22, 8.4, side * 5.42, Y0 + 3.12, 36.05);
       this.addBox(g, m.darkWalnut, 0.26, 0.16, 8.4, side * 5.42, Y0 + 0.08, 36.05);
-      for (let bz = 32.4; bz <= 39.8; bz += 0.92) {
+      for (let bz = 32.4; bz <= 39.3; bz += 0.92) {
         this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * 5.42, Y0 + 1.56, bz);
       }
-      // Corner newel post at (side*5.42, 40.22)
-      this.addBox(g, m.darkWalnut, 0.42, 3.45, 0.42, side * 5.42, Y0 + 1.725, 40.22);
+      // Corner newel post at (side*5.42, 39.62)
+      this.addBox(g, m.darkWalnut, 0.42, 3.45, 0.42, side * 5.42, Y0 + 1.725, 39.62);
 
       // South-edge guardrail from center bridge (x = ±5.42) to stair landing throat (x = ±7.65)
       const sLen1 = 2.23;
-      this.addBox(g, m.darkWalnut, sLen1, 0.22, 0.26, side * 6.535, Y0 + 3.12, 40.22);
-      this.addBox(g, m.darkWalnut, sLen1, 0.16, 0.24, side * 6.535, Y0 + 0.08, 40.22);
+      this.addBox(g, m.darkWalnut, sLen1, 0.22, 0.26, side * 6.535, Y0 + 3.12, 39.62);
+      this.addBox(g, m.darkWalnut, sLen1, 0.16, 0.24, side * 6.535, Y0 + 0.08, 39.62);
       for (let bx = 6.0; bx <= 7.2; bx += 0.6) {
-        this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * bx, Y0 + 1.56, 40.22);
+        this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * bx, Y0 + 1.56, 39.62);
       }
-      // Inner landing throat newel post (x = ±7.65, z = 40.22)
-      this.addBox(g, m.darkWalnut, 0.4, 3.45, 0.4, side * 7.65, Y0 + 1.725, 40.22);
+      // Inner landing throat newel post (x = ±7.65, z = 39.62)
+      this.addBox(g, m.darkWalnut, 0.4, 3.45, 0.4, side * 7.65, Y0 + 1.725, 39.62);
 
       // South-edge guardrail from outer stair throat (x = ±11.15) to outer wall (x = ±13.35)
       const sLen2 = 2.2;
-      this.addBox(g, m.darkWalnut, sLen2, 0.22, 0.26, side * 12.25, Y0 + 3.12, 40.22);
-      this.addBox(g, m.darkWalnut, sLen2, 0.16, 0.24, side * 12.25, Y0 + 0.08, 40.22);
+      this.addBox(g, m.darkWalnut, sLen2, 0.22, 0.26, side * 12.25, Y0 + 3.12, 39.62);
+      this.addBox(g, m.darkWalnut, sLen2, 0.16, 0.24, side * 12.25, Y0 + 0.08, 39.62);
       for (let bx = 11.75; bx <= 12.95; bx += 0.6) {
-        this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * bx, Y0 + 1.56, 40.22);
+        this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * bx, Y0 + 1.56, 39.62);
       }
-      // Outer landing throat newel post (x = ±11.15, z = 40.22)
-      this.addBox(g, m.darkWalnut, 0.4, 3.45, 0.4, side * 11.15, Y0 + 1.725, 40.22);
+      // Outer landing throat newel post (x = ±11.15, z = 39.62)
+      this.addBox(g, m.darkWalnut, 0.4, 3.45, 0.4, side * 11.15, Y0 + 1.725, 39.62);
     }
 
     // ---- 2nd Floor Tall Arched Windows (exact WPA counts, sills cleanly above 3.6 ft wainscoting) ----
@@ -1922,7 +1941,7 @@ export class CourthouseInterior {
 
     // Framed Illinois State Seal & Abraham Lincoln portrait flanking the North Courtroom wall behind the Judge's Bench
     this.addFramedWallArt(g, sealPortraitTexture('seal'), 3.4, 4.2, -10.8, Y0 + 8.2, -30.92, 0);
-    this.addFramedWallArt(g, sealPortraitTexture('lincoln'), 3.4, 4.2, 11.4, Y0 + 8.2, -30.92, 0);
+    this.addFramedWallArt(g, this.lincolnPortraitTexture(), 3.4, 4.2, 11.4, Y0 + 8.2, -30.92, 0);
     this.addWallClock(g, 0, Y0 + 12.6, 30.88, Math.PI);
 
     // Counsel Tables (y = Y0 + 2.66, x = ±6.8, z = -10.5): open law briefs, inkwells, law book stacks
@@ -1950,7 +1969,9 @@ export class CourthouseInterior {
     this.addOpenLedger(g, 34.5, Y0 + 2.66, 0.2, -Math.PI / 2);
     this.addLawBookStack(g, 34.5, Y0 + 2.66, 2.2, 4);
     this.addCoatRack(g, 29.2, Y0, 8.8);
-    this.addFramedWallArt(g, sealPortraitTexture('lincoln'), 3.0, 3.8, 30.4, Y0 + 7.2, -10.32, 0);
+    // Moved from the north wall (x=30.4, z=-10.32), where the law bookcase at (34, -9.2) hid it,
+    // to the clear east-wall pier between the two east windows (z=-4.2 and +4.2), facing west into the room.
+    this.addFramedWallArt(g, this.lincolnPortraitTexture(), 3.0, 3.8, 40.58, Y0 + 7.6, 0, -Math.PI / 2);
 
     // ---- 2nd Floor Chandeliers & Daylight ----
     for (const cz of [-19, -5, 9, 23]) {
