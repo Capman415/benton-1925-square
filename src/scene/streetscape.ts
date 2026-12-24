@@ -736,10 +736,10 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   slab(group, pathMat, -4, 4, lN, lS, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
   slab(group, pathMat, lW, lE, 4, 12, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
   const diagCorners: Array<[number, number, number, number]> = [
-    [lW + LW * 0.5, lN + LW * 0.5, -24, -22],
-    [lE - LW * 0.5, lN + LW * 0.5, 24, -22],
-    [lW + LW * 0.5, lS - LW * 0.5, -24, 30],
-    [lE - LW * 0.5, lS - LW * 0.5, 24, 30],
+    [lW + LW * 0.5, lN + LW * 0.5, -28, -32],
+    [lE - LW * 0.5, lN + LW * 0.5, 28, -32],
+    [lW + LW * 0.5, lS - LW * 0.5, -28, 32],
+    [lE - LW * 0.5, lS - LW * 0.5, 28, 32],
   ];
   for (const [x0, z0, x1, z1] of diagCorners) {
     const dx = x1 - x0;
@@ -759,7 +759,7 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   const trees: Array<[number, number, number]> = [
     [-70, -70, 1.1], [70, -68, 1.05], [-78, 70, 1.15], [74, 78, 1.0],
     [-40, -90, 0.95], [42, -88, 1.0], [-48, 100, 1.1], [50, 108, 0.92],
-    [-100, 10, 1.05], [102, 16, 1.0], [-20, 70, 0.9], [24, -50, 0.88],
+    [-100, 10, 1.05], [102, 16, 1.0], [-48, 76, 0.9], [28, -58, 0.88],
   ];
   // Organic single-image lawn texture (no visible tiling) with darker walk edges and tree shade.
   lawnMat.map = courthouseLawnTexture({
@@ -774,18 +774,18 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   // Mature branching shade trees, mulch rings, foundation shrubs and grass tufts.
   buildLawnLandscaping(group, trees, createFoliageMats());
 
-  addBench(group, -16, 52, 0);
-  addBench(group, 16, 52, 0);
-  addBench(group, -16, -48, Math.PI);
-  addBench(group, 16, -48, Math.PI);
+  addBench(group, -19, 55, 0);
+  addBench(group, 19, 55, 0);
+  addBench(group, -19, -54, Math.PI);
+  addBench(group, 19, -54, Math.PI);
   addBench(group, 54, 16, Math.PI);
   addBench(group, -54, 16, Math.PI);
 
   // ---- Lighting ----
   // Ornamental 3-globe standards at the courthouse entrances (c.1916 postcard).
-  for (const [ez, dir] of [[38.0, 1], [-38.0, -1]] as const) {
-    for (const side of [-8.2, 8.2]) {
-      addThreeGlobeLamp(group, lampMats, lampGlobes, lampLights, side, ez + dir * 6.5, LAWN_Y, dir > 0 ? 0 : Math.PI);
+  for (const [ez, dir] of [[46.0, 1], [-46.0, -1]] as const) {
+    for (const side of [-7.4, 7.4]) {
+      addThreeGlobeLamp(group, lampMats, lampGlobes, lampLights, side, ez + dir * 6.8, LAWN_Y, dir > 0 ? 0 : Math.PI);
     }
   }
 
@@ -802,7 +802,7 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   }
 
   // Secondary inner-lawn globe lamps
-  for (const [x, z] of [[-18, 48], [18, 48], [-18, -42], [18, -42]] as const) {
+  for (const [x, z] of [[-22, 50], [22, 50], [-22, -50], [22, -50]] as const) {
     addGlobeLamp(group, lampMats, lampGlobes, lampLights, x, z, LAWN_Y);
   }
 

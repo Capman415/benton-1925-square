@@ -27,7 +27,7 @@ function addMansardSection(
   const lowerH = height * 0.58;
   const upperH = height * 0.42;
 
-  const lowGeo = new THREE.CylinderGeometry(0.74, 1.0, lowerH, 4, 1);
+  const lowGeo = new THREE.CylinderGeometry(0.76, 1.0, lowerH, 4, 1);
   lowGeo.rotateY(Math.PI / 4);
   const low = new THREE.Mesh(lowGeo, roofMat);
   low.scale.set(widthX / Math.SQRT2, 1, depthZ / Math.SQRT2);
@@ -37,7 +37,7 @@ function addMansardSection(
   low.userData.buildingId = 'courthouse';
   group.add(low);
 
-  const upGeo = new THREE.CylinderGeometry(0.56, 0.74, upperH, 4, 1);
+  const upGeo = new THREE.CylinderGeometry(0.58, 0.76, upperH, 4, 1);
   upGeo.rotateY(Math.PI / 4);
   const up = new THREE.Mesh(upGeo, roofMat);
   up.scale.set(widthX / Math.SQRT2, 1, depthZ / Math.SQRT2);
@@ -47,31 +47,32 @@ function addMansardSection(
   up.userData.buildingId = 'courthouse';
   group.add(up);
 
-  const deckW = widthX * 0.56;
-  const deckD = depthZ * 0.56;
+  const deckW = widthX * 0.58;
+  const deckD = depthZ * 0.58;
   const deckCap = new THREE.Mesh(new THREE.BoxGeometry(deckW + 0.6, 0.5, deckD + 0.6), trimMat);
   deckCap.position.set(cx, baseY + height + 0.15, cz);
   group.add(deckCap);
 }
 
-/** Adds alternating long-and-short pale limestone corner quoins matching the 1916 & 2018 photos.
- *  Slim dressed-stone blocks: short runs along each wall face so there is clear brick between every
- *  quoin and the nearest window sill/lintel, and only ~0.16 ft proud of the brick. */
+/**
+ * Adds alternating long-and-short pale limestone corner quoins on all 12 outer corners
+ * of the 84 x 92 ft WPA stepped-cross footprint. Slim dressed-stone blocks stay well clear
+ * of every window sill and lintel.
+ */
 function addQuoins(group: THREE.Group, limestone: THREE.Material): void {
-  // [x, z, outward normal of face A, outward normal of face B]
   const corners: Array<[number, number, [number, number], [number, number]]> = [
-    [-11, -38, [-1, 0], [0, -1]],
-    [11, -38, [1, 0], [0, -1]],
-    [40, -7, [1, 0], [0, -1]],
-    [40, 17, [1, 0], [0, 1]],
-    [12, 38, [1, 0], [0, 1]],
-    [-12, 38, [-1, 0], [0, 1]],
-    [-40, 17, [-1, 0], [0, 1]],
-    [-40, -7, [-1, 0], [0, -1]],
-    [25, -24, [1, 0], [0, -1]],
-    [-25, -24, [-1, 0], [0, -1]],
-    [25, 34, [1, 0], [0, 1]],
-    [-25, 34, [-1, 0], [0, 1]],
+    [-15, -46, [-1, 0], [0, -1]],
+    [15, -46, [1, 0], [0, -1]],
+    [42, -12, [1, 0], [0, -1]],
+    [42, 12, [1, 0], [0, 1]],
+    [14, 46, [1, 0], [0, 1]],
+    [-14, 46, [-1, 0], [0, 1]],
+    [-42, 12, [-1, 0], [0, 1]],
+    [-42, -12, [-1, 0], [0, -1]],
+    [28, -32, [1, 0], [0, -1]],
+    [-28, -32, [-1, 0], [0, -1]],
+    [28, 32, [1, 0], [0, 1]],
+    [-28, 32, [-1, 0], [0, 1]],
   ];
   const PROUD = 0.16;
   const EMBED = 0.3;
@@ -79,40 +80,32 @@ function addQuoins(group: THREE.Group, limestone: THREE.Material): void {
   const LONG = 1.25;
   const SHORT = 0.72;
   const COURSE_H = 1.42;
-  let idx = 0;
   for (const [x, z, nA, nB] of corners) {
     let row = 0;
-    for (let y = 4.2; y < 35.2; y += 1.65) {
+    for (let y = 4.5; y < 35.4; y += 1.68) {
       const aLong = row % 2 === 0;
-      // Each course: one block on each adjoining face; lengths alternate so the corner reads long/short.
       const faces: Array<[[number, number], [number, number], number]> = [
         [nA, nB, aLong ? LONG : SHORT],
         [nB, nA, aLong ? SHORT : LONG],
       ];
       for (const [n, along, len] of faces) {
-        // 'along' is the direction from this corner along the wall face (opposite of the other face's outward normal)
         const ax = -along[0];
         const az = -along[1];
-        // span from slightly past the corner (wrapping it by PROUD) to `len` along the wall
         const span = len + PROUD;
         const sizeX = n[0] !== 0 ? depth : span;
         const sizeZ = n[0] !== 0 ? span : depth;
         const q = new THREE.Mesh(new THREE.BoxGeometry(sizeX, COURSE_H, sizeZ), limestone);
-        const mid = (len - PROUD) / 2; // centre of the span measured along the wall from the corner
-        const off = (PROUD - EMBED) / 2; // centre offset outward from the wall plane
-        q.position.set(x + ax * mid + n[0] * off, y, z + az * mid + n[1] * off);
-        q.castShadow = idx % 3 === 0;
-        q.receiveShadow = true;
+        const mid = (len - PROUD) / 2;
+        const off = (PROUD - EMBED) / 2;
+        q.position.set(x + n[0] * off + ax * mid, y, z + n[1] * off + az * mid);
         q.userData.buildingId = 'courthouse';
         group.add(q);
       }
       row++;
     }
-    idx++;
   }
 }
 
-/** Adds paired Italianate eaves brackets around a horizontal edge segment. */
 function addBracketRun(
   group: THREE.Group,
   mat: THREE.Material,
@@ -120,35 +113,25 @@ function addBracketRun(
   z0: number,
   x1: number,
   z1: number,
-  outX: number,
-  outZ: number,
+  nx: number,
+  nz: number,
   y: number,
 ): void {
   const len = Math.hypot(x1 - x0, z1 - z0);
-  const count = Math.max(2, Math.floor(len / 5.5));
+  const count = Math.max(2, Math.floor(len / 3.0));
   for (let i = 0; i <= count; i++) {
     const t = i / count;
-    const px = x0 + (x1 - x0) * t + outX * 0.95;
-    const pz = z0 + (z1 - z0) * t + outZ * 0.95;
-    for (const off of [-0.42, 0.42]) {
-      const bx = px + (outZ !== 0 ? off : 0);
-      const bz = pz + (outX !== 0 ? off : 0);
-      const bw = outX !== 0 ? 1.45 : 0.34;
-      const bd = outZ !== 0 ? 1.45 : 0.34;
-      const br = new THREE.Mesh(new THREE.BoxGeometry(bw, 2.0, bd), mat);
-      br.position.set(bx, y, bz);
-      group.add(br);
-      const tip = new THREE.Mesh(
-        new THREE.BoxGeometry(outX !== 0 ? 0.7 : 0.34, 0.9, outZ !== 0 ? 0.7 : 0.34),
-        mat,
-      );
-      tip.position.set(bx - outX * 0.35, y - 1.15, bz - outZ * 0.35);
-      group.add(tip);
-    }
+    const x = x0 + (x1 - x0) * t;
+    const z = z0 + (z1 - z0) * t;
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(nx !== 0 ? 1.1 : 0.45, 1.5, nz !== 0 ? 1.1 : 0.45),
+      mat,
+    );
+    b.position.set(x + nx * 0.55, y, z + nz * 0.55);
+    group.add(b);
   }
 }
 
-/** Adds a recessed arched courthouse window with stone sill, corbels, and curved eyebrow hood. */
 function addCourthouseWindow(
   group: THREE.Group,
   glassMat: THREE.Material,
@@ -160,59 +143,91 @@ function addCourthouseWindow(
   rotY: number,
   w: number,
   h: number,
-  roundArch = true,
+  arched: boolean,
 ): THREE.Mesh {
   const wg = new THREE.Group();
   wg.position.set(x, y, z);
   wg.rotation.y = rotY;
 
-  const reveal = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, h + 0.4, 0.45), frameMat);
-  reveal.position.z = 0.08;
-  wg.add(reveal);
-
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat);
-  pane.position.z = 0.34;
+  pane.position.z = 0.24;
   pane.userData.buildingId = 'courthouse';
   wg.add(pane);
 
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 1.1, 0.55, 0.85), stoneMat);
-  sill.position.set(0, -h / 2 - 0.25, 0.35);
-  wg.add(sill);
-  for (const sx of [-w * 0.36, w * 0.36]) {
-    const corbel = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.6), stoneMat);
-    corbel.position.set(sx, -h / 2 - 0.72, 0.26);
-    wg.add(corbel);
-  }
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, h + 0.45, 0.22), frameMat);
+  frame.position.z = 0.1;
+  wg.add(frame);
 
-  if (roundArch) {
-    const hoodGeo = new THREE.RingGeometry(w * 0.46, w * 0.6, 12, 1, 0, Math.PI);
-    const hood = new THREE.Mesh(hoodGeo, stoneMat);
-    hood.position.set(0, h / 2 - w * 0.44, 0.46);
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 0.9, 0.52, 0.72), stoneMat);
+  sill.position.set(0, -h / 2 - 0.22, 0.26);
+  wg.add(sill);
+
+  if (arched) {
+    const hood = new THREE.Mesh(
+      new THREE.RingGeometry(w * 0.48, w * 0.64, 16, 1, 0, Math.PI),
+      stoneMat,
+    );
+    hood.position.set(0, h * 0.24, 0.36);
     wg.add(hood);
-    for (const ang of [Math.PI * 0.22, Math.PI * 0.5, Math.PI * 0.78]) {
-      const r = w * 0.53;
-      const seg = new THREE.Mesh(
-        new THREE.BoxGeometry(ang === Math.PI * 0.5 ? 0.85 : w * 0.36, 0.55, 0.65),
-        stoneMat,
-      );
-      seg.position.set(Math.cos(ang) * r, h / 2 - w * 0.44 + Math.sin(ang) * r, 0.36);
-      seg.rotation.z = ang - Math.PI / 2;
-      wg.add(seg);
-    }
+    const key = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.95, 0.45), stoneMat);
+    key.position.set(0, h * 0.24 + w * 0.56, 0.36);
+    wg.add(key);
   } else {
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 1.0, 0.75, 0.65), stoneMat);
-    lintel.position.set(0, h / 2 + 0.32, 0.35);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.95, 0.8, 0.55), stoneMat);
+    lintel.position.set(0, h / 2 + 0.38, 0.26);
     wg.add(lintel);
-    const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.0, 0.78), stoneMat);
-    keystone.position.set(0, h / 2 + 0.42, 0.4);
-    wg.add(keystone);
   }
 
   group.add(wg);
   return pane;
 }
 
-/** Adds an arched courthouse entrance with stone steps, railings, double doors, transom, and plaque. */
+/** Adds a limestone-trimmed mansard dormer window for the South tower mezzanine Highway Commissioner's Office. */
+function addDormerWindow(
+  group: THREE.Group,
+  glassMat: THREE.Material,
+  stoneMat: THREE.Material,
+  frameMat: THREE.Material,
+  roofMat: THREE.Material,
+  x: number,
+  y: number,
+  z: number,
+  rotY: number,
+): THREE.Mesh {
+  const dg = new THREE.Group();
+  dg.position.set(x, y, z);
+  dg.rotation.y = rotY;
+
+  const w = 3.2;
+  const h = 4.6;
+  // Dormer cheek box projecting cleanly out of the mansard slope
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w + 1.0, h + 0.8, 3.2), stoneMat);
+  body.position.set(0, 0, -1.2);
+  body.userData.buildingId = 'courthouse';
+  dg.add(body);
+
+  // Small pediment / cap roof
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 1.6, 0.55, 3.8), roofMat);
+  cap.position.set(0, h / 2 + 0.55, -1.1);
+  dg.add(cap);
+
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, h + 0.35, 0.24), frameMat);
+  frame.position.set(0, 0, 0.38);
+  dg.add(frame);
+
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat);
+  pane.position.set(0, 0, 0.54);
+  pane.userData.buildingId = 'courthouse';
+  dg.add(pane);
+
+  const sill = new THREE.Mesh(new THREE.BoxGeometry(w + 1.1, 0.36, 0.65), stoneMat);
+  sill.position.set(0, -h / 2 - 0.18, 0.52);
+  dg.add(sill);
+
+  group.add(dg);
+  return pane;
+}
+
 function addEntrance(
   group: THREE.Group,
   stoneMat: THREE.Material,
@@ -223,32 +238,31 @@ function addEntrance(
   x: number,
   z: number,
   rotY: number,
-  _withLamps: boolean,
 ): void {
   const eg = new THREE.Group();
   eg.position.set(x, 0, z);
   eg.rotation.y = rotY;
 
-  const surround = new THREE.Mesh(new THREE.BoxGeometry(10.6, 12.2, 0.8), stoneMat);
-  surround.position.set(0, 6.6, 0.2);
+  const surround = new THREE.Mesh(new THREE.BoxGeometry(11.6, 13.0, 1.05), stoneMat);
+  surround.position.set(0, 6.5, 0.28);
+  surround.userData.buildingId = 'courthouse';
   eg.add(surround);
 
-  const recess = new THREE.Mesh(new THREE.BoxGeometry(8.6, 10.8, 0.6), doorMat);
-  recess.position.set(0, 6.2, 0.38);
+  const recess = new THREE.Mesh(new THREE.BoxGeometry(7.8, 9.2, 0.55), doorMat);
+  recess.position.set(0, 6.0, 0.56);
+  recess.userData.buildingId = 'courthouse';
   recess.userData.courthouseDoor = true;
   eg.add(recess);
 
-  for (const dx of [-1.95, 1.95]) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4), glassMat);
-    pane.position.set(dx, 6.4, 0.72);
+  for (const dx of [-1.75, 1.75]) {
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.3), glassMat);
+    pane.position.set(dx, 6.7, 0.88);
     pane.userData.courthouseDoor = true;
     eg.add(pane);
   }
-  // Semicircular fanlight over the double doors (1874 courthouse photos), set inside the stone
-  // doorway surround in place of the old rectangular transom. Its arched hood tops out at y ~ 12.75,
-  // safely below the entrance cap (top ~13.15) and the "FRANKLIN COUNTY COURTHOUSE" plaque
-  // (bottom ~13.45), so the sign stays completely unobstructed.
-  const FAN_Y = 8.95; // spring line just above the door tops (~8.6)
+
+  // Semicircular fanlight above the double doors
+  const FAN_Y = 9.2;
   const FAN_R = 3.35;
   const fan = new THREE.Mesh(new THREE.CircleGeometry(FAN_R, 24, 0, Math.PI), glassMat);
   fan.position.set(0, FAN_Y, 0.72);
@@ -259,7 +273,6 @@ function addEntrance(
   const fanBar = new THREE.Mesh(new THREE.BoxGeometry(FAN_R * 2 + 0.3, 0.26, 0.18), stoneMat);
   fanBar.position.set(0, FAN_Y, 0.78);
   eg.add(fanBar);
-  // radiating muntins in the fanlight
   for (const ang of [Math.PI / 6, Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3, (5 * Math.PI) / 6]) {
     const muntin = new THREE.Mesh(new THREE.BoxGeometry(0.09, FAN_R - 0.1, 0.06), stoneMat);
     muntin.position.set(Math.cos(ang) * (FAN_R / 2), FAN_Y + Math.sin(ang) * (FAN_R / 2), 0.75);
@@ -267,29 +280,29 @@ function addEntrance(
     eg.add(muntin);
   }
 
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.1, 1.3), stoneMat);
-  cap.position.set(0, 12.6, 0.55);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(12.0, 1.1, 1.3), stoneMat);
+  cap.position.set(0, 13.0, 0.55);
   eg.add(cap);
 
   if (plaqueMat) {
-    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 2.3), plaqueMat);
-    plaque.position.set(0, 14.6, 0.45);
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 2.3), plaqueMat);
+    plaque.position.set(0, 15.0, 0.45);
     eg.add(plaque);
   }
 
   for (let i = 0; i < 4; i++) {
     const step = new THREE.Mesh(
-      new THREE.BoxGeometry(11.8 + i * 0.6, 0.75, 1.45),
+      new THREE.BoxGeometry(12.0 + i * 0.6, 0.8, 1.45),
       stoneMat,
     );
-    step.position.set(0, 2.6 - i * 0.72, 1.0 + i * 1.15);
+    step.position.set(0, 2.9 - i * 0.8, 1.0 + i * 1.15);
     step.receiveShadow = true;
     eg.add(step);
   }
 
-  for (const sx of [-5.8, 5.8]) {
+  for (const sx of [-6.0, 6.0]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 5.2), ironMat);
-    rail.position.set(sx, 4.1, 2.8);
+    rail.position.set(sx, 4.3, 2.8);
     rail.rotation.x = 0.48;
     eg.add(rail);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.6, 6), ironMat);
@@ -298,7 +311,6 @@ function addEntrance(
   }
 
   group.add(eg);
-
 }
 
 export interface CourthouseBuild {
@@ -307,6 +319,14 @@ export interface CourthouseBuild {
   wallMats: THREE.MeshStandardMaterial[];
 }
 
+/**
+ * 1874-75 Franklin County Courthouse built to the official 1941 WPA measured plans
+ * (Inventory of the County Archives of Illinois, No. 28: Franklin County, pp. 78-90):
+ *  - Stepped-cross (cruciform) brick with limestone trim: 84 ft E-W x 92 ft N-S (285,000 cu ft)
+ *  - Two 14-ft stories + open attic (90 x 80 x 11 ft) + South tower mezzanine Highway Commissioner's Office (10 x 12 x 24 ft, 4 windows)
+ *  - No bell tower or cupola; hipped/mansard Second Empire roof with brick chimneys
+ *  - Exact window counts & groupings on every projecting wing and corner recess
+ */
 export function buildCourthouse(bank: TextureBank): CourthouseBuild {
   const group = new THREE.Group();
   group.name = 'courthouse';
@@ -366,23 +386,25 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
     roughness: 0.5,
   });
 
+  // Main brick body: y = 3.6..38.0 (two 14-ft stories + floor assemblies)
   const walls = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(outlineShape(), { depth: 34.8, bevelEnabled: false }),
+    new THREE.ExtrudeGeometry(outlineShape(), { depth: 34.4, bevelEnabled: false }),
     brick,
   );
   walls.rotation.x = -Math.PI / 2;
-  walls.position.y = 3.2;
+  walls.position.y = 3.6;
   walls.castShadow = true;
   walls.receiveShadow = true;
   walls.userData.buildingId = 'courthouse';
   group.add(walls);
 
+  // Raised limestone basement plinth (matches WPA Basement plan p. 87)
   const base = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(outlineShape(), { depth: 3.2, bevelEnabled: false }),
+    new THREE.ExtrudeGeometry(outlineShape(), { depth: 3.6, bevelEnabled: false }),
     limestone,
   );
   base.rotation.x = -Math.PI / 2;
-  base.scale.set(1.012, 1.012, 1);
+  base.scale.set(1.01, 1.01, 1);
   base.castShadow = true;
   base.receiveShadow = true;
   base.userData.buildingId = 'courthouse';
@@ -393,17 +415,28 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
     limestone,
   );
   waterTableCap.rotation.x = -Math.PI / 2;
-  waterTableCap.position.y = 3.15;
-  waterTableCap.scale.set(1.022, 1.022, 1);
+  waterTableCap.position.y = 3.55;
+  waterTableCap.scale.set(1.018, 1.018, 1);
   group.add(waterTableCap);
 
+  // Subtle belt course between 1st and 2nd stories (y = 18.2)
+  const belt = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(outlineShape(), { depth: 0.5, bevelEnabled: false }),
+    limestone,
+  );
+  belt.rotation.x = -Math.PI / 2;
+  belt.position.y = 18.1;
+  belt.scale.set(1.008, 1.008, 1);
+  group.add(belt);
+
+  // Bracketed Italianate frieze & eaves
   const frieze = new THREE.Mesh(
     new THREE.ExtrudeGeometry(outlineShape(), { depth: 2.0, bevelEnabled: false }),
     corniceCream,
   );
   frieze.rotation.x = -Math.PI / 2;
   frieze.position.y = 35.6;
-  frieze.scale.set(1.018, 1.018, 1);
+  frieze.scale.set(1.014, 1.014, 1);
   group.add(frieze);
 
   const eaves = new THREE.Mesh(
@@ -412,52 +445,59 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
   );
   eaves.rotation.x = -Math.PI / 2;
   eaves.position.y = 37.35;
-  eaves.scale.set(1.055, 1.055, 1);
+  eaves.scale.set(1.045, 1.045, 1);
   eaves.castShadow = true;
   group.add(eaves);
 
-  addBracketRun(group, corniceCream, -11, 38, 11, 38, 0, 1, 36.2);
-  addBracketRun(group, corniceCream, -24, 34, -13, 34, 0, 1, 36.2);
-  addBracketRun(group, corniceCream, 13, 34, 24, 34, 0, 1, 36.2);
-  addBracketRun(group, corniceCream, -39, 17, -26, 17, 0, 1, 36.2);
-  addBracketRun(group, corniceCream, 26, 17, 39, 17, 0, 1, 36.2);
+  // Cornice brackets along all 20 perimeter segments
+  addBracketRun(group, corniceCream, -13, 46, 13, 46, 0, 1, 36.2);
+  addBracketRun(group, corniceCream, -27, 32, -15, 32, 0, 1, 36.2);
+  addBracketRun(group, corniceCream, 15, 32, 27, 32, 0, 1, 36.2);
+  addBracketRun(group, corniceCream, -41, 12, -29, 12, 0, 1, 36.2);
+  addBracketRun(group, corniceCream, 29, 12, 41, 12, 0, 1, 36.2);
 
-  addBracketRun(group, corniceCream, -10, -38, 10, -38, 0, -1, 36.2);
-  addBracketRun(group, corniceCream, -24, -24, -12, -24, 0, -1, 36.2);
-  addBracketRun(group, corniceCream, 12, -24, 24, -24, 0, -1, 36.2);
-  addBracketRun(group, corniceCream, -39, -7, -26, -7, 0, -1, 36.2);
-  addBracketRun(group, corniceCream, 26, -7, 39, -7, 0, -1, 36.2);
+  addBracketRun(group, corniceCream, -14, -46, 14, -46, 0, -1, 36.2);
+  addBracketRun(group, corniceCream, -27, -32, -16, -32, 0, -1, 36.2);
+  addBracketRun(group, corniceCream, 16, -32, 27, -32, 0, -1, 36.2);
+  addBracketRun(group, corniceCream, -41, -12, -29, -12, 0, -1, 36.2);
+  addBracketRun(group, corniceCream, 29, -12, 41, -12, 0, -1, 36.2);
 
-  addBracketRun(group, corniceCream, 40, -6, 40, 16, 1, 0, 36.2);
-  addBracketRun(group, corniceCream, -40, -6, -40, 16, -1, 0, 36.2);
+  addBracketRun(group, corniceCream, 42, -11, 42, 11, 1, 0, 36.2);
+  addBracketRun(group, corniceCream, -42, -11, -42, 11, -1, 0, 36.2);
+  addBracketRun(group, corniceCream, 28, -31, 28, -13, 1, 0, 36.2);
+  addBracketRun(group, corniceCream, 28, 13, 28, 31, 1, 0, 36.2);
+  addBracketRun(group, corniceCream, -28, -31, -28, -13, -1, 0, 36.2);
+  addBracketRun(group, corniceCream, -28, 13, -28, 31, -1, 0, 36.2);
+  addBracketRun(group, corniceCream, 14, 33, 14, 45, 1, 0, 36.2);
+  addBracketRun(group, corniceCream, -14, 33, -14, 45, -1, 0, 36.2);
+  addBracketRun(group, corniceCream, 15, -45, 15, -33, 1, 0, 36.2);
+  addBracketRun(group, corniceCream, -15, -45, -15, -33, -1, 0, 36.2);
 
   addQuoins(group, limestone);
 
-  addMansardSection(group, roofMat, roofTrimMat, 0, 0, 28.2, 81.2, 38.2, 12.6);
-  addMansardSection(group, roofMat, roofTrimMat, 0, 5, 54.6, 63.2, 38.2, 9.4);
-  addMansardSection(group, roofMat, roofTrimMat, 0, 5, 84.6, 28.6, 38.2, 8.2);
+  // Three intersecting Second Empire mansard roof sections covering the 84 x 92 ft stepped cross
+  // (housing the 90 x 80 x 11 ft open attic + South tower mezzanine; NO bell tower or cupola)
+  addMansardSection(group, roofMat, roofTrimMat, 0, 0, 32.0, 95.6, 38.2, 12.6);
+  addMansardSection(group, roofMat, roofTrimMat, 0, 0, 59.6, 67.6, 38.2, 9.8);
+  addMansardSection(group, roofMat, roofTrimMat, 0, 0, 87.6, 27.6, 38.2, 8.4);
 
-  // No central roof cupola / bell tower: the 1874-75 Franklin County Courthouse had none
-  // (none is visible on the 1916 postcard or indicated on the 1925 Sanborn map). The roof
-  // reads as the plain raised central mansard/hipped roof section above.
-
-  // Two red-brick chimneys rising from the roof, as in the Sesquicentennial photos of the
-  // 1874 courthouse (front view and horse-and-buggy three-quarter view).
-  for (const [chx, chz] of [[17, -14], [-17, -14]] as const) {
-    const chimney = new THREE.Mesh(new THREE.BoxGeometry(2.8, 16, 2.8), brick);
-    chimney.position.set(chx, 46.5, chz);
+  // Three red-brick chimneys rising from the roof (matching 1912 Prospects pp. 32 & 36)
+  for (const [chx, chz, chH] of [[0, -18, 17.0], [-19, 12, 14.5], [19, 12, 14.5]] as const) {
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(2.8, chH, 2.8), brick);
+    chimney.position.set(chx, 38.2 + chH / 2, chz);
     chimney.castShadow = true;
     chimney.userData.buildingId = 'courthouse';
     group.add(chimney);
+    const topY = 38.2 + chH;
     const chimBand = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.55, 3.25), brick);
-    chimBand.position.set(chx, 53.4, chz);
+    chimBand.position.set(chx, topY - 0.8, chz);
     group.add(chimBand);
     const chimCap = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.6, 3.6), brick);
-    chimCap.position.set(chx, 53.95, chz);
+    chimCap.position.set(chx, topY - 0.25, chz);
     group.add(chimCap);
     for (const dx of [-0.6, 0.6]) {
       const pot = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.1, 0.75), brick);
-      pot.position.set(chx + dx, 54.75, chz);
+      pot.position.set(chx + dx, topY + 0.55, chz);
       group.add(pot);
     }
   }
@@ -466,48 +506,69 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
   const dayArch = new THREE.MeshStandardMaterial({ map: bank.archDay, roughness: 0.3 });
   const dayWin = new THREE.MeshStandardMaterial({ map: bank.windowDay, roughness: 0.3 });
 
-  // South facade
-  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, -3.7, 24.5, 38.0, 0, 4.1, 13.0, true));
-  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, 3.7, 24.5, 38.0, 0, 4.1, 13.0, true));
-  for (const bx of [-21.2, -15.8, 15.8, 21.2]) {
-    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 23.8, 34.0, 0, 3.4, 11.8, true));
-    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 9.8, 34.0, 0, 3.4, 7.6, false));
+  // ---- SOUTH FACADE (+Z) ----
+  // South Entrance Tower (z = 46): 2nd-floor paired arched windows
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, -3.9, 25.4, 46.0, 0, 4.0, 12.0, true));
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, 3.9, 25.4, 46.0, 0, 4.0, 12.0, true));
+  // South Tower side faces (x = ±14, z = 39): 2nd-floor spiral stair windows (WPA floorplan p. 89)
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, -14.0, 25.0, 39.0, -Math.PI / 2, 3.4, 11.2, true));
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, 14.0, 25.0, 39.0, Math.PI / 2, 3.4, 11.2, true));
+  // South Tower Mezzanine: Highway Commissioner's Office (10 x 12 x 24 ft, 4 windows: 2 S, 1 W, 1 E — WPA p. 90)
+  windows.push(addDormerWindow(group, dayWin, limestone, darkFrame, roofMat, -3.9, 42.4, 44.5, 0));
+  windows.push(addDormerWindow(group, dayWin, limestone, darkFrame, roofMat, 3.9, 42.4, 44.5, 0));
+  windows.push(addDormerWindow(group, dayWin, limestone, darkFrame, roofMat, -13.2, 42.4, 39.0, -Math.PI / 2));
+  windows.push(addDormerWindow(group, dayWin, limestone, darkFrame, roofMat, 13.2, 42.4, 39.0, Math.PI / 2));
+
+  // SW & SE Corner Recesses (z = 32): 2 windows each on 1st (Tax Comm. / Sheriff's S. Rm) & 2nd (Court Room)
+  for (const bx of [-23.8, -18.0, 18.0, 23.8]) {
+    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 25.0, 32.0, 0, 3.4, 11.6, true));
+    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 10.6, 32.0, 0, 3.4, 8.0, false));
   }
-  for (const bx of [-32.5, 32.5]) {
-    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 23.5, 17.0, 0, 3.8, 11.5, true));
-    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 9.8, 17.0, 0, 3.6, 7.6, false));
+  // West & East Wing South faces (z = 12): 1 window each on 1st (Vaults) & 2nd (West Jurors' / Judges' Rm)
+  for (const bx of [-35.0, 35.0]) {
+    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 25.0, 12.0, 0, 3.6, 11.4, true));
+    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 10.6, 12.0, 0, 3.4, 7.8, false));
   }
 
-  // North facade
-  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, -3.7, 24.5, -38.0, Math.PI, 4.1, 13.0, true));
-  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, 3.7, 24.5, -38.0, Math.PI, 4.1, 13.0, true));
-  for (const bx of [-20.8, -15.4, 15.4, 20.8]) {
-    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 23.8, -24.0, Math.PI, 3.4, 11.8, true));
-    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 9.8, -24.0, Math.PI, 3.4, 7.6, false));
+  // ---- NORTH FACADE (-Z) ----
+  // North Wing (z = -46): 2nd-floor paired arched windows (North Jurors' Room)
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, -3.9, 25.4, -46.0, Math.PI, 4.0, 12.0, true));
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, 3.9, 25.4, -46.0, Math.PI, 4.0, 12.0, true));
+  // North Wing side faces (x = ±15, z = -39): 1st (West & East Wash Rooms) & 2nd (Wash rm / N. Jurors' Rm)
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, -15.0, 25.0, -39.0, -Math.PI / 2, 3.4, 11.2, true));
+  windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, -15.0, 10.6, -39.0, -Math.PI / 2, 3.4, 7.8, false));
+  windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, 15.0, 25.0, -39.0, Math.PI / 2, 3.4, 11.2, true));
+  windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, 15.0, 10.6, -39.0, Math.PI / 2, 3.4, 7.8, false));
+
+  // NW & NE Corner Recesses (z = -32): 2 windows each on 1st (Co. Clk. / Cir. Clk.) & 2nd (Court Room)
+  for (const bx of [-24.0, -18.4, 18.4, 24.0]) {
+    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 25.0, -32.0, Math.PI, 3.4, 11.6, true));
+    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 10.6, -32.0, Math.PI, 3.4, 8.0, false));
   }
-  for (const bx of [-32.5, 32.5]) {
-    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 23.5, -7.0, Math.PI, 3.8, 11.5, true));
-    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 9.8, -7.0, Math.PI, 3.6, 7.6, false));
+  // West & East Wing North faces (z = -12): 1 window each on 1st (Vaults) & 2nd (West Jurors' / Judges' Rm)
+  for (const bx of [-35.0, 35.0]) {
+    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, bx, 25.0, -12.0, Math.PI, 3.6, 11.4, true));
+    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, bx, 10.6, -12.0, Math.PI, 3.4, 7.8, false));
   }
 
-  // East & West wings
-  for (const [xPos, rot] of [[40.0, Math.PI / 2], [-40.0, -Math.PI / 2]] as const) {
-    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, xPos, 24.2, 1.2, rot, 4.1, 12.6, true));
-    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, xPos, 24.2, 8.8, rot, 4.1, 12.6, true));
-    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, xPos, 9.8, -2.5, rot, 3.4, 7.6, false));
-    windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, xPos, 9.8, 12.5, rot, 3.4, 7.6, false));
+  // ---- EAST & WEST FACADES (+X / -X) ----
+  // Projecting East & West Wing outer ends (x = ±42): 2nd-floor paired arched windows (Judges' Rm & West Jurors' Rm);
+  // 1st-floor outer vault ends are solid masonry walls per 1941 WPA First Floor plan (p. 88).
+  for (const [xPos, rot] of [[42.0, Math.PI / 2], [-42.0, -Math.PI / 2]] as const) {
+    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, xPos, 25.2, -4.2, rot, 4.0, 12.0, true));
+    windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, xPos, 25.2, 4.2, rot, 4.0, 12.0, true));
   }
-  for (const [xPos, rot] of [[25.0, Math.PI / 2], [-25.0, -Math.PI / 2]] as const) {
-    for (const wz of [-15.5, 25.5]) {
-      windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, xPos, 23.5, wz, rot, 3.5, 11.2, true));
-      windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, xPos, 9.8, wz, rot, 3.4, 7.4, false));
+  // Main Core East & West side walls (x = ±28): 2 windows in north bay & 2 in south bay on both floors
+  for (const [xPos, rot] of [[28.0, Math.PI / 2], [-28.0, -Math.PI / 2]] as const) {
+    for (const wz of [-25.0, -18.4, 18.4, 25.0]) {
+      windows.push(addCourthouseWindow(group, dayArch, limestone, darkFrame, xPos, 25.0, wz, rot, 3.4, 11.6, true));
+      windows.push(addCourthouseWindow(group, dayWin, limestone, darkFrame, xPos, 10.6, wz, rot, 3.4, 8.0, false));
     }
   }
 
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, 38.0, 0, true);
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, -38.0, Math.PI, true);
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, null, 40.0, 5.0, Math.PI / 2, false);
-  addEntrance(group, limestone, doorMat, ironMat, dayWin, null, -40.0, 5.0, -Math.PI / 2, false);
+  // Main South & North Entrances (1941 WPA First Floor plan: central N-S hall connects South & North doors)
+  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, 46.0, 0);
+  addEntrance(group, limestone, doorMat, ironMat, dayWin, plaqueMat, 0, -46.0, Math.PI);
 
   return { group, windows, wallMats: [brick] };
 }

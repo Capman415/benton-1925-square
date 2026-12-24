@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { signTexture } from './textures';
 
-export type InteriorViewId = 'hallway' | 'staircase' | 'courtroom';
+export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
 
 export interface InteriorViewpoint {
   id: InteriorViewId;
   label: string;
   x: number;
-  y: number; // floor height (camera sits at y + EYE_H)
+  y: number; // floor height (camera sits at y + INTERIOR_EYE_H)
   z: number;
   yaw: number;
   pitch: number;
@@ -18,32 +18,67 @@ export const INTERIOR_EYE_H = 5.6;
 export const INTERIOR_VIEWS: InteriorViewpoint[] = [
   {
     id: 'hallway',
-    label: '1st Floor Hallway',
-    x: 0.4,
+    label: '1st Floor Hall',
+    x: 0,
     y: 0,
-    z: 21.5,
-    yaw: Math.PI, // looking north (-Z) toward Court Docket, Vault doorway & Spiral Staircase
+    z: 36.5,
+    yaw: Math.PI, // looking north (-Z) straight down the 90-ft central hall
     pitch: -0.02,
   },
   {
-    id: 'staircase',
-    label: 'Spiral Walnut Staircase',
-    x: 5.5,
+    id: 'offices',
+    label: 'Clerks & Vaults',
+    x: -14.5,
     y: 0,
-    z: -10.5,
-    yaw: Math.PI + 0.52, // looking into the curving walnut spiral
-    pitch: 0.28,
+    z: -22.5,
+    yaw: 0.45, // inside County Clerk's Office looking toward counter & iron vault door
+    pitch: -0.03,
+  },
+  {
+    id: 'staircase',
+    label: 'Twin Spiral Stairs',
+    x: 0,
+    y: 0,
+    z: 27.5,
+    yaw: 0.16, // looking south (+Z) into the South vestibule & twin curved walnut staircases
+    pitch: 0.12,
   },
   {
     id: 'courtroom',
     label: '2nd Floor Courtroom',
     x: 0,
     y: 14,
-    z: 3.5,
-    yaw: 0, // looking south (+Z) toward Judge's Bench, Jury Box, Pews & Arched Windows
-    pitch: 0.04,
+    z: 23.0,
+    yaw: Math.PI, // looking north (-Z) across pews, bar rail, jury box, Judge's Bench & draped flag
+    pitch: 0.02,
   },
 ];
+
+// Twin spiral staircase geometry constants (South entrance tower, z = 32..44.5)
+const STAIR_FLOOR1_Y = 0;
+const STAIR_FLOOR2_Y = 14;
+const STAIR_W_CX = -9.6;
+const STAIR_E_CX = 9.6;
+const STAIR_CZ = 38.2;
+const STAIR_R_INNER = 1.35;
+const STAIR_R_OUTER = 4.55;
+const STAIR_SWEEP = 1.3 * Math.PI; // 234 deg sweep from floor 1 hall opening to floor 2 gallery
+
+function westStairAngleToProgress(ang: number): number {
+  // Starts at -0.35*PI (NE, y=0) and sweeps decreasing angle through -PI (W) to +0.35*PI (SE, y=14)
+  let d = -0.35 * Math.PI - ang;
+  if (d < -0.5 * Math.PI) d += Math.PI * 2;
+  if (d > 1.8 * Math.PI) d -= Math.PI * 2;
+  return d / STAIR_SWEEP;
+}
+
+function eastStairAngleToProgress(ang: number): number {
+  // Starts at -0.65*PI (NW, y=0) and sweeps increasing angle through 0 (E) to +0.65*PI (SW, y=14)
+  let d = ang - -0.65 * Math.PI;
+  if (d < -0.5 * Math.PI) d += Math.PI * 2;
+  if (d > 1.8 * Math.PI) d -= Math.PI * 2;
+  return d / STAIR_SWEEP;
+}
 
 // ---- Procedural interior textures ----
 
@@ -51,8 +86,7 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d')!;
-  return [c, ctx];
+  return [c, c.getContext('2d')!];
 }
 
 function makeTex(c: HTMLCanvasElement, rx = 1, ry = 1): THREE.CanvasTexture {
@@ -77,9 +111,8 @@ function periodTileTexture(): THREE.CanvasTexture {
     for (let col = 0; col < cells; col++) {
       const x = col * step;
       const y = r * step;
-      ctx.fillStyle = (r + col) % 2 === 0 ? '#e2d8c3' : '#cfc2a6';
+      ctx.fillStyle = (r + col) % 2 === 0 ? '#e3d9c4' : '#cfc2a6';
       ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
-      // Small dark corner diamond accent
       ctx.fillStyle = '#4e463a';
       ctx.beginPath();
       ctx.moveTo(x, y - 6);
@@ -90,8 +123,7 @@ function periodTileTexture(): THREE.CanvasTexture {
       ctx.fill();
     }
   }
-  // Subtle grout lines
-  ctx.strokeStyle = 'rgba(70,60,46,0.28)';
+  ctx.strokeStyle = 'rgba(70,60,46,0.25)';
   ctx.lineWidth = 2;
   for (let i = 0; i <= cells; i++) {
     ctx.beginPath();
@@ -103,7 +135,7 @@ function periodTileTexture(): THREE.CanvasTexture {
     ctx.lineTo(S, i * step);
     ctx.stroke();
   }
-  return makeTex(c, 5, 9);
+  return makeTex(c, 3, 14);
 }
 
 function woodPlankTexture(baseHex: string, grainHex: string, rx = 4, ry = 6): THREE.CanvasTexture {
@@ -120,14 +152,14 @@ function woodPlankTexture(baseHex: string, grainHex: string, rx = 4, ry = 6): TH
     ctx.fillRect(x, 0, pw, S);
     ctx.strokeStyle = grainHex;
     ctx.lineWidth = 1.5;
-    for (let g = 0; g < 12; g++) {
-      const gx = x + (g + 0.5) * (pw / 12);
+    for (let g = 0; g < 10; g++) {
+      const gx = x + (g + 0.5) * (pw / 10);
       ctx.beginPath();
       ctx.moveTo(gx, 0);
       ctx.bezierCurveTo(gx + 3, S * 0.33, gx - 3, S * 0.66, gx, S);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(18,10,5,0.45)';
+    ctx.strokeStyle = 'rgba(18,10,5,0.42)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(x, 0);
@@ -140,17 +172,29 @@ function woodPlankTexture(baseHex: string, grainHex: string, rx = 4, ry = 6): TH
 function plasterTexture(): THREE.CanvasTexture {
   const S = 256;
   const [c, ctx] = makeCanvas(S, S);
-  ctx.fillStyle = '#ebe3d0';
+  ctx.fillStyle = '#ece4d2';
   ctx.fillRect(0, 0, S, S);
-  for (let i = 0; i < 1800; i++) {
+  for (let i = 0; i < 1600; i++) {
     const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
     const y = (Math.sin(i * 78.233) * 43758.5453) % 1;
-    const px = Math.abs(x) * S;
-    const py = Math.abs(y) * S;
     ctx.fillStyle = i % 2 === 0 ? 'rgba(255,252,244,0.16)' : 'rgba(130,115,92,0.08)';
-    ctx.fillRect(px, py, 3, 2);
+    ctx.fillRect(Math.abs(x) * S, Math.abs(y) * S, 3, 2);
   }
   return makeTex(c, 4, 3);
+}
+
+function concreteTexture(): THREE.CanvasTexture {
+  const S = 256;
+  const [c, ctx] = makeCanvas(S, S);
+  ctx.fillStyle = '#9a968e';
+  ctx.fillRect(0, 0, S, S);
+  for (let i = 0; i < 1400; i++) {
+    const x = Math.abs((Math.sin(i * 19.19) * 43758.5453) % 1) * S;
+    const y = Math.abs((Math.sin(i * 47.73) * 43758.5453) % 1) * S;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,250,0.08)' : 'rgba(40,38,34,0.12)';
+    ctx.fillRect(x, y, 4, 3);
+  }
+  return makeTex(c, 4, 4);
 }
 
 function flag48Texture(): THREE.CanvasTexture {
@@ -160,170 +204,144 @@ function flag48Texture(): THREE.CanvasTexture {
     ctx.fillStyle = i % 2 === 0 ? '#9e2626' : '#f1ead8';
     ctx.fillRect(0, i * stripeH, 512, stripeH + 1);
   }
-  // Union canton (48 stars: 6 rows x 8 cols)
-  const cw = 210;
+  const cw = 212;
   const ch = stripeH * 7;
-  ctx.fillStyle = '#1d3258';
+  ctx.fillStyle = '#1f335c';
   ctx.fillRect(0, 0, cw, ch);
-  ctx.fillStyle = '#f5f0e2';
+  ctx.fillStyle = '#f5f0e1';
   for (let r = 0; r < 6; r++) {
     for (let col = 0; col < 8; col++) {
       const sx = 14 + col * ((cw - 28) / 7);
       const sy = 13 + r * ((ch - 26) / 5);
       ctx.beginPath();
-      ctx.arc(sx, sy, 4.2, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.needsUpdate = true;
   return t;
 }
 
-// ---- Spiral staircase math (shared between geometry and walking physics) ----
+function plaqueTexture(text: string): THREE.CanvasTexture {
+  return signTexture(text, '#2e1d12', '#ebd49b');
+}
 
-const STAIR_CX = 0;
-const STAIR_CZ = -18;
-const STAIR_R_INNER = 2.4;
-const STAIR_R_OUTER = 9.0;
-const STAIR_FLOOR1_Y = 0;
-const STAIR_FLOOR2_Y = 14;
-// Angle 0 = +X (east); we start at south-east (angle = 0.25*PI) and sweep CCW
-// around the north curved wall to south-west (angle = 1.55*PI) at Floor 2.
-// Wait: in Three.js XZ, x = cx + r*cos(a), z = cz + r*sin(a).
-// South is +Z (a = PI/2). North is -Z (a = -PI/2).
-// Let's start at SE (a = 0.32*PI -> x=+4.8, z=-18+7.6=-10.4, right at the hallway north mouth!)
-// and sweep CCW (decreasing a) through East (0), North (-PI/2), West (-PI), ending at SW (a = -1.28*PI -> x=-5.8, z=-18+7.0=-11.0)
-// Actually let's check:
-// At aStart = 0.30 * Math.PI: cos = 0.588, sin = 0.809 -> at r=6, x = +3.5, z = -13.1 (opens right to hallway!)
-// Decreasing a by 1.38 * Math.PI -> aEnd = -1.08 * Math.PI: cos = -0.968, sin = 0.249 -> at r=6, x = -5.8, z = -16.5.
-// Let's sweep 1.30 * Math.PI from aStart = 0.34 * Math.PI to aEnd = -0.96 * Math.PI:
-// At aStart = 0.34*PI: cos=+0.48, sin=+0.88 -> r=6 => x=+2.9, z=-12.7 (entry from hallway)
-// At aEnd = -0.96*PI: cos=-0.99, sin=-0.125 -> r=6 => x=-6.0, z=-18.8 (west side)
-// Better yet, let's end at aEnd = -1.28*PI (= +0.72*PI): cos=-0.637, sin=+0.77 -> r=6 => x=-3.8, z=-13.4!
-// That puts the top of the stairs at (-3.8, 14, -13.4), stepping directly SOUTH (+Z) onto the 2nd floor landing at z = -10..-4!
-const STAIR_A_START = 0.32 * Math.PI; // ~57.6 deg (SE, right off the hallway)
-const STAIR_A_SWEEP = -1.58 * Math.PI; // sweeps CCW through E, N, W to SW (-1.26*PI = 0.74*PI)
-const STAIR_STEPS = 28;
+function wantedBoardTexture(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(512, 320);
+  ctx.fillStyle = '#705236';
+  ctx.fillRect(0, 0, 512, 320);
+  ctx.strokeStyle = '#3b2414';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, 498, 306);
+  const papers = [
+    { x: 28, y: 30, w: 125, h: 120, title: 'SHERIFF NOTICE' },
+    { x: 175, y: 36, w: 145, h: 130, title: 'FRANKLIN CO.' },
+    { x: 345, y: 28, w: 130, h: 118, title: 'WARRANT LIST' },
+    { x: 42, y: 175, w: 140, h: 110, title: 'COURT TERM' },
+    { x: 210, y: 185, w: 135, h: 105, title: 'REWARD $250' },
+    { x: 365, y: 168, w: 115, h: 115, title: '1925 DOCKET' },
+  ];
+  for (const p of papers) {
+    ctx.fillStyle = '#efe5cc';
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = '#3a2c20';
+    ctx.font = 'bold 12px serif';
+    ctx.fillText(p.title, p.x + 8, p.y + 22);
+    ctx.fillStyle = '#6c5c4b';
+    for (let l = 0; l < 5; l++) {
+      ctx.fillRect(p.x + 10, p.y + 36 + l * 14, p.w - 22, 3);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
-function stairAngleToProgress(angle: number): number {
-  // Map world angle atan2(z - STAIR_CZ, x - STAIR_CX) into [0, 1] along the CCW sweep
-  let delta = angle - STAIR_A_START;
-  while (delta > 0.35 * Math.PI) delta -= Math.PI * 2;
-  while (delta < -1.85 * Math.PI) delta += Math.PI * 2;
-  return delta / STAIR_A_SWEEP; // since STAIR_A_SWEEP < 0, negative delta gives positive progress
+interface Mats {
+  tile: THREE.MeshStandardMaterial;
+  oakFloor: THREE.MeshStandardMaterial;
+  concrete: THREE.MeshStandardMaterial;
+  plaster: THREE.MeshStandardMaterial;
+  ceiling: THREE.MeshStandardMaterial;
+  walnut: THREE.MeshStandardMaterial;
+  darkWalnut: THREE.MeshStandardMaterial;
+  oakDesk: THREE.MeshStandardMaterial;
+  vaultSteel: THREE.MeshStandardMaterial;
+  ironDoor: THREE.MeshStandardMaterial;
+  brass: THREE.MeshStandardMaterial;
+  globe: THREE.MeshStandardMaterial;
+  winDay: THREE.MeshStandardMaterial;
+  blotter: THREE.MeshStandardMaterial;
+  leather: THREE.MeshStandardMaterial;
+  bookRed: THREE.MeshStandardMaterial;
+  bookTan: THREE.MeshStandardMaterial;
+  bookBlue: THREE.MeshStandardMaterial;
+  porcelain: THREE.MeshStandardMaterial;
 }
 
 export class CourthouseInterior {
   readonly scene = new THREE.Scene();
   readonly pickables: THREE.Object3D[] = [];
+  private readonly mats: Mats;
   private built = false;
+
+  constructor() {
+    this.scene.background = new THREE.Color(0x1f1913);
+    this.scene.fog = new THREE.Fog(0x2a231b, 70, 155);
+
+    this.mats = {
+      tile: new THREE.MeshStandardMaterial({ map: periodTileTexture(), roughness: 0.62 }),
+      oakFloor: new THREE.MeshStandardMaterial({
+        map: woodPlankTexture('#8c6139', 'rgba(42,22,8,0.28)', 6, 8),
+        roughness: 0.56,
+      }),
+      concrete: new THREE.MeshStandardMaterial({ map: concreteTexture(), roughness: 0.9 }),
+      plaster: new THREE.MeshStandardMaterial({ map: plasterTexture(), roughness: 0.88 }),
+      ceiling: new THREE.MeshStandardMaterial({ color: 0xf0eadb, roughness: 0.92 }),
+      walnut: new THREE.MeshStandardMaterial({
+        map: woodPlankTexture('#4e301d', 'rgba(20,9,4,0.34)', 2, 2),
+        roughness: 0.44,
+      }),
+      darkWalnut: new THREE.MeshStandardMaterial({ color: 0x321c10, roughness: 0.42 }),
+      oakDesk: new THREE.MeshStandardMaterial({ color: 0x8b5b30, roughness: 0.48 }),
+      vaultSteel: new THREE.MeshStandardMaterial({ color: 0x455342, roughness: 0.58, metalness: 0.32 }),
+      ironDoor: new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.46, metalness: 0.62 }),
+      brass: new THREE.MeshStandardMaterial({ color: 0xcfa34a, roughness: 0.28, metalness: 0.82 }),
+      globe: new THREE.MeshStandardMaterial({
+        color: 0xfff5dc,
+        emissive: 0xffdf99,
+        emissiveIntensity: 0.85,
+        roughness: 0.25,
+      }),
+      winDay: new THREE.MeshStandardMaterial({
+        color: 0xfbf4df,
+        emissive: 0xfff0cc,
+        emissiveIntensity: 0.62,
+        roughness: 0.2,
+      }),
+      blotter: new THREE.MeshStandardMaterial({ color: 0x245535, roughness: 0.78 }),
+      leather: new THREE.MeshStandardMaterial({ color: 0x5c2b1e, roughness: 0.52 }),
+      bookRed: new THREE.MeshStandardMaterial({ color: 0x6f231e, roughness: 0.75 }),
+      bookTan: new THREE.MeshStandardMaterial({ color: 0x8f754d, roughness: 0.78 }),
+      bookBlue: new THREE.MeshStandardMaterial({ color: 0x263854, roughness: 0.76 }),
+      porcelain: new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.22 }),
+    };
+
+    // Warm interior lighting
+    const hemi = new THREE.HemisphereLight(0xfff4df, 0x6f583e, 1.05);
+    this.scene.add(hemi);
+    const amb = new THREE.AmbientLight(0xffe8c6, 0.42);
+    this.scene.add(amb);
+
+  }
 
   build(): void {
     if (this.built) return;
     this.built = true;
-
-    this.scene.background = new THREE.Color(0x1e1812);
-    this.scene.fog = new THREE.Fog(0x28211a, 55, 130);
-
-    // ---- Shared Materials ----
-    const plasterMap = plasterTexture();
-    const plasterMat = new THREE.MeshStandardMaterial({
-      map: plasterMap,
-      color: 0xf0e8d6,
-      roughness: 0.88,
-    });
-    const ceilingMat = new THREE.MeshStandardMaterial({
-      color: 0xeae2d0,
-      roughness: 0.9,
-    });
-    const walnutMap = woodPlankTexture('#7b4e2e', 'rgba(38,18,8,0.42)', 2, 3);
-    const walnutMat = new THREE.MeshStandardMaterial({
-      map: walnutMap,
-      color: 0xd4a67e,
-      roughness: 0.42,
-      metalness: 0.04,
-    });
-    const darkWalnutMat = new THREE.MeshStandardMaterial({
-      map: walnutMap,
-      color: 0x9b6b45,
-      roughness: 0.38,
-      metalness: 0.05,
-    });
-    const floorWoodMat = new THREE.MeshStandardMaterial({
-      map: woodPlankTexture('#6b4628', 'rgba(38,20,8,0.32)', 6, 8),
-      roughness: 0.56,
-    });
-    const tileMat = new THREE.MeshStandardMaterial({
-      map: periodTileTexture(),
-      roughness: 0.52,
-    });
-    const vaultFloorMat = new THREE.MeshStandardMaterial({
-      color: 0x8d887c,
-      roughness: 0.86,
-    });
-    const oliveMetalMat = new THREE.MeshStandardMaterial({
-      color: 0x42513d,
-      roughness: 0.52,
-      metalness: 0.38,
-    });
-    const brassMat = new THREE.MeshStandardMaterial({
-      color: 0xc9a24b,
-      roughness: 0.32,
-      metalness: 0.72,
-    });
-    const globeMat = new THREE.MeshStandardMaterial({
-      color: 0xfff8e6,
-      emissive: 0xffd996,
-      emissiveIntensity: 1.15,
-      roughness: 0.25,
-    });
-    const windowGlowMat = new THREE.MeshStandardMaterial({
-      color: 0xfff4d8,
-      emissive: 0xffe8b8,
-      emissiveIntensity: 0.85,
-      roughness: 0.2,
-    });
-    const blindMat = new THREE.MeshStandardMaterial({
-      color: 0x9b6b38,
-      roughness: 0.58,
-    });
-    const greenLampMat = new THREE.MeshStandardMaterial({
-      color: 0x1e6b3a,
-      emissive: 0x1b5c30,
-      emissiveIntensity: 0.45,
-      roughness: 0.28,
-    });
-    const carpetMat = new THREE.MeshStandardMaterial({
-      color: 0x6b2622,
-      roughness: 0.92,
-    });
-
-    // ---- Base Lighting ----
-    const hemi = new THREE.HemisphereLight(0xfff1d8, 0x5c4a38, 0.95);
-    this.scene.add(hemi);
-
-    const amb = new THREE.AmbientLight(0xffe9c8, 0.35);
-    this.scene.add(amb);
-
-    // ---- Build Sections ----
-    this.buildFirstFloorHallway(plasterMat, ceilingMat, walnutMat, darkWalnutMat, tileMat, brassMat, globeMat, greenLampMat);
-    this.buildRecordsVault(plasterMat, ceilingMat, walnutMat, vaultFloorMat, oliveMetalMat, brassMat, globeMat);
-    this.buildSpiralStaircase(plasterMat, walnutMat, darkWalnutMat, brassMat, globeMat, windowGlowMat);
-    this.buildSecondFloorCourtroom(
-      plasterMat,
-      ceilingMat,
-      walnutMat,
-      darkWalnutMat,
-      floorWoodMat,
-      brassMat,
-      globeMat,
-      windowGlowMat,
-      blindMat,
-      greenLampMat,
-      carpetMat,
-    );
+    this.buildFirstFloor();
+    this.buildTwinSpiralStairs();
+    this.buildSecondFloor();
   }
 
   private addBox(
@@ -338,727 +356,824 @@ export class CourthouseInterior {
   ): THREE.Mesh {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
-    m.receiveShadow = true;
     parent.add(m);
     return m;
   }
 
+  /** Builds a wall segment with optional doorway opening (along X or Z) + walnut frame & transom plaque. */
+  private addPartitionX(
+    parent: THREE.Object3D,
+    x0: number,
+    x1: number,
+    z: number,
+    y0: number,
+    h: number,
+    thick: number,
+    door?: { cx: number; w: number; h?: number; plaque?: string; plaqueSide?: 1 | -1 },
+  ): void {
+    const m = this.mats;
+    if (!door) {
+      this.addBox(parent, m.plaster, x1 - x0, h, thick, (x0 + x1) / 2, y0 + h / 2, z);
+      this.addBox(parent, m.walnut, x1 - x0, 3.6, thick + 0.08, (x0 + x1) / 2, y0 + 1.8, z);
+      return;
+    }
+    const dh = door.h ?? 9.2;
+    const dl = door.cx - door.w / 2;
+    const dr = door.cx + door.w / 2;
+    if (dl > x0 + 0.05) {
+      this.addBox(parent, m.plaster, dl - x0, h, thick, (x0 + dl) / 2, y0 + h / 2, z);
+      this.addBox(parent, m.walnut, dl - x0, 3.6, thick + 0.08, (x0 + dl) / 2, y0 + 1.8, z);
+    }
+    if (x1 > dr + 0.05) {
+      this.addBox(parent, m.plaster, x1 - dr, h, thick, (dr + x1) / 2, y0 + h / 2, z);
+      this.addBox(parent, m.walnut, x1 - dr, 3.6, thick + 0.08, (dr + x1) / 2, y0 + 1.8, z);
+    }
+    // Header above doorway
+    if (h > dh + 0.1) {
+      this.addBox(parent, m.plaster, door.w + 0.1, h - dh, thick, door.cx, y0 + dh + (h - dh) / 2, z);
+    }
+    // Walnut jambs & lintel
+    this.addBox(parent, m.darkWalnut, 0.35, dh, thick + 0.22, dl, y0 + dh / 2, z);
+    this.addBox(parent, m.darkWalnut, 0.35, dh, thick + 0.22, dr, y0 + dh / 2, z);
+    this.addBox(parent, m.darkWalnut, door.w + 0.6, 0.42, thick + 0.28, door.cx, y0 + dh + 0.15, z);
+    if (door.plaque) {
+      const side = door.plaqueSide ?? 1;
+      const pMat = new THREE.MeshStandardMaterial({ map: plaqueTexture(door.plaque), roughness: 0.45 });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(door.w + 1.4, 7.6), 1.05), pMat);
+      sign.position.set(door.cx, y0 + dh + 1.05, z + side * (thick / 2 + 0.06));
+      if (side < 0) sign.rotation.y = Math.PI;
+      parent.add(sign);
+    }
+  }
+
+  private addPartitionZ(
+    parent: THREE.Object3D,
+    z0: number,
+    z1: number,
+    x: number,
+    y0: number,
+    h: number,
+    thick: number,
+    door?: { cz: number; w: number; h?: number; plaque?: string; plaqueSide?: 1 | -1 },
+  ): void {
+    const m = this.mats;
+    if (!door) {
+      this.addBox(parent, m.plaster, thick, h, z1 - z0, x, y0 + h / 2, (z0 + z1) / 2);
+      this.addBox(parent, m.walnut, thick + 0.08, 3.6, z1 - z0, x, y0 + 1.8, (z0 + z1) / 2);
+      return;
+    }
+    const dh = door.h ?? 9.2;
+    const d0 = door.cz - door.w / 2;
+    const d1 = door.cz + door.w / 2;
+    if (d0 > z0 + 0.05) {
+      this.addBox(parent, m.plaster, thick, h, d0 - z0, x, y0 + h / 2, (z0 + d0) / 2);
+      this.addBox(parent, m.walnut, thick + 0.08, 3.6, d0 - z0, x, y0 + 1.8, (z0 + d0) / 2);
+    }
+    if (z1 > d1 + 0.05) {
+      this.addBox(parent, m.plaster, thick, h, z1 - d1, x, y0 + h / 2, (d1 + z1) / 2);
+      this.addBox(parent, m.walnut, thick + 0.08, 3.6, z1 - d1, x, y0 + 1.8, (d1 + z1) / 2);
+    }
+    if (h > dh + 0.1) {
+      this.addBox(parent, m.plaster, thick, h - dh, door.w + 0.1, x, y0 + dh + (h - dh) / 2, door.cz);
+    }
+    this.addBox(parent, m.darkWalnut, thick + 0.22, dh, 0.35, x, y0 + dh / 2, d0);
+    this.addBox(parent, m.darkWalnut, thick + 0.22, dh, 0.35, x, y0 + dh / 2, d1);
+    this.addBox(parent, m.darkWalnut, thick + 0.28, 0.42, door.w + 0.6, x, y0 + dh + 0.15, door.cz);
+    if (door.plaque) {
+      const side = door.plaqueSide ?? 1;
+      const pMat = new THREE.MeshStandardMaterial({ map: plaqueTexture(door.plaque), roughness: 0.45 });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(door.w + 1.4, 7.6), 1.05), pMat);
+      sign.position.set(x + side * (thick / 2 + 0.06), y0 + dh + 1.05, door.cz);
+      sign.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+      parent.add(sign);
+    }
+  }
+
+  private addInteriorWindow(
+    parent: THREE.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    rotY: number,
+    w: number,
+    h: number,
+    arched: boolean,
+  ): void {
+    const wg = new THREE.Group();
+    wg.position.set(x, y, z);
+    wg.rotation.y = rotY;
+    const m = this.mats;
+
+    this.addBox(wg, m.darkWalnut, w + 0.65, h + 0.65, 0.28, 0, 0, 0);
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m.winDay);
+    glass.position.z = 0.16;
+    wg.add(glass);
+
+    // Muntins
+    this.addBox(wg, m.darkWalnut, 0.12, h, 0.1, 0, 0, 0.18);
+    this.addBox(wg, m.darkWalnut, w, 0.14, 0.1, 0, 0, 0.18);
+    if (arched) {
+      this.addBox(wg, m.darkWalnut, w, 0.12, 0.1, 0, h * 0.26, 0.18);
+      // Wide period wooden Venetian blind slats in upper third
+      for (let i = 0; i < 5; i++) {
+        this.addBox(wg, m.walnut, w - 0.16, 0.16, 0.08, 0, h * 0.44 - i * 0.34, 0.24);
+      }
+    }
+    this.addBox(wg, m.walnut, w + 1.0, 0.35, 0.65, 0, -h / 2 - 0.22, 0.22);
+    parent.add(wg);
+  }
+
   private addHangingGlobe(
     parent: THREE.Object3D,
-    brassMat: THREE.Material,
-    globeMat: THREE.Material,
     x: number,
-    ceilingY: number,
+    ceilY: number,
     z: number,
-    drop = 2.6,
-    addLight = true,
-    lightIntensity = 18,
-    lightDist = 32,
+    drop: number,
+    withLight = false,
+    intensity = 18,
+    distance = 36,
   ): void {
+    const m = this.mats;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, drop, 6), m.brass);
+    rod.position.set(x, ceilY - drop / 2, z);
+    parent.add(rod);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.24, 8), m.brass);
+    cap.position.set(x, ceilY - 0.12, z);
+    parent.add(cap);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 10), m.globe);
+    globe.position.set(x, ceilY - drop - 0.36, z);
+    parent.add(globe);
+    if (withLight) {
+      const pt = new THREE.PointLight(0xffe1ad, intensity, distance, 1.5);
+      pt.position.set(x, ceilY - drop - 0.6, z);
+      parent.add(pt);
+    }
+  }
+
+  private addExitDoor(parent: THREE.Object3D, z: number, facingNorth: boolean): void {
+    const m = this.mats;
     const g = new THREE.Group();
-    g.position.set(x, ceilingY, z);
-    const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.25, 12), brassMat);
-    canopy.position.y = -0.12;
-    g.add(canopy);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, drop, 8), brassMat);
-    rod.position.y = -drop / 2;
-    g.add(rod);
-    const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.35, 12), brassMat);
-    holder.position.y = -drop;
-    g.add(holder);
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 12), globeMat);
-    globe.scale.set(1.08, 0.88, 1.08);
-    globe.position.y = -drop - 0.65;
-    g.add(globe);
-    if (addLight) {
-      const pt = new THREE.PointLight(0xffe0a6, lightIntensity, lightDist, 1.5);
-      pt.position.y = -drop - 0.9;
-      g.add(pt);
+    g.position.set(0, 0, z);
+    if (facingNorth) g.rotation.y = Math.PI;
+    g.userData.exitCourthouse = true;
+
+    const frame = this.addBox(g, m.darkWalnut, 8.6, 10.6, 0.6, 0, 5.3, 0);
+    frame.userData.exitCourthouse = true;
+    for (const dx of [-1.85, 1.85]) {
+      const leaf = this.addBox(g, m.walnut, 3.4, 8.8, 0.3, dx, 4.4, 0.2);
+      leaf.userData.exitCourthouse = true;
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.2), m.winDay);
+      pane.position.set(dx, 5.7, 0.38);
+      pane.userData.exitCourthouse = true;
+      g.add(pane);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.7, 0.22), m.brass);
+      handle.position.set(dx > 0 ? dx - 1.25 : dx + 1.25, 3.9, 0.44);
+      g.add(handle);
+    }
+    const fan = new THREE.Mesh(new THREE.CircleGeometry(3.2, 18, 0, Math.PI), m.winDay);
+    fan.position.set(0, 9.0, 0.35);
+    g.add(fan);
+
+    const signMat = new THREE.MeshStandardMaterial({
+      map: plaqueTexture('EXIT TO PUBLIC SQUARE'),
+      roughness: 0.45,
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.1), signMat);
+    sign.position.set(0, 12.6, 0.36);
+    g.add(sign);
+
+    parent.add(g);
+    this.pickables.push(g);
+  }
+
+  private addDesk(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const m = this.mats;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.addBox(g, m.oakDesk, 5.2, 0.22, 2.8, 0, 2.55, 0);
+    this.addBox(g, m.walnut, 1.3, 2.45, 2.5, -1.85, 1.22, 0);
+    this.addBox(g, m.walnut, 1.3, 2.45, 2.5, 1.85, 1.22, 0);
+    this.addBox(g, m.walnut, 2.5, 2.0, 0.16, 0, 1.5, -1.15);
+    this.addBox(g, m.blotter, 2.2, 0.04, 1.5, 0, 2.68, 0.1);
+    this.addBox(g, m.bookRed, 1.1, 0.26, 0.85, -1.6, 2.79, -0.35);
+    this.addBox(g, m.bookTan, 0.95, 0.22, 0.75, 1.55, 2.77, -0.4);
+    parent.add(g);
+  }
+
+  private addChair(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const m = this.mats;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.addBox(g, m.walnut, 1.6, 0.16, 1.55, 0, 1.55, 0);
+    this.addBox(g, m.darkWalnut, 1.55, 1.6, 0.14, 0, 2.38, -0.7);
+    for (const sx of [-0.66, 0.66]) {
+      for (const sz of [-0.64, 0.64]) {
+        this.addBox(g, m.darkWalnut, 0.14, 1.55, 0.14, sx, 0.77, sz);
+      }
     }
     parent.add(g);
   }
 
-  private buildFirstFloorHallway(
-    plasterMat: THREE.Material,
-    ceilingMat: THREE.Material,
-    walnutMat: THREE.Material,
-    darkWalnutMat: THREE.Material,
-    tileMat: THREE.Material,
-    brassMat: THREE.Material,
-    globeMat: THREE.Material,
-    greenLampMat: THREE.Material,
-  ): void {
+  private addVaultShelf(parent: THREE.Object3D, x: number, y: number, z: number, w: number, rotY = 0): void {
+    const m = this.mats;
     const g = new THREE.Group();
-    g.name = 'courthouse-hallway';
-
-    // Period tile floor (x: -10..10, z: -12..26)
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 38), tileMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, 0, 7);
-    floor.receiveShadow = true;
-    g.add(floor);
-
-    // Ceiling (y = 13.4, leaving a solid 0.6 ft structural slab below the y = 14 courtroom floor)
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(20, 38), ceilingMat);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(0, 13.4, 7);
-    g.add(ceil);
-
-    // Ceiling trim beams
-    for (const bz of [-6, 2, 10, 18]) {
-      this.addBox(g, walnutMat, 20, 0.55, 0.7, 0, 13.12, bz);
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    const h = 8.4;
+    const d = 1.6;
+    this.addBox(g, m.vaultSteel, w, h, 0.14, 0, h / 2, -d / 2);
+    this.addBox(g, m.vaultSteel, 0.16, h, d, -w / 2, h / 2, 0);
+    this.addBox(g, m.vaultSteel, 0.16, h, d, w / 2, h / 2, 0);
+    const bookMats = [m.bookRed, m.bookTan, m.bookBlue];
+    for (let s = 0; s < 5; s++) {
+      const sy = 1.1 + s * 1.55;
+      this.addBox(g, m.vaultSteel, w, 0.12, d, 0, sy, 0);
+      // Bound ledger volume blocks along each shelf
+      const chunks = Math.max(2, Math.floor(w / 2.2));
+      const cw = (w - 0.5) / chunks;
+      for (let c = 0; c < chunks; c++) {
+        const bx = -w / 2 + 0.25 + cw * (c + 0.5);
+        this.addBox(g, bookMats[(s + c) % 3], cw - 0.14, 1.1, 1.05, bx, sy + 0.6, 0.08);
+      }
     }
-
-    // West wall (x = -10, z = -10..26)
-    this.addBox(g, plasterMat, 0.6, 14, 36, -10.3, 7, 8);
-    // Wainscoting + chair rail + baseboard on West wall
-    this.addBox(g, walnutMat, 0.25, 4.4, 36, -9.95, 2.2, 8);
-    this.addBox(g, darkWalnutMat, 0.38, 0.28, 36, -9.9, 4.45, 8);
-    this.addBox(g, darkWalnutMat, 0.34, 0.55, 36, -9.9, 0.28, 8);
-
-    // East wall (x = +10) with open doorway to Records Vault at z = -1..5
-    this.addBox(g, plasterMat, 0.6, 14, 9, 10.3, 7, -5.5); // z: -10..-1
-    this.addBox(g, plasterMat, 0.6, 14, 21, 10.3, 7, 15.5); // z: 5..26
-    this.addBox(g, plasterMat, 0.6, 4.2, 6, 10.3, 11.9, 2); // header above vault doorway (y: 9.8..14)
-    // East wainscoting segments
-    this.addBox(g, walnutMat, 0.25, 4.4, 9, 9.95, 2.2, -5.5);
-    this.addBox(g, darkWalnutMat, 0.38, 0.28, 9, 9.9, 4.45, -5.5);
-    this.addBox(g, walnutMat, 0.25, 4.4, 21, 9.95, 2.2, 15.5);
-    this.addBox(g, darkWalnutMat, 0.38, 0.28, 21, 9.9, 4.45, 15.5);
-
-    // Vault doorway casing & plaque
-    this.addBox(g, darkWalnutMat, 0.7, 9.8, 0.5, 10.0, 4.9, -1.0);
-    this.addBox(g, darkWalnutMat, 0.7, 9.8, 0.5, 10.0, 4.9, 5.0);
-    this.addBox(g, darkWalnutMat, 0.8, 0.65, 6.8, 10.0, 9.9, 2.0);
-    const vaultSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.8, 0.95),
-      new THREE.MeshStandardMaterial({
-        map: signTexture('RECORDS VAULT', '#24180f', '#e7cf8e'),
-        roughness: 0.45,
-      }),
-    );
-    vaultSign.rotation.y = -Math.PI / 2;
-    vaultSign.position.set(9.58, 10.75, 2.0);
-    g.add(vaultSign);
-
-    // South entrance wall (z = 26) with clickable double exit doors
-    this.addBox(g, plasterMat, 20.6, 14, 0.6, 0, 7, 26.3);
-    this.addBox(g, walnutMat, 20, 4.4, 0.25, 0, 2.2, 25.95);
-
-    const exitDoorGroup = new THREE.Group();
-    exitDoorGroup.userData.exitCourthouse = true;
-    this.addBox(exitDoorGroup, darkWalnutMat, 8.8, 10.2, 0.45, 0, 5.1, 25.85);
-    for (const dx of [-1.9, 1.9]) {
-      const leaf = this.addBox(exitDoorGroup, walnutMat, 3.6, 9.2, 0.35, dx, 4.6, 25.68);
-      leaf.userData.exitCourthouse = true;
-      const pane = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.3, 4.0),
-        new THREE.MeshStandardMaterial({
-          color: 0xeaf2f6,
-          emissive: 0xffeacc,
-          emissiveIntensity: 0.55,
-          roughness: 0.2,
-        }),
-      );
-      pane.rotation.y = Math.PI;
-      pane.position.set(dx, 6.2, 25.48);
-      pane.userData.exitCourthouse = true;
-      exitDoorGroup.add(pane);
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), brassMat);
-      knob.position.set(dx > 0 ? 0.55 : -0.55, 3.8, 25.42);
-      exitDoorGroup.add(knob);
-    }
-    const exitSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 0.9),
-      new THREE.MeshStandardMaterial({
-        map: signTexture('EXIT TO PUBLIC SQUARE', '#24180f', '#f0dca2'),
-        roughness: 0.45,
-      }),
-    );
-    exitSign.rotation.y = Math.PI;
-    exitSign.position.set(0, 10.9, 25.82);
-    exitSign.userData.exitCourthouse = true;
-    exitDoorGroup.add(exitSign);
-    g.add(exitDoorGroup);
-    this.pickables.push(exitDoorGroup);
-
-    // Decorative wood-trimmed office doors along west & east walls
-    const officeDoors: Array<[number, number, number, string]> = [
-      [-9.8, -2.5, Math.PI / 2, 'COUNTY CLERK'],
-      [-9.8, 18.5, Math.PI / 2, 'TREASURER'],
-      [9.8, 15.5, -Math.PI / 2, 'SHERIFF'],
-    ];
-    for (const [dx, dz, rot, label] of officeDoors) {
-      const dg = new THREE.Group();
-      dg.position.set(dx, 0, dz);
-      dg.rotation.y = rot;
-      this.addBox(dg, darkWalnutMat, 4.4, 9.2, 0.35, 0, 4.6, 0);
-      this.addBox(dg, walnutMat, 3.6, 8.6, 0.25, 0, 4.3, 0.12);
-      const transom = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.4, 1.3),
-        new THREE.MeshStandardMaterial({ color: 0xf4ebd6, roughness: 0.3 }),
-      );
-      transom.position.set(0, 8.0, 0.26);
-      dg.add(transom);
-      const sign = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.2, 0.65),
-        new THREE.MeshStandardMaterial({
-          map: signTexture(label, '#1e160f', '#e7cf8e'),
-          roughness: 0.45,
-        }),
-      );
-      sign.position.set(0, 9.7, 0.22);
-      dg.add(sign);
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), brassMat);
-      knob.position.set(1.3, 3.5, 0.3);
-      dg.add(knob);
-      g.add(dg);
-    }
-
-    // ---- Wooden "COURT DOCKET" Counter/Desk (West side, z = 6..13.5) ----
-    const docket = new THREE.Group();
-    docket.position.set(-6.6, 0, 9.6);
-    // Main paneled wood counter
-    this.addBox(docket, walnutMat, 3.2, 3.6, 7.2, 0, 1.8, 0);
-    this.addBox(docket, darkWalnutMat, 3.6, 0.28, 7.6, 0.1, 3.7, 0); // counter top
-    // Raised privacy modesty rail & transaction shelf
-    this.addBox(docket, walnutMat, 0.35, 1.35, 7.2, 1.5, 4.35, 0);
-    this.addBox(docket, darkWalnutMat, 1.15, 0.22, 7.5, 1.55, 5.05, 0);
-    // Crisp "COURT DOCKET" sign on the hallway-facing front (+X)
-    const docketSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 1.25),
-      new THREE.MeshStandardMaterial({
-        map: signTexture('COURT DOCKET', '#f2e8d2', '#261a10'),
-        roughness: 0.55,
-      }),
-    );
-    docketSign.rotation.y = Math.PI / 2;
-    docketSign.position.set(1.66, 2.35, 0);
-    docket.add(docketSign);
-    // Open leather-bound docket ledger book on counter
-    this.addBox(docket, new THREE.MeshStandardMaterial({ color: 0x5c2418, roughness: 0.7 }), 1.4, 0.14, 1.9, 0.1, 3.9, 1.2);
-    this.addBox(docket, new THREE.MeshStandardMaterial({ color: 0xf4ecd8, roughness: 0.85 }), 1.28, 0.16, 1.78, 0.1, 3.94, 1.2);
-    // Green banker's lamp on docket counter
-    const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.15, 10), brassMat);
-    lBase.position.set(0.3, 3.92, -1.8);
-    docket.add(lBase);
-    const lStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), brassMat);
-    lStem.position.set(0.3, 4.45, -1.8);
-    docket.add(lStem);
-    const lShade = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.9, 10), greenLampMat);
-    lShade.rotation.z = Math.PI / 2;
-    lShade.position.set(0.3, 5.0, -1.8);
-    docket.add(lShade);
-    g.add(docket);
-
-    // Framed historic county prints along East wall
-    for (const fz of [8.5, 11.8, 19.5]) {
-      this.addBox(g, darkWalnutMat, 0.18, 2.4, 1.9, 9.88, 7.6, fz);
-      this.addBox(g, new THREE.MeshStandardMaterial({ color: 0xd9cbb0, roughness: 0.8 }), 0.2, 1.95, 1.45, 9.84, 7.6, fz);
-    }
-
-    // Hanging warm milk-glass globe ceiling fixtures down hallway center
-    for (const hz of [-4, 5, 14, 21]) {
-      this.addHangingGlobe(g, brassMat, globeMat, 0, 13.4, hz, 2.3, true, 18, 32);
-    }
-
-    this.scene.add(g);
+    parent.add(g);
   }
 
-  private buildRecordsVault(
-    plasterMat: THREE.Material,
-    ceilingMat: THREE.Material,
-    walnutMat: THREE.Material,
-    vaultFloorMat: THREE.Material,
-    oliveMetalMat: THREE.Material,
-    brassMat: THREE.Material,
-    globeMat: THREE.Material,
-  ): void {
+  private addIronVaultDoor(parent: THREE.Object3D, x: number, y: number, z: number, swingDir: 1 | -1): void {
+    const m = this.mats;
     const g = new THREE.Group();
-    g.name = 'courthouse-records-vault';
-
-    // Vault room: x = 10..24, z = -6..10, y = 0..14
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 16), vaultFloorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(17, 0.01, 2);
-    g.add(floor);
-
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(14, 16), ceilingMat);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(17, 13.4, 2);
-    g.add(ceil);
-
-    // North, South, East vault walls
-    this.addBox(g, plasterMat, 14.6, 14, 0.6, 17, 7, -6.3);
-    this.addBox(g, plasterMat, 14.6, 14, 0.6, 17, 7, 10.3);
-    this.addBox(g, plasterMat, 0.6, 14, 16.6, 24.3, 7, 2);
-
-    // Helper: olive-green metal cubby-slot document shelving bank (from documentary 4:14-4:27)
-    const addCubbyBank = (x: number, z: number, rotY: number, width: number) => {
-      const bank = new THREE.Group();
-      bank.position.set(x, 0, z);
-      bank.rotation.y = rotY;
-      const h = 9.4;
-      const d = 1.6;
-      // Back & outer frame
-      this.addBox(bank, oliveMetalMat, width, h, 0.16, 0, h / 2, -d / 2);
-      this.addBox(bank, oliveMetalMat, width, 0.25, d, 0, h, 0);
-      this.addBox(bank, oliveMetalMat, width, 0.35, d, 0, 0.18, 0);
-      // Vertical dividers with brass edge trim strips (just like the documentary!)
-      const cols = Math.max(2, Math.round(width / 2.6));
-      for (let c = 0; c <= cols; c++) {
-        const cx = -width / 2 + (c * width) / cols;
-        this.addBox(bank, oliveMetalMat, 0.14, h, d, cx, h / 2, 0);
-        this.addBox(bank, brassMat, 0.08, h - 0.3, 0.06, cx, h / 2, d / 2 + 0.02);
-      }
-      // Horizontal pigeonhole cubby shelves (10 rows)
-      const rows = 10;
-      for (let r = 1; r < rows; r++) {
-        const ry = 0.4 + (r * (h - 0.6)) / rows;
-        this.addBox(bank, oliveMetalMat, width - 0.1, 0.08, d - 0.08, 0, ry, 0);
-      }
-      g.add(bank);
-    };
-
-    // Line East, North, and South walls of the Records Vault with olive-green cubby shelving
-    addCubbyBank(23.1, 2.0, -Math.PI / 2, 13.4);
-    addCubbyBank(17.2, -5.1, 0, 11.2);
-    addCubbyBank(17.2, 9.1, Math.PI, 11.2);
-
-    // Reading table in center of vault with heavy deed book
-    this.addBox(g, walnutMat, 3.4, 0.22, 5.4, 16.5, 3.0, 2.0);
-    for (const lx of [15.1, 17.9]) {
-      for (const lz of [-0.4, 4.4]) {
-        this.addBox(g, walnutMat, 0.22, 3.0, 0.22, lx, 1.5, lz);
-      }
-    }
-    this.addBox(g, new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.7 }), 1.4, 0.28, 1.9, 16.5, 3.24, 2.2);
-
-    // Vault ceiling globe light
-    this.addHangingGlobe(g, brassMat, globeMat, 16.5, 13.4, 2.0, 2.2, true, 18, 28);
-
-    this.scene.add(g);
+    g.position.set(x, y, z);
+    // Swung wide open (~105 deg) so visitors walk freely into the vault
+    g.rotation.y = swingDir * 1.82;
+    this.addBox(g, m.ironDoor, 4.4, 8.6, 0.45, 2.2, 4.3, 0);
+    this.addBox(g, m.brass, 0.55, 0.55, 0.6, 3.6, 4.3, 0.1);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.07, 6, 12), m.brass);
+    wheel.position.set(3.6, 4.3, 0.42);
+    g.add(wheel);
+    parent.add(g);
   }
 
-  private buildSpiralStaircase(
-    plasterMat: THREE.Material,
-    walnutMat: THREE.Material,
-    darkWalnutMat: THREE.Material,
-    brassMat: THREE.Material,
-    globeMat: THREE.Material,
-    windowGlowMat: THREE.Material,
-  ): void {
+  private buildFirstFloor(): void {
     const g = new THREE.Group();
-    g.name = 'courthouse-spiral-staircase';
+    const m = this.mats;
+    const H = 14.0;
+    const VH = 12.0;
 
-    // Curved plaster rotunda enclosure (radius 10.2, y = 0..28) wrapping the north/east/west arc
-    // Open on the south (+Z) toward the 1st-floor hallway and 2nd-floor landing
-    const wallSegs = 28;
-    const wallR = 10.1;
-    const a0 = 0.24 * Math.PI; // SE opening edge
-    const a1 = -1.24 * Math.PI; // SW opening edge
-    for (let i = 0; i < wallSegs; i++) {
-      const t0 = a0 + ((a1 - a0) * i) / wallSegs;
-      const t1 = a0 + ((a1 - a0) * (i + 1)) / wallSegs;
-      const tm = (t0 + t1) / 2;
-      const segW = 2 * wallR * Math.sin(Math.abs(t1 - t0) / 2) + 0.2;
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(segW, 28, 0.65), plasterMat);
-      wall.position.set(STAIR_CX + Math.cos(tm) * wallR, 14, STAIR_CZ + Math.sin(tm) * wallR);
-      wall.rotation.y = -tm + Math.PI / 2;
-      wall.receiveShadow = true;
-      g.add(wall);
-    }
+    // ---- Floors ----
+    // Central N-S Hall (x: -7..7, z: -45..45)
+    this.addBox(g, m.tile, 14.4, 0.2, 90.0, 0, -0.1, 0);
+    // South stair vestibule wings (x: -14..-7 and +7..+14, z: 31.5..45)
+    this.addBox(g, m.tile, 7.2, 0.2, 13.6, -10.5, -0.1, 38.2);
+    this.addBox(g, m.tile, 7.2, 0.2, 13.6, 10.5, -0.1, 38.2);
+    // West & East Wash Rooms (wood)
+    this.addBox(g, m.oakFloor, 7.6, 0.2, 13.8, -10.8, -0.1, -38.0);
+    this.addBox(g, m.oakFloor, 7.6, 0.2, 13.8, 10.8, -0.1, -38.0);
+    // County Clerk's Office & Circuit Clerk's Office (wood)
+    this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, -17.2, -0.1, -21.0);
+    this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, 17.2, -0.1, -21.0);
+    // County Clerk's Vaults & Circuit Clerk's Vaults (concrete, per WPA p. 84)
+    this.addBox(g, m.concrete, 34.0, 0.2, 21.4, -24.0, -0.1, 0);
+    this.addBox(g, m.concrete, 34.0, 0.2, 21.4, 24.0, -0.1, 0);
+    // Tax Commission Office & Sheriff's Office + Sheriff's South Room (wood)
+    this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, -17.2, -0.1, 21.0);
+    this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, 17.2, -0.1, 21.0);
 
-    // Rotunda floor (y = 0) & ceiling (y = 28)
-    const rFloor = new THREE.Mesh(
-      new THREE.CircleGeometry(10.2, 32),
-      new THREE.MeshStandardMaterial({ color: 0xd9ceb6, roughness: 0.58 }),
+    // ---- Ceilings (1st floor) ----
+    // Central hall ceiling (stops south at z=32.5 where South stair vestibule opens, center bridge continues to 45)
+    this.addBox(g, m.ceiling, 14.4, 0.35, 77.5, 0, H - 0.48, -6.25);
+    this.addBox(g, m.ceiling, 12.2, 0.35, 13.0, 0, H - 0.48, 38.5);
+    // North washroom ceilings
+    this.addBox(g, m.ceiling, 7.6, 0.35, 13.8, -10.8, H - 0.48, -38.0);
+    this.addBox(g, m.ceiling, 7.6, 0.35, 13.8, 10.8, H - 0.48, -38.0);
+    // Office ceilings (14 ft)
+    this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, -17.2, H - 0.48, -21.0);
+    this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, 17.2, H - 0.48, -21.0);
+    this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, -17.2, H - 0.48, 21.0);
+    this.addBox(g, m.ceiling, 20.0, 0.35, 20.8, 17.2, H - 0.48, 21.0);
+    // Vault ceilings (12 ft for Co. Clk. Vaults & Cir. Clk. South Vault; 14 ft for Cir. Clk. East Vault per WPA p. 84)
+    this.addBox(g, m.ceiling, 34.0, 0.4, 21.4, -24.0, VH - 0.48, 0);
+    this.addBox(g, m.ceiling, 19.6, 0.4, 21.4, 17.0, VH - 0.48, 0);
+    this.addBox(g, m.ceiling, 14.4, 0.4, 21.4, 34.0, H - 0.48, 0);
+
+    // ---- Perimeter Exterior Walls (1st Floor) ----
+    // North Wing (z = -45, x = -14.5..14.5)
+    this.addPartitionX(g, -14.5, -4.3, -45.0, 0, H, 0.8);
+    this.addPartitionX(g, 4.3, 14.5, -45.0, 0, H, 0.8);
+    this.addBox(g, m.plaster, 8.8, 3.6, 0.8, 0, 12.2, -45.0);
+    this.addPartitionZ(g, -45.0, -31.4, -14.5, 0, H, 0.8);
+    this.addPartitionZ(g, -45.0, -31.4, 14.5, 0, H, 0.8);
+
+    // South Tower (z = +45, x = -13.8..13.8)
+    this.addPartitionX(g, -13.8, -4.3, 45.0, 0, H, 0.8);
+    this.addPartitionX(g, 4.3, 13.8, 45.0, 0, H, 0.8);
+    this.addBox(g, m.plaster, 8.8, 3.6, 0.8, 0, 12.2, 45.0);
+    this.addPartitionZ(g, 31.4, 45.0, -13.8, 0, H, 0.8);
+    this.addPartitionZ(g, 31.4, 45.0, 13.8, 0, H, 0.8);
+
+    // Main Core North & South outer walls
+    this.addPartitionX(g, -27.2, -14.5, -31.4, 0, H, 0.8);
+    this.addPartitionX(g, 14.5, 27.2, -31.4, 0, H, 0.8);
+    this.addPartitionX(g, -27.2, -13.8, 31.4, 0, H, 0.8);
+    this.addPartitionX(g, 13.8, 27.2, 31.4, 0, H, 0.8);
+
+    // Main Core West & East outer walls (north & south bays)
+    this.addPartitionZ(g, -31.4, -10.8, -27.2, 0, H, 0.8);
+    this.addPartitionZ(g, 10.8, 31.4, -27.2, 0, H, 0.8);
+    this.addPartitionZ(g, -31.4, -10.8, 27.2, 0, H, 0.8);
+    this.addPartitionZ(g, 10.8, 31.4, 27.2, 0, H, 0.8);
+
+    // West & East Projecting Vault Wings (x = ±41.0, z = -10.8..+10.8)
+    this.addPartitionX(g, -41.0, -27.2, -10.8, 0, VH, 0.9);
+    this.addPartitionX(g, -41.0, -27.2, 10.8, 0, VH, 0.9);
+    this.addPartitionZ(g, -10.8, 10.8, -41.0, 0, VH, 0.9);
+    this.addPartitionX(g, 27.2, 41.0, -10.8, 0, H, 0.9);
+    this.addPartitionX(g, 27.2, 41.0, 10.8, 0, H, 0.9);
+    this.addPartitionZ(g, -10.8, 10.8, 41.0, 0, H, 0.9);
+
+    // ---- Interior Hallway & Office Partition Walls (1st Floor) ----
+    // West Hall Wall (x = -7.2): Wash Room, Co. Clerk's Office, Vault solid wall, Tax Commission Office
+    this.addPartitionZ(g, -44.6, -31.4, -7.2, 0, H, 0.7, {
+      cz: -37.5,
+      w: 4.4,
+      plaque: 'WEST WASH ROOM',
+      plaqueSide: 1,
+    });
+    this.addPartitionZ(g, -31.4, -10.6, -7.2, 0, H, 0.7, {
+      cz: -21.0,
+      w: 5.6,
+      plaque: "COUNTY CLERK'S OFFICE",
+      plaqueSide: 1,
+    });
+    this.addPartitionZ(g, -10.6, 10.6, -7.2, 0, H, 1.0); // Solid masonry vault wall along hall
+    this.addPartitionZ(g, 10.6, 31.4, -7.2, 0, H, 0.7, {
+      cz: 21.0,
+      w: 5.6,
+      plaque: 'TAX COMMISSION OFFICE',
+      plaqueSide: 1,
+    });
+
+    // East Hall Wall (x = +7.2): Wash Room, Cir. Clerk's Office, Vault solid wall, Sheriff's Office
+    this.addPartitionZ(g, -44.6, -31.4, 7.2, 0, H, 0.7, {
+      cz: -37.5,
+      w: 4.4,
+      plaque: 'EAST WASH ROOM',
+      plaqueSide: -1,
+    });
+    this.addPartitionZ(g, -31.4, -10.6, 7.2, 0, H, 0.7, {
+      cz: -21.0,
+      w: 5.6,
+      plaque: "CIRCUIT CLERK'S OFFICE",
+      plaqueSide: -1,
+    });
+    this.addPartitionZ(g, -10.6, 10.6, 7.2, 0, H, 1.0); // Solid masonry vault wall along hall
+    this.addPartitionZ(g, 10.6, 31.4, 7.2, 0, H, 0.7, {
+      cz: 18.0,
+      w: 5.4,
+      plaque: "SHERIFF'S OFFICE",
+      plaqueSide: -1,
+    });
+
+    // Cross walls between Offices and Vaults (z = -10.6 and z = +10.6)
+    this.addPartitionX(g, -27.0, -7.2, -10.6, 0, H, 1.0, {
+      cx: -17.5,
+      w: 5.0,
+      h: 8.8,
+      plaque: "COUNTY CLERK'S VAULTS",
+      plaqueSide: -1,
+    });
+    this.addPartitionX(g, -27.0, -7.2, 10.6, 0, H, 1.0); // Solid south wall of Co. Clk. East Vault
+    this.addPartitionX(g, 7.2, 27.0, -10.6, 0, H, 1.0, {
+      cx: 17.5,
+      w: 5.0,
+      h: 8.8,
+      plaque: "CIRCUIT CLERK'S VAULTS",
+      plaqueSide: -1,
+    });
+    this.addPartitionX(g, 7.2, 27.0, 10.6, 0, H, 1.0); // Solid south wall of Cir. Clk. South Vault
+
+    // Archway dividers between Inner and Outer Vaults (x = ±27.0)
+    this.addPartitionZ(g, -10.6, 10.6, -27.0, 0, VH, 1.0, {
+      cz: 0,
+      w: 6.4,
+      h: 9.0,
+      plaque: 'WEST VAULT',
+      plaqueSide: 1,
+    });
+    this.addPartitionZ(g, -10.6, 10.6, 27.0, 0, VH, 1.0, {
+      cz: 0,
+      w: 6.4,
+      h: 9.0,
+      plaque: 'EAST VAULT',
+      plaqueSide: -1,
+    });
+
+    // Partition between Sheriff's Office (z=10.6..24.8) & Sheriff's South Room (z=24.8..31.4)
+    this.addPartitionX(g, 7.2, 27.0, 24.8, 0, H, 0.6, {
+      cx: 15.0,
+      w: 4.4,
+      plaque: "SHERIFF'S SOUTH ROOM",
+      plaqueSide: -1,
+    });
+
+    // Open heavy iron vault doors at vault entrances
+    this.addIronVaultDoor(g, -20.0, 0, -10.0, 1);
+    this.addIronVaultDoor(g, 15.0, 0, -10.0, -1);
+
+    // ---- 1st Floor Exit Doors (South & North) ----
+    this.addExitDoor(g, 44.5, true);
+    this.addExitDoor(g, -44.5, false);
+
+    // ---- 1st Floor Windows (exact WPA counts) ----
+    // West & East Wash Rooms (1 each)
+    this.addInteriorWindow(g, -14.0, 7.2, -39.0, Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 14.0, 7.2, -39.0, -Math.PI / 2, 3.4, 7.6, false);
+    // County Clerk's Office (4 windows: 2 N, 2 W)
+    this.addInteriorWindow(g, -23.8, 7.2, -30.9, 0, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -18.2, 7.2, -30.9, 0, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -26.7, 7.2, -25.0, Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -26.7, 7.2, -18.4, Math.PI / 2, 3.4, 7.6, false);
+    // Circuit Clerk's Office (4 windows: 2 N, 2 E)
+    this.addInteriorWindow(g, 18.2, 7.2, -30.9, 0, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 23.8, 7.2, -30.9, 0, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 26.7, 7.2, -25.0, -Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 26.7, 7.2, -18.4, -Math.PI / 2, 3.4, 7.6, false);
+    // Outer Vaults (2 each: 1 N, 1 S)
+    this.addInteriorWindow(g, -35.0, 6.6, -10.3, 0, 3.2, 6.8, false);
+    this.addInteriorWindow(g, -35.0, 6.6, 10.3, Math.PI, 3.2, 6.8, false);
+    this.addInteriorWindow(g, 35.0, 7.0, -10.3, 0, 3.2, 7.2, false);
+    this.addInteriorWindow(g, 35.0, 7.0, 10.3, Math.PI, 3.2, 7.2, false);
+    // Tax Commission Office (4 windows: 2 W, 2 S)
+    this.addInteriorWindow(g, -26.7, 7.2, 18.4, Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -26.7, 7.2, 25.0, Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -23.8, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
+    this.addInteriorWindow(g, -18.0, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
+    // Sheriff's Office (1 E) & Sheriff's South Room (2 S, 1 E)
+    this.addInteriorWindow(g, 26.7, 7.2, 18.4, -Math.PI / 2, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 26.7, 7.2, 27.8, -Math.PI / 2, 3.0, 6.8, false);
+    this.addInteriorWindow(g, 18.0, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
+    this.addInteriorWindow(g, 23.8, 7.2, 30.9, Math.PI, 3.4, 7.6, false);
+
+    // ---- 1st Floor Furnishings ----
+    // County Clerk's Office: public counter + desks + steel shelf
+    this.addBox(g, m.walnut, 1.8, 3.5, 11.0, -13.0, 1.75, -21.0);
+    this.addBox(g, m.oakDesk, 2.2, 0.22, 11.4, -13.0, 3.58, -21.0);
+    this.addBox(g, m.bookRed, 1.3, 0.25, 1.8, -13.0, 3.8, -19.0);
+    this.addBox(g, m.bookTan, 1.2, 0.25, 1.6, -13.0, 3.8, -22.5);
+    this.addDesk(g, -21.5, 0, -24.5, Math.PI / 2);
+    this.addChair(g, -23.4, 0, -24.5, Math.PI / 2);
+    this.addDesk(g, -21.5, 0, -17.0, Math.PI / 2);
+    this.addChair(g, -23.4, 0, -17.0, Math.PI / 2);
+
+    // Circuit Clerk's Office: Court Docket counter + desks
+    this.addBox(g, m.walnut, 1.8, 3.5, 11.0, 13.0, 1.75, -21.0);
+    this.addBox(g, m.oakDesk, 2.2, 0.22, 11.4, 13.0, 3.58, -21.0);
+    this.addBox(g, m.bookBlue, 1.3, 0.28, 1.8, 13.0, 3.8, -20.0);
+    this.addDesk(g, 21.5, 0, -24.5, -Math.PI / 2);
+    this.addChair(g, 23.4, 0, -24.5, -Math.PI / 2);
+    this.addDesk(g, 21.5, 0, -17.0, -Math.PI / 2);
+    this.addChair(g, 23.4, 0, -17.0, -Math.PI / 2);
+
+    // County Clerk's East & West Vaults: olive-green metal cubby shelving & reading tables
+    this.addVaultShelf(g, -8.8, 0, 0, 16.0, -Math.PI / 2);
+    this.addVaultShelf(g, -17.2, 0, 9.0, 14.0, Math.PI);
+    this.addBox(g, m.oakDesk, 6.2, 0.24, 3.2, -17.2, 2.6, 0);
+    for (const dx of [-2.6, 2.6]) for (const dz of [-1.2, 1.2]) this.addBox(g, m.walnut, 0.22, 2.5, 0.22, -17.2 + dx, 1.25, dz);
+    this.addVaultShelf(g, -39.4, 0, 0, 16.0, Math.PI / 2);
+    this.addVaultShelf(g, -34.0, 0, -8.8, 8.0, 0);
+    this.addVaultShelf(g, -34.0, 0, 8.8, 8.0, Math.PI);
+
+    // Circuit Clerk's South & East Vaults
+    this.addVaultShelf(g, 8.8, 0, 0, 16.0, Math.PI / 2);
+    this.addVaultShelf(g, 17.2, 0, 9.0, 14.0, Math.PI);
+    this.addBox(g, m.oakDesk, 6.2, 0.24, 3.2, 17.2, 2.6, 0);
+    for (const dx of [-2.6, 2.6]) for (const dz of [-1.2, 1.2]) this.addBox(g, m.walnut, 0.22, 2.5, 0.22, 17.2 + dx, 1.25, dz);
+    this.addVaultShelf(g, 39.4, 0, 0, 16.0, -Math.PI / 2);
+    this.addVaultShelf(g, 34.0, 0, -8.8, 8.0, 0);
+    this.addVaultShelf(g, 34.0, 0, 8.8, 8.0, Math.PI);
+
+    // Tax Commission Office (Co. Clerk's Workroom): long tax-roll table & desks
+    this.addBox(g, m.oakDesk, 9.5, 0.24, 3.8, -17.5, 2.6, 21.0);
+    for (const dx of [-4.2, 4.2]) for (const dz of [-1.5, 1.5]) this.addBox(g, m.walnut, 0.24, 2.5, 0.24, -17.5 + dx, 1.25, 21.0 + dz);
+    this.addChair(g, -19.5, 0, 18.2, 0);
+    this.addChair(g, -15.5, 0, 18.2, 0);
+    this.addChair(g, -17.5, 0, 23.8, Math.PI);
+    this.addVaultShelf(g, -17.5, 0, 12.2, 12.0, 0);
+
+    // Sheriff's Office (Sheriff Robert S. Watkins, 1925): desk, wanted board, file cabinet
+    this.addDesk(g, 19.5, 0, 18.0, -Math.PI / 2);
+    this.addChair(g, 21.8, 0, 18.0, -Math.PI / 2);
+    this.addChair(g, 15.6, 0, 18.0, Math.PI / 2);
+    const board = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 3.4),
+      new THREE.MeshStandardMaterial({ map: wantedBoardTexture(), roughness: 0.72 }),
     );
-    rFloor.rotation.x = -Math.PI / 2;
-    rFloor.position.set(STAIR_CX, 0.01, STAIR_CZ);
-    g.add(rFloor);
+    board.position.set(17.5, 6.2, 11.2);
+    g.add(board);
+    // Sheriff's South Room: table, chair, shelving
+    this.addDesk(g, 21.0, 0, 28.0, Math.PI);
+    this.addChair(g, 21.0, 0, 26.2, 0);
 
-    const rCeil = new THREE.Mesh(new THREE.CircleGeometry(10.2, 32), plasterMat);
-    rCeil.rotation.x = Math.PI / 2;
-    rCeil.position.set(STAIR_CX, 28, STAIR_CZ);
-    g.add(rCeil);
-
-    // Tall stairwell window on the north-west curve letting warm daylight onto the spiral treads
-    const winAngle = -0.62 * Math.PI;
-    const winG = new THREE.Group();
-    winG.position.set(STAIR_CX + Math.cos(winAngle) * (wallR - 0.4), 14.5, STAIR_CZ + Math.sin(winAngle) * (wallR - 0.4));
-    winG.rotation.y = -winAngle - Math.PI / 2;
-    this.addBox(winG, darkWalnutMat, 5.2, 10.6, 0.45, 0, 0, 0);
-    const wPane = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 9.6), windowGlowMat);
-    wPane.position.z = 0.25;
-    winG.add(wPane);
-    this.addBox(winG, darkWalnutMat, 4.4, 0.2, 0.3, 0, 0, 0.2);
-    this.addBox(winG, darkWalnutMat, 0.2, 9.6, 0.3, 0, 0, 0.2);
-    g.add(winG);
-
-    // ---- Natural 1925 Dark Varnished Walnut Spiral Treads, Risers, Balusters & Scalloped Stringer ----
-    const stepH = (STAIR_FLOOR2_Y - STAIR_FLOOR1_Y) / STAIR_STEPS;
-    const railPoints: THREE.Vector3[] = [];
-    const outerRailPoints: THREE.Vector3[] = [];
-
-    for (let i = 0; i < STAIR_STEPS; i++) {
-      const p0 = i / STAIR_STEPS;
-      const p1 = (i + 1) / STAIR_STEPS;
-      const aStart = STAIR_A_START + p0 * STAIR_A_SWEEP;
-      const aEnd = STAIR_A_START + p1 * STAIR_A_SWEEP;
-      const aMid = (aStart + aEnd) / 2;
-      const yTop = STAIR_FLOOR1_Y + (i + 1) * stepH;
-
-      // Wedge-shaped tread using ExtrudeGeometry for crisp curved spiral steps
-      const shape = new THREE.Shape();
-      const rIn = STAIR_R_INNER;
-      const rOut = STAIR_R_OUTER + 0.5;
-      // Shape in 2D (x, y) where y maps to -z after rotateX(-PI/2)
-      shape.moveTo(Math.cos(aStart) * rIn, -Math.sin(aStart) * rIn);
-      shape.lineTo(Math.cos(aStart) * rOut, -Math.sin(aStart) * rOut);
-      shape.lineTo(Math.cos(aEnd) * rOut, -Math.sin(aEnd) * rOut);
-      shape.lineTo(Math.cos(aEnd) * rIn, -Math.sin(aEnd) * rIn);
-      shape.closePath();
-
-      const treadGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false });
-      treadGeo.rotateX(-Math.PI / 2);
-      const tread = new THREE.Mesh(treadGeo, walnutMat);
-      tread.position.set(STAIR_CX, yTop - 0.22, STAIR_CZ);
-      tread.castShadow = true;
-      tread.receiveShadow = true;
-      g.add(tread);
-
-      // Solid walnut riser under front edge
-      const riserLen = rOut - rIn;
-      const rMid = (rIn + rOut) / 2;
-      const riser = new THREE.Mesh(new THREE.BoxGeometry(riserLen, stepH, 0.16), darkWalnutMat);
-      riser.position.set(
-        STAIR_CX + Math.cos(aStart) * rMid,
-        yTop - stepH / 2 - 0.1,
-        STAIR_CZ + Math.sin(aStart) * rMid,
-      );
-      riser.rotation.y = -aStart;
-      g.add(riser);
-
-      // Scalloped / stepped inner stringer trim piece on inner edge
-      const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.28, stepH + 0.65, 0.95), darkWalnutMat);
-      stringer.position.set(
-        STAIR_CX + Math.cos(aMid) * (rIn - 0.08),
-        yTop - stepH * 0.65,
-        STAIR_CZ + Math.sin(aMid) * (rIn - 0.08),
-      );
-      stringer.rotation.y = -aMid;
-      g.add(stringer);
-
-      // Two turned walnut balusters per tread along inner curve
-      for (const sub of [0.28, 0.72]) {
-        const ba = aStart + (aEnd - aStart) * sub;
-        const bx = STAIR_CX + Math.cos(ba) * (rIn + 0.22);
-        const bz = STAIR_CZ + Math.sin(ba) * (rIn + 0.22);
-        const balH = 2.95;
-        const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, balH, 8), walnutMat);
-        bal.position.set(bx, yTop + balH / 2, bz);
-        g.add(bal);
-        // Turned decorative bulge on baluster
-        const bulge = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), darkWalnutMat);
-        bulge.scale.set(1, 1.5, 1);
-        bulge.position.set(bx, yTop + 0.9, bz);
-        g.add(bulge);
-      }
-
-      // Handrail helix control point
-      railPoints.push(
-        new THREE.Vector3(
-          STAIR_CX + Math.cos(aMid) * (rIn + 0.22),
-          yTop + 3.05,
-          STAIR_CZ + Math.sin(aMid) * (rIn + 0.22),
-        ),
-      );
-      outerRailPoints.push(
-        new THREE.Vector3(
-          STAIR_CX + Math.cos(aMid) * (rOut - 0.3),
-          yTop + 3.05,
-          STAIR_CZ + Math.sin(aMid) * (rOut - 0.3),
-        ),
-      );
-    }
-
-    // Smooth thick sweeping rounded walnut handrail (TubeGeometry)
-    const innerCurve = new THREE.CatmullRomCurve3(railPoints);
-    const innerRail = new THREE.Mesh(new THREE.TubeGeometry(innerCurve, 72, 0.22, 10, false), darkWalnutMat);
-    innerRail.castShadow = true;
-    g.add(innerRail);
-
-    const outerCurve = new THREE.CatmullRomCurve3(outerRailPoints);
-    const outerRail = new THREE.Mesh(new THREE.TubeGeometry(outerCurve, 64, 0.14, 8, false), darkWalnutMat);
-    g.add(outerRail);
-
-    // ---- Chunky Turned Walnut Newel Post with Finial Cap at Foot of Stairs ----
-    const newelX = STAIR_CX + Math.cos(STAIR_A_START) * (STAIR_R_INNER + 0.22);
-    const newelZ = STAIR_CZ + Math.sin(STAIR_A_START) * (STAIR_R_INNER + 0.22);
-    const newel = new THREE.Group();
-    newel.position.set(newelX, 0, newelZ);
-    // Square plinth base
-    this.addBox(newel, darkWalnutMat, 0.95, 1.3, 0.95, 0, 0.65, 0);
-    // Turned column shaft
-    const nShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 2.2, 14), walnutMat);
-    nShaft.position.y = 2.4;
-    newel.add(nShaft);
-    // Stepped molded collar rings
-    const nCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.32, 14), darkWalnutMat);
-    nCollar.position.y = 3.6;
-    newel.add(nCollar);
-    // Chunky turned acorn/dome finial cap (matching documentary close-up!)
-    const nFinial = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 10), darkWalnutMat);
-    nFinial.scale.set(1, 0.78, 1);
-    nFinial.position.y = 3.98;
-    newel.add(nFinial);
-    const nTip = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), darkWalnutMat);
-    nTip.position.y = 4.38;
-    newel.add(nTip);
-    g.add(newel);
-
-    // ---- 2nd Floor Landing Slab & Protective Walnut Balustrade ----
-    // Connects top of spiral stairs (z ≈ -13..-10, x ≈ -8..8) to Courtroom entrance (z = -4)
-    this.addBox(g, walnutMat, 19.6, 0.45, 7.6, 0, STAIR_FLOOR2_Y - 0.22, -7.8);
-    // Railing along the open stairwell edge on the east side of the landing
-    this.addBox(g, darkWalnutMat, 6.2, 0.22, 0.28, 5.2, STAIR_FLOOR2_Y + 3.0, -11.4);
-    for (let bx = 2.4; bx <= 8.0; bx += 0.8) {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 3.0, 8), walnutMat);
-      b.position.set(bx, STAIR_FLOOR2_Y + 1.5, -11.4);
-      g.add(b);
-    }
-
-    // Hanging brass chandelier down the center of the spiral stairwell
-    this.addHangingGlobe(g, brassMat, globeMat, STAIR_CX, 28, STAIR_CZ, 8.5, true, 24, 42);
-
-    this.scene.add(g);
-  }
-
-  private buildSecondFloorCourtroom(
-    plasterMat: THREE.Material,
-    ceilingMat: THREE.Material,
-    walnutMat: THREE.Material,
-    darkWalnutMat: THREE.Material,
-    floorWoodMat: THREE.Material,
-    brassMat: THREE.Material,
-    globeMat: THREE.Material,
-    windowGlowMat: THREE.Material,
-    blindMat: THREE.Material,
-    greenLampMat: THREE.Material,
-    carpetMat: THREE.Material,
-  ): void {
-    const g = new THREE.Group();
-    g.name = 'courthouse-courtroom';
-
-    const Y0 = 14; // 2nd floor level
-    const H = 22;  // grand two-story courtroom ceiling (y = 14..36)
-    const YTOP = Y0 + H;
-    const W = 48;  // x = -24..24
-    const Z0 = -4;
-    const Z1 = 42;
-    const D = Z1 - Z0; // 46 ft long
-    const ZMID = (Z0 + Z1) / 2;
-
-    // Hardwood courtroom floor
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), floorWoodMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(0, Y0, ZMID);
-    floor.receiveShadow = true;
-    g.add(floor);
-
-    // Center aisle runner carpet
-    const aisle = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 22), carpetMat);
-    aisle.rotation.x = -Math.PI / 2;
-    aisle.position.set(0, Y0 + 0.02, 7.5);
-    g.add(aisle);
-
-    // Coffered / beamed plaster ceiling
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), ceilingMat);
-    ceil.rotation.x = Math.PI / 2;
-    ceil.position.set(0, YTOP, ZMID);
-    g.add(ceil);
-
-    for (const bz of [4, 14, 24, 34]) {
-      this.addBox(g, walnutMat, W, 1.0, 1.1, 0, YTOP - 0.5, bz);
-    }
-    for (const bx of [-12, 12]) {
-      this.addBox(g, walnutMat, 0.9, 0.85, D, bx, YTOP - 0.45, ZMID);
-    }
-    // Crown cornice molding around all 4 walls
-    this.addBox(g, darkWalnutMat, W, 0.85, 0.7, 0, YTOP - 0.45, Z0 + 0.35);
-    this.addBox(g, darkWalnutMat, W, 0.85, 0.7, 0, YTOP - 0.45, Z1 - 0.35);
-    this.addBox(g, darkWalnutMat, 0.7, 0.85, D, -23.65, YTOP - 0.45, ZMID);
-    this.addBox(g, darkWalnutMat, 0.7, 0.85, D, 23.65, YTOP - 0.45, ZMID);
-
-    // Walls: East (x = +24), West (x = -24), South behind Judge (z = +42), North entrance wall (z = -4 with open 9 ft doorway)
-    this.addBox(g, plasterMat, 0.8, H, D, -24.4, Y0 + H / 2, ZMID);
-    this.addBox(g, plasterMat, 0.8, H, D, 24.4, Y0 + H / 2, ZMID);
-    this.addBox(g, plasterMat, W + 1, H, 0.8, 0, Y0 + H / 2, Z1 + 0.4);
-    // North wall split around center double-door opening (x = -4.5..4.5, y = 14..24)
-    this.addBox(g, plasterMat, 19.5, H, 0.8, -14.25, Y0 + H / 2, Z0 - 0.4);
-    this.addBox(g, plasterMat, 19.5, H, 0.8, 14.25, Y0 + H / 2, Z0 - 0.4);
-    this.addBox(g, plasterMat, 9.2, 12, 0.8, 0, Y0 + 16, Z0 - 0.4);
-
-    // Open double walnut courtroom doors swinging inward at z = -4
+    // West & East Wash Rooms: porcelain washbasins + wooden record shelves (WPA p. 85)
     for (const side of [-1, 1]) {
-      const door = this.addBox(g, walnutMat, 4.0, 9.6, 0.28, side * 4.5, Y0 + 4.8, Z0 + 1.8);
-      door.rotation.y = side * 1.15;
+      this.addBox(g, m.porcelain, 2.2, 0.55, 1.6, side * 10.8, 2.8, -43.2);
+      this.addBox(g, m.porcelain, 0.55, 2.6, 0.55, side * 10.8, 1.3, -43.2);
+      this.addVaultShelf(g, side * 12.8, 0, -34.2, 4.6, side > 0 ? -Math.PI / 2 : Math.PI / 2);
     }
-    this.addBox(g, darkWalnutMat, 10.2, 0.8, 0.9, 0, Y0 + 10.1, Z0);
 
-    // Dark walnut wainscoting around courtroom perimeter (4.6 ft tall)
-    this.addBox(g, walnutMat, 0.3, 4.6, D, -23.9, Y0 + 2.3, ZMID);
-    this.addBox(g, darkWalnutMat, 0.45, 0.32, D, -23.85, Y0 + 4.65, ZMID);
-    this.addBox(g, walnutMat, 0.3, 4.6, D, 23.9, Y0 + 2.3, ZMID);
-    this.addBox(g, darkWalnutMat, 0.45, 0.32, D, 23.85, Y0 + 4.65, ZMID);
-    this.addBox(g, walnutMat, W, 4.6, 0.3, 0, Y0 + 2.3, Z1 - 0.15);
-    this.addBox(g, darkWalnutMat, W, 0.32, 0.45, 0, Y0 + 4.65, Z1 - 0.2);
+    // ---- 1st Floor Hanging Lights ----
+    for (const hz of [-36, -18, 0, 18, 36]) {
+      this.addHangingGlobe(g, 0, H, hz, 3.0, hz === -18 || hz === 18 || hz === 36, 22, 44);
+    }
+    this.addHangingGlobe(g, -17.2, H, -21, 3.0, true, 18, 34);
+    this.addHangingGlobe(g, 17.2, H, -21, 3.0, true, 18, 34);
+    this.addHangingGlobe(g, -17.2, H, 21, 3.0, true, 18, 34);
+    this.addHangingGlobe(g, 17.2, H, 18, 3.0, true, 18, 34);
+    this.addHangingGlobe(g, -17.2, VH, 0, 2.2, true, 14, 30);
+    this.addHangingGlobe(g, 17.2, VH, 0, 2.2, true, 14, 30);
+    this.addHangingGlobe(g, -34.0, VH, 0, 2.2, false);
+    this.addHangingGlobe(g, 34.0, H, 0, 2.6, false);
 
-    // ---- Tall Paired Arched Courtroom Windows with Wide Wooden Venetian Blinds (Documentary 6:01!) ----
-    const addArchedWindow = (wx: number, wz: number, facing: 1 | -1) => {
-      const wg = new THREE.Group();
-      wg.position.set(wx, Y0 + 10.8, wz);
-      wg.rotation.y = facing === 1 ? Math.PI / 2 : -Math.PI / 2;
+    this.scene.add(g);
+  }
 
-      const winW = 3.4;
-      const rectH = 10.2;
-      const archR = winW / 2;
+  /**
+   * Builds the twin sweeping curved walnut spiral staircases flanking the South entrance vestibule
+   * (1941 WPA plans pp. 88 & 89), both fully walkable from Floor 1 (y=0) to Floor 2 (y=14).
+   */
+  private buildTwinSpiralStairs(): void {
+    const g = new THREE.Group();
+    const m = this.mats;
+    const STEPS = 24;
+    const stepH = (STAIR_FLOOR2_Y - STAIR_FLOOR1_Y) / STEPS;
+    const rMid = (STAIR_R_INNER + STAIR_R_OUTER) / 2;
+    const treadLen = STAIR_R_OUTER - STAIR_R_INNER;
 
-      // Dark wood outer casing (sides + sill)
-      this.addBox(wg, darkWalnutMat, 0.45, rectH, 0.5, -winW / 2 - 0.2, 0, 0.12);
-      this.addBox(wg, darkWalnutMat, 0.45, rectH, 0.5, winW / 2 + 0.2, 0, 0.12);
-      this.addBox(wg, darkWalnutMat, winW + 1.2, 0.55, 0.85, 0, -rectH / 2 - 0.25, 0.25);
-
-      // Curved wood arch casing top
-      const archRing = new THREE.Mesh(
-        new THREE.TorusGeometry(archR + 0.18, 0.24, 8, 18, Math.PI),
-        darkWalnutMat,
+    const buildOne = (cx: number, isWest: boolean) => {
+      // Central dark walnut well column
+      const col = new THREE.Mesh(
+        new THREE.CylinderGeometry(STAIR_R_INNER - 0.15, STAIR_R_INNER, STAIR_FLOOR2_Y + 3.2, 16),
+        m.darkWalnut,
       );
-      archRing.position.set(0, rectH / 2, 0.15);
-      wg.add(archRing);
+      col.position.set(cx, (STAIR_FLOOR2_Y + 3.2) / 2, STAIR_CZ);
+      g.add(col);
 
-      // Sunlit glass backdrop (rect + semi-circle arch)
-      const rectPane = new THREE.Mesh(new THREE.PlaneGeometry(winW, rectH), windowGlowMat);
-      rectPane.position.set(0, 0, 0.08);
-      wg.add(rectPane);
-      const archPane = new THREE.Mesh(new THREE.CircleGeometry(archR, 18, 0, Math.PI), windowGlowMat);
-      archPane.position.set(0, rectH / 2, 0.08);
-      wg.add(archPane);
+      const railPts: THREE.Vector3[] = [];
+      const outerRailPts: THREE.Vector3[] = [];
 
-      // Wide wooden venetian blind slats across the upper 70% of the tall window
-      const slats = 14;
-      for (let s = 0; s < slats; s++) {
-        const sy = rectH / 2 - 0.4 - s * 0.52;
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(winW - 0.16, 0.08, 0.34), blindMat);
-        slat.position.set(0, sy, 0.26);
-        slat.rotation.x = 0.48; // angled to let warm daylight stream down
-        wg.add(slat);
+      for (let i = 0; i < STEPS; i++) {
+        const t = (i + 0.5) / STEPS;
+        const ang = isWest
+          ? -0.35 * Math.PI - t * STAIR_SWEEP
+          : -0.65 * Math.PI + t * STAIR_SWEEP;
+        const y = STAIR_FLOOR1_Y + (i + 1) * stepH;
+
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(treadLen, 0.24, 1.35), m.walnut);
+        tread.position.set(cx + Math.cos(ang) * rMid, y - 0.12, STAIR_CZ + Math.sin(ang) * rMid);
+        tread.rotation.y = -ang;
+        g.add(tread);
+
+        // Riser beneath each tread
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(treadLen, stepH, 0.14), m.darkWalnut);
+        riser.position.set(
+          cx + Math.cos(ang) * rMid,
+          y - stepH / 2,
+          STAIR_CZ + Math.sin(ang) * rMid,
+        );
+        riser.rotation.y = -ang;
+        g.add(riser);
+
+        // Turned inner baluster
+        const bx = cx + Math.cos(ang) * (STAIR_R_INNER + 0.18);
+        const bz = STAIR_CZ + Math.sin(ang) * (STAIR_R_INNER + 0.18);
+        const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.0, 6), m.darkWalnut);
+        bal.position.set(bx, y + 1.5, bz);
+        g.add(bal);
+        railPts.push(new THREE.Vector3(bx, y + 3.05, bz));
+
+        const ox = cx + Math.cos(ang) * (STAIR_R_OUTER - 0.16);
+        const oz = STAIR_CZ + Math.sin(ang) * (STAIR_R_OUTER - 0.16);
+        outerRailPts.push(new THREE.Vector3(ox, y + 3.05, oz));
       }
-      // Cloth ladder tapes on blinds
-      for (const tx of [-winW * 0.32, winW * 0.32]) {
-        this.addBox(wg, new THREE.MeshStandardMaterial({ color: 0xcabaa0, roughness: 0.9 }), 0.12, 7.2, 0.06, tx, 1.3, 0.36);
+
+      // Smooth curved walnut handrails
+      for (const pts of [railPts, outerRailPts]) {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.13, 8, false), m.darkWalnut);
+        g.add(tube);
       }
-
-      // Soft warm daylight shaft plane slanting into the courtroom
-      const beamMat = new THREE.MeshBasicMaterial({
-        color: 0xffe8b5,
-        transparent: true,
-        opacity: 0.055,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      });
-      const beam = new THREE.Mesh(new THREE.PlaneGeometry(winW * 1.1, 16), beamMat);
-      beam.position.set(0, -3.2, 6.2);
-      beam.rotation.x = -0.62;
-      wg.add(beam);
-
-      g.add(wg);
     };
 
-    // 3 pairs of tall arched windows along both East and West walls
-    for (const pairZ of [5.5, 19.0, 32.5]) {
-      for (const off of [-2.3, 2.3]) {
-        addArchedWindow(-23.85, pairZ + off, 1);
-        addArchedWindow(23.85, pairZ + off, -1);
+    buildOne(STAIR_W_CX, true);
+    buildOne(STAIR_E_CX, false);
+
+    // Direction plaque over South vestibule arch
+    const signMat = new THREE.MeshStandardMaterial({
+      map: plaqueTexture('STAIRS TO 2ND FLOOR COURT ROOM'),
+      roughness: 0.45,
+    });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 1.1), signMat);
+    sign.position.set(0, 11.4, 31.8);
+    sign.rotation.y = Math.PI;
+    g.add(sign);
+
+    this.scene.add(g);
+  }
+
+  private buildSecondFloor(): void {
+    const g = new THREE.Group();
+    const m = this.mats;
+    const Y0 = 14.0;
+    const HC = 16.0; // Grand Court Room ceiling height (14 ft+ per WPA)
+    const HW = 14.0; // Wing rooms ceiling height (14 ft per WPA p. 85)
+
+    // ---- 2nd Floor Floors ----
+    // Grand Court Room main core (x: -27.2..27.2, z: -31.4..31.4)
+    this.addBox(g, m.oakFloor, 54.4, 0.25, 62.8, 0, Y0 - 0.12, 0);
+    // South Landing center bridge + south walkway behind stairwells
+    this.addBox(g, m.oakFloor, 11.6, 0.25, 13.4, 0, Y0 - 0.12, 38.2);
+    this.addBox(g, m.oakFloor, 27.6, 0.25, 4.4, 0, Y0 - 0.12, 42.8);
+    // North Jurors' Room + Wash rm (x: -14.5..14.5, z: -45..-31.4)
+    this.addBox(g, m.oakFloor, 29.0, 0.25, 13.8, 0, Y0 - 0.12, -38.2);
+    // West Jurors' Room & Judges' Room (x: ±27.2..±41.0, z: -10.8..10.8)
+    this.addBox(g, m.oakFloor, 14.0, 0.25, 21.6, -34.0, Y0 - 0.12, 0);
+    this.addBox(g, m.oakFloor, 14.0, 0.25, 21.6, 34.0, Y0 - 0.12, 0);
+
+    // ---- 2nd Floor Ceilings ----
+    this.addBox(g, m.ceiling, 54.8, 0.4, 63.2, 0, Y0 + HC, 0);
+    this.addBox(g, m.ceiling, 28.0, 0.4, 14.0, 0, Y0 + HW, 38.2);
+    this.addBox(g, m.ceiling, 29.2, 0.4, 14.0, 0, Y0 + HW, -38.2);
+    this.addBox(g, m.ceiling, 14.2, 0.4, 21.8, -34.0, Y0 + HW, 0);
+    this.addBox(g, m.ceiling, 14.2, 0.4, 21.8, 34.0, Y0 + HW, 0);
+
+    // Decorative coffered ceiling beams across Court Room
+    for (const bz of [-20, -6, 8, 22]) {
+      this.addBox(g, m.walnut, 54.0, 0.65, 0.7, 0, Y0 + HC - 0.35, bz);
+    }
+
+    // ---- 2nd Floor Perimeter & Wing Partition Walls ----
+    // South Landing exterior walls (z = 45, x = ±13.8)
+    this.addPartitionX(g, -13.8, 13.8, 45.0, Y0, HW, 0.8);
+    this.addPartitionZ(g, 31.4, 45.0, -13.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, 31.4, 45.0, 13.8, Y0, HW, 0.8);
+
+    // Court Room South Wall (z = 31.4) with grand double doorway from South Landing
+    this.addPartitionX(g, -27.2, 27.2, 31.4, Y0, HC, 0.8, {
+      cx: 0,
+      w: 8.4,
+      h: 10.4,
+      plaque: 'CIRCUIT COURT ROOM',
+      plaqueSide: 1,
+    });
+
+    // Court Room North Wall (z = -31.4) with doorway to North Jurors' Room (at x = +4.5 per WPA p. 89)
+    this.addPartitionX(g, -27.2, 27.2, -31.4, Y0, HC, 0.8, {
+      cx: 4.5,
+      w: 5.0,
+      h: 9.2,
+      plaque: "NORTH JURORS' ROOM",
+      plaqueSide: 1,
+    });
+
+    // Court Room West Wall (x = -27.2) with doorway to West Jurors' Room (z = -4.0 per WPA p. 89)
+    this.addPartitionZ(g, -31.4, 31.4, -27.2, Y0, HC, 0.8, {
+      cz: -4.0,
+      w: 5.0,
+      h: 9.2,
+      plaque: "WEST JURORS' ROOM",
+      plaqueSide: 1,
+    });
+
+    // Court Room East Wall (x = +27.2) with doorway to Judges' Room (z = -4.0 per WPA p. 89)
+    this.addPartitionZ(g, -31.4, 31.4, 27.2, Y0, HC, 0.8, {
+      cz: -4.0,
+      w: 5.0,
+      h: 9.2,
+      plaque: "JUDGES' ROOM",
+      plaqueSide: -1,
+    });
+
+    // North Jurors' Room outer walls + Wash rm partition (WPA p. 89)
+    this.addPartitionX(g, -14.5, 14.5, -45.0, Y0, HW, 0.8);
+    this.addPartitionZ(g, -45.0, -31.4, -14.5, Y0, HW, 0.8);
+    this.addPartitionZ(g, -45.0, -31.4, 14.5, Y0, HW, 0.8);
+    this.addPartitionZ(g, -45.0, -37.2, -8.5, Y0, HW, 0.5);
+    this.addPartitionX(g, -14.5, -8.5, -37.2, Y0, HW, 0.5, { cx: -11.4, w: 3.4, h: 8.2 });
+
+    // West Jurors' Room outer walls
+    this.addPartitionX(g, -41.0, -27.2, -10.8, Y0, HW, 0.8);
+    this.addPartitionX(g, -41.0, -27.2, 10.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, -10.8, 10.8, -41.0, Y0, HW, 0.8);
+
+    // Judges' Room outer walls
+    this.addPartitionX(g, 27.2, 41.0, -10.8, Y0, HW, 0.8);
+    this.addPartitionX(g, 27.2, 41.0, 10.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, -10.8, 10.8, 41.0, Y0, HW, 0.8);
+
+    // Protective walnut balustrades around the two open stairwells on the 2nd floor South Landing
+    for (const side of [-1, 1]) {
+      // Inner edge along x = ±5.6 (z = 32.0..40.5)
+      this.addBox(g, m.darkWalnut, 0.24, 0.22, 8.6, side * 5.6, Y0 + 3.1, 36.2);
+      for (let bz = 32.4; bz <= 40.4; bz += 1.0) {
+        this.addBox(g, m.walnut, 0.14, 3.0, 0.14, side * 5.6, Y0 + 1.5, bz);
       }
+      // Corner newel post
+      this.addBox(g, m.darkWalnut, 0.42, 3.5, 0.42, side * 5.6, Y0 + 1.75, 40.5);
     }
 
-    // ---- Raised Judge's Bench & Dais (South end, z = 34..40) ----
-    const daisH = 2.0;
-    this.addBox(g, darkWalnutMat, 18, daisH, 7.6, 0, Y0 + daisH / 2, 37.2);
-    // Dais steps on left & right
-    for (const sx of [-9.8, 9.8]) {
-      this.addBox(g, walnutMat, 1.6, daisH * 0.5, 3.2, sx, Y0 + daisH * 0.25, 36.2);
-    }
-    // Red carpet top on dais
-    const daisCarpet = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 6.8), carpetMat);
-    daisCarpet.rotation.x = -Math.PI / 2;
-    daisCarpet.position.set(0, Y0 + daisH + 0.02, 37.2);
-    g.add(daisCarpet);
+    // ---- 2nd Floor Tall Arched Windows (exact WPA counts) ----
+    // South Landing (2 South, 1 W, 1 E)
+    this.addInteriorWindow(g, -3.9, Y0 + 7.6, 44.5, Math.PI, 4.0, 10.8, true);
+    this.addInteriorWindow(g, 3.9, Y0 + 7.6, 44.5, Math.PI, 4.0, 10.8, true);
+    this.addInteriorWindow(g, -13.3, Y0 + 7.4, 39.0, Math.PI / 2, 3.4, 10.2, true);
+    this.addInteriorWindow(g, 13.3, Y0 + 7.4, 39.0, -Math.PI / 2, 3.4, 10.2, true);
 
-    // Grand paneled walnut Judge's Bench
+    // Court Room Perimeter Windows (4 N, 4 S, 4 W, 4 E)
+    for (const wx of [-23.8, -18.2, 18.2, 23.8]) {
+      this.addInteriorWindow(g, wx, Y0 + 8.0, -30.9, 0, 3.5, 11.4, true);
+      this.addInteriorWindow(g, wx, Y0 + 8.0, 30.9, Math.PI, 3.5, 11.4, true);
+    }
+    for (const wz of [-25.0, -18.4, 18.4, 25.0]) {
+      this.addInteriorWindow(g, -26.7, Y0 + 8.0, wz, Math.PI / 2, 3.5, 11.4, true);
+      this.addInteriorWindow(g, 26.7, Y0 + 8.0, wz, -Math.PI / 2, 3.5, 11.4, true);
+    }
+
+    // North Jurors' Room (2 N, 1 E) + Wash rm (1 W)
+    this.addInteriorWindow(g, -3.9, Y0 + 7.4, -44.5, 0, 3.8, 10.4, true);
+    this.addInteriorWindow(g, 3.9, Y0 + 7.4, -44.5, 0, 3.8, 10.4, true);
+    this.addInteriorWindow(g, 14.0, Y0 + 7.4, -39.0, -Math.PI / 2, 3.4, 10.2, true);
+    this.addInteriorWindow(g, -14.0, Y0 + 7.4, -39.0, Math.PI / 2, 3.4, 10.2, true);
+
+    // West Jurors' Room (4 windows: 2 W, 1 N, 1 S)
+    this.addInteriorWindow(g, -40.5, Y0 + 7.4, -4.2, Math.PI / 2, 3.8, 10.4, true);
+    this.addInteriorWindow(g, -40.5, Y0 + 7.4, 4.2, Math.PI / 2, 3.8, 10.4, true);
+    this.addInteriorWindow(g, -35.0, Y0 + 7.4, -10.3, 0, 3.4, 10.2, true);
+    this.addInteriorWindow(g, -35.0, Y0 + 7.4, 10.3, Math.PI, 3.4, 10.2, true);
+
+    // Judges' Room (4 windows: 2 E, 1 N, 1 S)
+    this.addInteriorWindow(g, 40.5, Y0 + 7.4, -4.2, -Math.PI / 2, 3.8, 10.4, true);
+    this.addInteriorWindow(g, 40.5, Y0 + 7.4, 4.2, -Math.PI / 2, 3.8, 10.4, true);
+    this.addInteriorWindow(g, 35.0, Y0 + 7.4, -10.3, 0, 3.4, 10.2, true);
+    this.addInteriorWindow(g, 35.0, Y0 + 7.4, 10.3, Math.PI, 3.4, 10.2, true);
+
+    // ---- Grand Court Room Furnishings ----
+    // Elevated Judge's Dais & Bench (North-Center, facing South +Z; leaves x=+4.5 path to N. Jurors' Rm clear)
+    const daisH = 1.6;
     const benchY = Y0 + daisH;
-    this.addBox(g, walnutMat, 12.2, 4.1, 3.4, 0, benchY + 2.05, 35.2);
-    this.addBox(g, darkWalnutMat, 12.8, 0.35, 3.8, 0, benchY + 4.2, 35.2);
-    // Decorative recessed front panels & pilasters on Judge's Bench
-    for (const px of [-5.8, -2.0, 2.0, 5.8]) {
-      this.addBox(g, darkWalnutMat, 0.55, 3.8, 0.35, px, benchY + 2.0, 33.42);
+    this.addBox(g, m.darkWalnut, 14.0, daisH, 7.6, -4.2, Y0 + daisH / 2, -23.4);
+    // Steps up onto dais on east & west sides
+    for (const sx of [-11.8, 3.4]) {
+      this.addBox(g, m.walnut, 1.2, daisH * 0.5, 4.0, sx, Y0 + daisH * 0.25, -23.4);
     }
-    // Judge's high-back chair
-    this.addBox(g, darkWalnutMat, 2.3, 0.35, 2.1, 0, benchY + 1.8, 38.4);
-    this.addBox(g, darkWalnutMat, 2.3, 3.6, 0.35, 0, benchY + 3.6, 39.35);
-    this.addBox(g, darkWalnutMat, 0.35, 1.8, 0.35, 0, benchY + 0.9, 38.4);
+    // Judge's paneled mahogany/walnut bench
+    this.addBox(g, m.walnut, 10.6, 3.8, 2.6, -4.2, benchY + 1.9, -20.8);
+    this.addBox(g, m.darkWalnut, 11.2, 0.28, 3.1, -4.2, benchY + 3.9, -20.8);
+    this.addBox(g, m.bookRed, 1.2, 0.3, 0.9, -6.8, benchY + 4.2, -20.8);
+    this.addBox(g, m.bookTan, 1.1, 0.26, 0.85, -1.6, benchY + 4.18, -20.8);
+    // High-backed leather Judge's chair
+    this.addBox(g, m.leather, 2.4, 0.4, 2.2, -4.2, benchY + 1.7, -24.2);
+    this.addBox(g, m.leather, 2.3, 3.2, 0.38, -4.2, benchY + 3.3, -25.1);
+    this.addBox(g, m.darkWalnut, 0.45, 1.6, 0.45, -4.2, benchY + 0.8, -24.2);
 
-    // Gavel & sound block on Judge's Bench
-    const block = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.16, 12), darkWalnutMat);
-    block.position.set(-1.6, benchY + 4.44, 34.4);
-    g.add(block);
-    const gavelHead = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.55, 10), walnutMat);
-    gavelHead.rotation.z = Math.PI / 2;
-    gavelHead.position.set(-1.1, benchY + 4.52, 34.8);
-    g.add(gavelHead);
-    const gavelHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.0, 8), walnutMat);
-    gavelHandle.rotation.x = Math.PI / 2;
-    gavelHandle.position.set(-1.1, benchY + 4.48, 35.3);
-    g.add(gavelHandle);
+    // Framed Circuit Court plaque on North wall behind Judge's Bench
+    const courtPlaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.0, 1.65),
+      new THREE.MeshStandardMaterial({
+        map: plaqueTexture('CIRCUIT COURT · FRANKLIN COUNTY, ILLINOIS'),
+        roughness: 0.48,
+      }),
+    );
+    courtPlaque.position.set(-4.2, Y0 + 13.0, -30.85);
+    g.add(courtPlaque);
 
-    // Green banker's lamp on Judge's Bench (nod to Poor White Trash)
-    const jbLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.85, 10), greenLampMat);
-    jbLamp.rotation.z = Math.PI / 2;
-    jbLamp.position.set(2.4, benchY + 5.2, 34.6);
-    g.add(jbLamp);
-    this.addBox(g, brassMat, 0.12, 0.85, 0.12, 2.4, benchY + 4.78, 34.6);
-
-    // 48-Star American Flag on brass-eagle stand beside Judge's Bench
-    const flagBase = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 0.35, 12), brassMat);
-    flagBase.position.set(-7.6, benchY + 0.18, 38.6);
+    // Relaxed / Draped 48-Star Indoor U.S. Flag on brass-eagle stand beside Judge's Bench
+    const fx = -10.2;
+    const fz = -25.8;
+    const flagBase = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.88, 0.35, 12), m.brass);
+    flagBase.position.set(fx, benchY + 0.18, fz);
     g.add(flagBase);
-    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 10.5, 10), walnutMat);
-    flagPole.position.set(-7.6, benchY + 5.4, 38.6);
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 10.4, 10), m.walnut);
+    flagPole.position.set(fx, benchY + 5.35, fz);
     g.add(flagPole);
-    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), brassMat);
-    finial.position.set(-7.6, benchY + 10.8, 38.6);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), m.brass);
+    finial.position.set(fx, benchY + 10.7, fz);
     g.add(finial);
-    // Relaxed, resting indoor flag: the 48-star flag hangs from its hoist beside the staff and
-    // drapes downward in soft vertical folds instead of sticking straight out.
-    const drapeW = 4.4; // horizontal reach from the staff
+    const drapeW = 4.4;
     const drapeH = 3.0;
     const drapeGeo = new THREE.PlaneGeometry(drapeW, drapeH, 28, 14);
-    drapeGeo.translate(drapeW / 2, 0, 0); // hoist edge at local x = 0
+    drapeGeo.translate(drapeW / 2, 0, 0);
     {
       const pos = drapeGeo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
         const y = pos.getY(i);
-        const u = Math.max(0, x / drapeW); // 0 hoist -> 1 fly
-        const v = y / drapeH + 0.5; // 0 bottom -> 1 top
-        // gravity drape: the cloth sags progressively toward the fly edge, more at the loose bottom
+        const u = Math.max(0, x / drapeW);
+        const v = y / drapeH + 0.5;
         const sag = 3.6 * Math.pow(u, 1.2) + 0.7 * u * (1 - v);
-        // soft vertical pleats that deepen toward the bottom and the fly
-        const fold = Math.sin(u * Math.PI * 5.0) * (0.10 + 0.20 * u) * (1.15 - 0.35 * v)
-          + Math.sin(u * Math.PI * 9.0 + 0.7) * 0.035 * u;
-        // cloth pulls in slightly toward the staff as it falls
+        const fold =
+          Math.sin(u * Math.PI * 5.0) * (0.1 + 0.2 * u) * (1.15 - 0.35 * v) +
+          Math.sin(u * Math.PI * 9.0 + 0.7) * 0.035 * u;
         const pull = 1.5 * Math.pow(u, 1.5);
         pos.setXYZ(i, x - pull, y - sag, fold);
       }
@@ -1069,146 +1184,105 @@ export class CourthouseInterior {
       drapeGeo,
       new THREE.MeshStandardMaterial({ map: flag48Texture(), side: THREE.DoubleSide, roughness: 0.78 }),
     );
-    flagMesh.position.set(-7.6 + 0.12, benchY + 10.15 - drapeH / 2, 38.6);
-    flagMesh.rotation.y = 0.24;
+    flagMesh.position.set(fx + 0.12, benchY + 10.1 - drapeH / 2, fz);
+    flagMesh.rotation.y = -0.22;
     g.add(flagMesh);
 
-    // Framed seal / plaque on the south wall behind Judge's Bench
-    this.addBox(g, darkWalnutMat, 11.4, 2.2, 0.3, 0, Y0 + 13.5, Z1 - 0.2);
-    const courtPlaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(10.6, 1.65),
-      new THREE.MeshStandardMaterial({
-        map: signTexture('CIRCUIT COURT · FRANKLIN COUNTY', '#23180f', '#e9d292'),
-        roughness: 0.45,
-      }),
-    );
-    courtPlaque.rotation.y = Math.PI;
-    courtPlaque.position.set(0, Y0 + 13.5, Z1 - 0.38);
-    g.add(courtPlaque);
+    // Witness Box (east of Judge's Bench)
+    this.addBox(g, m.walnut, 3.8, 3.2, 3.8, 7.6, Y0 + 1.6, -20.5);
+    this.addBox(g, m.darkWalnut, 4.1, 0.24, 4.1, 7.6, Y0 + 3.25, -20.5);
+    this.addChair(g, 7.6, Y0, -21.0, 0);
 
-    // ---- Witness Box (East side of Judge's Bench) ----
-    const witX = 11.5;
-    const witZ = 33.0;
-    this.addBox(g, darkWalnutMat, 4.4, 1.0, 4.4, witX, Y0 + 0.5, witZ);
-    this.addBox(g, walnutMat, 4.4, 3.2, 0.32, witX, Y0 + 2.6, witZ - 2.05);
-    this.addBox(g, walnutMat, 0.32, 3.2, 4.4, witX - 2.05, Y0 + 2.6, witZ);
-    this.addBox(g, walnutMat, 0.32, 3.2, 4.4, witX + 2.05, Y0 + 2.6, witZ);
-    this.addBox(g, darkWalnutMat, 1.8, 1.6, 1.6, witX, Y0 + 1.8, witZ + 0.4);
-
-    // ---- Clerk's Desk (in front of Judge's Bench) ----
-    this.addBox(g, walnutMat, 6.2, 3.0, 2.6, 0, Y0 + 1.5, 29.8);
-    this.addBox(g, darkWalnutMat, 6.6, 0.22, 2.9, 0, Y0 + 3.1, 29.8);
-
-    // ---- Two Counsel Tables with Chairs ----
-    const addChair = (cx: number, cz: number, rotY: number) => {
-      const ch = new THREE.Group();
-      ch.position.set(cx, Y0, cz);
-      ch.rotation.y = rotY;
-      this.addBox(ch, walnutMat, 1.65, 0.2, 1.65, 0, 1.65, 0);
-      this.addBox(ch, darkWalnutMat, 1.65, 1.8, 0.18, 0, 2.6, -0.76);
-      for (const lx of [-0.68, 0.68]) {
-        for (const lz of [-0.68, 0.68]) {
-          this.addBox(ch, darkWalnutMat, 0.16, 1.65, 0.16, lx, 0.82, lz);
-        }
-      }
-      g.add(ch);
-    };
-
-    for (const tx of [-7.5, 7.5]) {
-      this.addBox(g, darkWalnutMat, 7.4, 0.24, 3.4, tx, Y0 + 2.95, 22.8);
-      for (const lx of [tx - 3.2, tx + 3.2]) {
-        for (const lz of [21.4, 24.2]) {
-          this.addBox(g, walnutMat, 0.24, 2.95, 0.24, lx, Y0 + 1.48, lz);
-        }
-      }
-      // Legal pads & law books
-      this.addBox(g, new THREE.MeshStandardMaterial({ color: 0xf4e8c0, roughness: 0.85 }), 1.0, 0.08, 1.3, tx - 1.5, Y0 + 3.11, 22.8);
-      this.addBox(g, new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.7 }), 1.2, 0.3, 1.5, tx + 1.8, Y0 + 3.22, 22.6);
-      addChair(tx - 1.8, 20.1, 0);
-      addChair(tx + 1.8, 20.1, 0);
+    // Jury Box (West side, 2 tiered rows of 6 oak chairs = 12 jurors)
+    this.addBox(g, m.walnut, 6.2, 0.6, 14.4, -20.2, Y0 + 0.3, -10.8);
+    this.addBox(g, m.walnut, 3.1, 0.6, 14.4, -21.8, Y0 + 0.9, -10.8);
+    this.addBox(g, m.darkWalnut, 0.3, 3.1, 14.6, -17.0, Y0 + 1.55, -10.8);
+    for (let j = 0; j < 6; j++) {
+      const jz = -16.6 + j * 2.32;
+      this.addChair(g, -18.8, Y0 + 0.6, jz, Math.PI / 2);
+      this.addChair(g, -21.8, Y0 + 1.2, jz, Math.PI / 2);
     }
 
-    // ---- Enclosed Wooden Jury Box (West side, x = -22..-14, z = 18..33) ----
-    this.addBox(g, darkWalnutMat, 7.6, 0.7, 15.2, -18.2, Y0 + 0.35, 25.5);
-    this.addBox(g, darkWalnutMat, 3.8, 0.7, 15.2, -20.1, Y0 + 1.05, 25.5); // elevated back row
-    // Paneled front & end railings of jury box
-    this.addBox(g, walnutMat, 0.32, 3.3, 15.2, -14.4, Y0 + 2.35, 25.5);
-    this.addBox(g, darkWalnutMat, 0.55, 0.26, 15.6, -14.4, Y0 + 4.05, 25.5);
-    this.addBox(g, walnutMat, 7.6, 3.3, 0.32, -18.2, Y0 + 2.35, 17.9);
-    this.addBox(g, walnutMat, 7.6, 3.3, 0.32, -18.2, Y0 + 2.35, 33.1);
-    // 12 wooden juror chairs (2 rows x 6)
-    for (let r = 0; r < 2; r++) {
-      const jx = r === 0 ? -16.4 : -19.8;
-      const jy = r === 0 ? 0.7 : 1.4;
-      for (let c = 0; c < 6; c++) {
-        const jz = 19.6 + c * 2.35;
-        const jc = new THREE.Group();
-        jc.position.set(jx, Y0 + jy, jz);
-        jc.rotation.y = Math.PI / 2;
-        this.addBox(jc, walnutMat, 1.5, 0.18, 1.5, 0, 1.55, 0);
-        this.addBox(jc, darkWalnutMat, 1.5, 1.7, 0.18, 0, 2.45, -0.68);
-        this.addBox(jc, darkWalnutMat, 0.22, 1.55, 0.22, 0, 0.78, 0);
-        g.add(jc);
-      }
+    // Counsel Tables (Prosecution & Defense)
+    for (const cx of [-6.8, 6.8]) {
+      this.addBox(g, m.oakDesk, 8.2, 0.24, 3.6, cx, Y0 + 2.6, -10.5);
+      this.addBox(g, m.blotter, 5.4, 0.04, 2.2, cx, Y0 + 2.74, -10.5);
+      for (const dx of [-3.6, 3.6]) for (const dz of [-1.4, 1.4]) this.addBox(g, m.walnut, 0.24, 2.5, 0.24, cx + dx, Y0 + 1.25, -10.5 + dz);
+      this.addChair(g, cx - 2.0, Y0, -8.0, Math.PI);
+      this.addChair(g, cx + 2.0, Y0, -8.0, Math.PI);
     }
 
-    // ---- Spectator Railing ("The Bar") with Swinging Gate at z = 15.5 ----
-    const barZ = 15.5;
-    for (const [x0, x1] of [[-23.5, -2.6], [2.6, 23.5]] as const) {
-      const len = x1 - x0;
-      const cx = (x0 + x1) / 2;
-      this.addBox(g, darkWalnutMat, len, 0.26, 0.36, cx, Y0 + 3.2, barZ);
-      this.addBox(g, darkWalnutMat, len, 0.26, 0.32, cx, Y0 + 0.35, barZ);
-      const count = Math.floor(len / 0.85);
-      for (let i = 0; i <= count; i++) {
-        const bx = x0 + (len * i) / count;
-        const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.7, 8), walnutMat);
-        bal.position.set(bx, Y0 + 1.75, barZ);
-        g.add(bal);
+    // Walnut Bar Railing dividing Well of the Court from Spectator Gallery (z = -2.2)
+    for (const [x0, x1] of [[-26.5, -3.4], [3.4, 26.5]] as const) {
+      const w = x1 - x0;
+      this.addBox(g, m.darkWalnut, w, 0.26, 0.32, (x0 + x1) / 2, Y0 + 3.2, -2.2);
+      this.addBox(g, m.walnut, w, 0.3, 0.3, (x0 + x1) / 2, Y0 + 0.35, -2.2);
+      const posts = Math.floor(w / 1.4);
+      for (let i = 0; i <= posts; i++) {
+        this.addBox(g, m.walnut, 0.14, 2.8, 0.14, x0 + (i * w) / posts, Y0 + 1.75, -2.2);
       }
     }
-    // Newel posts flanking center gate
-    for (const gx of [-2.6, 2.6]) {
-      this.addBox(g, darkWalnutMat, 0.55, 3.6, 0.55, gx, Y0 + 1.8, barZ);
-    }
-    // Swinging gate slightly ajar
-    const gate = new THREE.Group();
-    gate.position.set(-2.5, Y0, barZ);
-    gate.rotation.y = -0.55;
-    this.addBox(gate, walnutMat, 2.3, 2.8, 0.18, 1.15, 1.65, 0);
-    g.add(gate);
+    this.addBox(g, m.darkWalnut, 0.45, 3.6, 0.45, -3.4, Y0 + 1.8, -2.2);
+    this.addBox(g, m.darkWalnut, 0.45, 3.6, 0.45, 3.4, Y0 + 1.8, -2.2);
 
-    // ---- Spectator Pews / Benches (4 rows on each side of center aisle) ----
-    for (const pz of [1.2, 4.8, 8.4, 12.0]) {
+    // Spectator Gallery Pews (5 rows on each side of center aisle, facing North toward Judge)
+    for (const pz of [3.0, 7.6, 12.2, 16.8, 21.4]) {
       for (const side of [-1, 1]) {
-        const pewX = side * 12.2;
-        const pewW = 16.5;
+        const px = side * 13.8;
+        const pw = 18.8;
         const pew = new THREE.Group();
-        pew.position.set(pewX, Y0, pz);
-        // Seat plank
-        this.addBox(pew, walnutMat, pewW, 0.22, 1.65, 0, 1.55, 0);
-        // Angled backrest facing Judge (+Z)
-        const back = this.addBox(pew, darkWalnutMat, pewW, 1.9, 0.22, 0, 2.5, -0.78);
-        back.rotation.x = -0.14;
-        // Carved end supports + center leg
-        for (const ex of [-pewW / 2 + 0.18, 0, pewW / 2 - 0.18]) {
-          this.addBox(pew, darkWalnutMat, 0.3, 3.2, 1.8, ex, 1.6, -0.05);
+        pew.position.set(px, Y0, pz);
+        this.addBox(pew, m.walnut, pw, 0.22, 1.65, 0, 1.55, 0);
+        const back = this.addBox(pew, m.darkWalnut, pw, 1.9, 0.22, 0, 2.5, 0.78);
+        back.rotation.x = 0.14;
+        for (const ex of [-pw / 2 + 0.18, 0, pw / 2 - 0.18]) {
+          this.addBox(pew, m.darkWalnut, 0.3, 3.2, 1.8, ex, 1.6, 0.05);
         }
         g.add(pew);
       }
     }
 
-    // ---- Hanging Brass-and-Milk-Glass Schoolhouse Chandeliers (2 rows of 3) ----
-    for (const cz of [6, 19, 32]) {
-      for (const cx of [-10, 10]) {
-        this.addHangingGlobe(g, brassMat, globeMat, cx, YTOP, cz, 6.2, true, 28, 52);
-      }
+    // ---- Wing Room Furnishings (2nd Floor) ----
+    // North Jurors' Room: deliberation table + chairs + shelving
+    this.addBox(g, m.oakDesk, 11.0, 0.24, 3.8, 2.2, Y0 + 2.6, -38.5);
+    for (const dx of [-4.8, 4.8]) for (const dz of [-1.5, 1.5]) this.addBox(g, m.walnut, 0.24, 2.5, 0.24, 2.2 + dx, Y0 + 1.25, -38.5 + dz);
+    for (const cx of [-1.5, 2.2, 5.9]) {
+      this.addChair(g, cx, Y0, -35.8, Math.PI);
+      this.addChair(g, cx, Y0, -41.2, 0);
+    }
+    this.addBox(g, m.porcelain, 2.0, 0.55, 1.5, -11.5, Y0 + 2.8, -43.2);
+
+    // West Jurors' Room: deliberation table + chairs
+    this.addBox(g, m.oakDesk, 4.2, 0.24, 9.6, -34.2, Y0 + 2.6, 0.5);
+    for (const dx of [-1.6, 1.6]) for (const dz of [-4.2, 4.2]) this.addBox(g, m.walnut, 0.24, 2.5, 0.24, -34.2 + dx, Y0 + 1.25, 0.5 + dz);
+    for (const cz of [-2.4, 0.5, 3.4]) {
+      this.addChair(g, -31.4, Y0, cz, -Math.PI / 2);
+      this.addChair(g, -37.0, Y0, cz, Math.PI / 2);
     }
 
-    // Warm directional daylight through courtroom arched windows
-    const sun = new THREE.DirectionalLight(0xffe7bd, 1.25);
-    sun.position.set(-34, Y0 + 26, 22);
-    sun.target.position.set(6, Y0 + 2, 24);
+    // Judges' Room (East Wing): Judge's walnut desk, law bookshelves, leather armchair
+    this.addDesk(g, 35.0, Y0, 1.5, -Math.PI / 2);
+    this.addChair(g, 37.2, Y0, 1.5, -Math.PI / 2);
+    this.addChair(g, 31.4, Y0, 0.5, Math.PI / 2);
+    this.addChair(g, 31.4, Y0, 3.0, Math.PI / 2);
+    this.addVaultShelf(g, 34.0, Y0, -9.2, 9.5, 0);
+    this.addVaultShelf(g, 34.0, Y0, 9.2, 9.5, Math.PI);
+
+    // ---- 2nd Floor Chandeliers & Daylight ----
+    for (const cz of [-19, -5, 9, 23]) {
+      for (const cx of [-11.5, 11.5]) {
+        const lit = cz === -19 || cz === 9;
+        this.addHangingGlobe(g, cx, Y0 + HC, cz, 4.8, lit, 26, 56);
+      }
+    }
+    this.addHangingGlobe(g, 0, Y0 + HW, 38.2, 3.2, true, 18, 34);
+    this.addHangingGlobe(g, 2.2, Y0 + HW, -38.5, 3.2, true, 16, 32);
+    this.addHangingGlobe(g, -34.2, Y0 + HW, 0, 3.2, true, 16, 32);
+    this.addHangingGlobe(g, 34.2, Y0 + HW, 0, 3.2, true, 16, 32);
+
+    const sun = new THREE.DirectionalLight(0xffe8c2, 1.15);
+    sun.position.set(-36, Y0 + 28, 18);
+    sun.target.position.set(4, Y0 + 2, -8);
     g.add(sun);
     g.add(sun.target);
 
@@ -1216,8 +1290,8 @@ export class CourthouseInterior {
   }
 
   /**
-   * Resolves first-person walking movement inside the Courthouse, including smooth
-   * continuous floor height interpolation while walking up or down the spiral staircase!
+   * Resolves first-person walking movement across the entire 1941 WPA 1st & 2nd floor plans,
+   * including smooth continuous elevation on BOTH twin curved walnut spiral staircases.
    */
   resolveMove(
     x: number,
@@ -1227,68 +1301,131 @@ export class CourthouseInterior {
     nz: number,
   ): { x: number; y: number; z: number } {
     const tryPos = (tx: number, tz: number): { ok: boolean; y: number } => {
-      // 1) 1st Floor Hallway & Records Vault (y < 4.5)
+      // ---- 1) FIRST FLOOR (y < 4.5) ----
       if (y < 4.5) {
-        // Main hallway
-        if (tx >= -8.8 && tx <= 8.8 && tz >= -10.8 && tz <= 24.4) {
-          // Avoid Court Docket desk
-          if (tx < -4.2 && tz > 5.4 && tz < 13.8) return { ok: false, y: 0 };
+        // Central N-S Hallway (x: -6.1..6.1, z: -43.5..43.5)
+        if (tx >= -6.1 && tx <= 6.1 && tz >= -43.5 && tz <= 43.5) {
           return { ok: true, y: 0 };
         }
-        // Vault doorway + Records Vault interior
-        if (tx >= 8.2 && tx <= 21.8 && tz >= -4.2 && tz <= 8.2) {
-          // Doorway throat check
-          if (tx < 10.8 && (tz < -0.5 || tz > 4.5)) return { ok: false, y: 0 };
+        // South vestibule entry throat to West & East spiral stairs (z = 32.5..37.2)
+        if (Math.abs(tx) <= 8.8 && tz >= 32.2 && tz <= 37.5) {
+          return { ok: true, y: 0 };
+        }
+        // West & East Wash Rooms + doorways (z: -43.5..-32.2)
+        if (tz >= -43.5 && tz <= -32.2 && Math.abs(tx) >= 5.5 && Math.abs(tx) <= 13.4) {
+          if (Math.abs(tx) < 8.4 && Math.abs(tz - -37.5) > 1.8) return { ok: false, y: 0 };
+          return { ok: true, y: 0 };
+        }
+        // County Clerk's Office (West) & Circuit Clerk's Office (East) + doorways (z: -30.2..-11.6)
+        if (tz >= -30.2 && tz <= -11.6 && Math.abs(tx) >= 5.5 && Math.abs(tx) <= 25.8) {
+          if (Math.abs(tx) < 8.5 && Math.abs(tz - -21.0) > 2.3) return { ok: false, y: 0 };
+          // Public counters at x = ±13, z = -26.5..-15.5
+          if (Math.abs(Math.abs(tx) - 13.0) < 1.6 && tz > -26.6 && tz < -15.4) return { ok: false, y: 0 };
+          return { ok: true, y: 0 };
+        }
+        // Vault doorway throats (z = -12.2..-9.2, x = ±17.5 ± 2.0)
+        if (tz >= -12.2 && tz <= -9.2 && Math.abs(Math.abs(tx) - 17.5) <= 2.1) {
+          return { ok: true, y: 0 };
+        }
+        // Inner Vaults (Co. Clk. East Vault & Cir. Clk. South Vault: |x| = 9.5..26.0, z = -9.6..9.6)
+        if (tz >= -9.6 && tz <= 9.6 && Math.abs(tx) >= 9.6 && Math.abs(tx) <= 26.0) {
           // Center vault reading table
-          if (tx > 14.3 && tx < 18.7 && tz > -1.2 && tz < 5.2) return { ok: false, y: 0 };
+          if (Math.abs(Math.abs(tx) - 17.2) < 3.5 && Math.abs(tz) < 2.1) return { ok: false, y: 0 };
+          return { ok: true, y: 0 };
+        }
+        // Archway throats between Inner & Outer Vaults (|x| = 25.5..28.5, |z| <= 2.7)
+        if (Math.abs(tz) <= 2.7 && Math.abs(tx) >= 25.5 && Math.abs(tx) <= 28.5) {
+          return { ok: true, y: 0 };
+        }
+        // Outer Vaults (Co. Clk. West Vault & Cir. Clk. East Vault: |x| = 28.0..38.4, z = -7.6..7.6)
+        if (tz >= -7.6 && tz <= 7.6 && Math.abs(tx) >= 28.0 && Math.abs(tx) <= 38.4) {
+          return { ok: true, y: 0 };
+        }
+        // Tax Commission Office (West, z: 11.6..30.2)
+        if (tz >= 11.6 && tz <= 30.2 && tx <= -5.5 && tx >= -25.8) {
+          if (tx > -8.5 && Math.abs(tz - 21.0) > 2.3) return { ok: false, y: 0 };
+          // Center tax-roll table
+          if (tx > -22.8 && tx < -12.2 && tz > 18.6 && tz < 23.4) return { ok: false, y: 0 };
+          return { ok: true, y: 0 };
+        }
+        // Sheriff's Office (East, z: 11.6..24.0)
+        if (tz >= 11.6 && tz <= 24.0 && tx >= 5.5 && tx <= 25.8) {
+          if (tx < 8.5 && Math.abs(tz - 18.0) > 2.2) return { ok: false, y: 0 };
+          if (tx > 17.5 && tx < 21.5 && tz > 15.0 && tz < 21.0) return { ok: false, y: 0 };
+          return { ok: true, y: 0 };
+        }
+        // Sheriff's South Room doorway & interior (z: 23.6..30.2, x: 8.4..25.8)
+        if (tz >= 23.6 && tz <= 30.2 && tx >= 8.4 && tx <= 25.8) {
+          if (tz < 25.6 && Math.abs(tx - 15.0) > 1.8) return { ok: false, y: 0 };
           return { ok: true, y: 0 };
         }
       }
 
-      // 2) Spiral Staircase zone (connects Floor 1 y=0 to Floor 2 y=14)
-      const dx = tx - STAIR_CX;
-      const dz = tz - STAIR_CZ;
-      const r = Math.hypot(dx, dz);
-      if (r >= STAIR_R_INNER + 0.5 && r <= STAIR_R_OUTER - 0.3) {
-        const ang = Math.atan2(dz, dx);
-        const prog = stairAngleToProgress(ang);
-        if (prog >= -0.06 && prog <= 1.06) {
-          const clamped = Math.max(0, Math.min(1, prog));
-          const sy = STAIR_FLOOR1_Y + clamped * (STAIR_FLOOR2_Y - STAIR_FLOOR1_Y);
-          // Prevent teleporting across the stairwell gap between Floor 1 and Floor 2
-          if (Math.abs(sy - y) < 3.6) {
-            return { ok: true, y: sy };
+      // ---- 2) TWIN SPIRAL STAIRCASES (connect Floor 1 y=0 to Floor 2 y=14) ----
+      for (const [cx, isWest] of [[STAIR_W_CX, true], [STAIR_E_CX, false]] as const) {
+        const dx = tx - cx;
+        const dz = tz - STAIR_CZ;
+        const r = Math.hypot(dx, dz);
+        if (r >= STAIR_R_INNER + 0.35 && r <= STAIR_R_OUTER - 0.15) {
+          const ang = Math.atan2(dz, dx);
+          const prog = isWest ? westStairAngleToProgress(ang) : eastStairAngleToProgress(ang);
+          if (prog >= -0.08 && prog <= 1.08) {
+            const clamped = Math.max(0, Math.min(1, prog));
+            const sy = STAIR_FLOOR1_Y + clamped * (STAIR_FLOOR2_Y - STAIR_FLOOR1_Y);
+            if (Math.abs(sy - y) < 3.8) {
+              return { ok: true, y: sy };
+            }
           }
         }
       }
 
-      // 3) 2nd Floor Landing & Courtroom (y > 10.5)
-      if (y > 10.5) {
-        // 2nd Floor Landing (z = -12.5..-4)
-        if (tx >= -8.8 && tx <= 8.8 && tz >= -12.2 && tz <= -3.5) {
-          // Keep west/south of the open stairwell east railing
-          if (tx > 1.8 && tz < -10.8) return { ok: false, y: 14 };
+      // ---- 3) SECOND FLOOR (y > 10.2) ----
+      if (y > 10.2) {
+        // South Landing center bridge + south walkway behind stairwells
+        if (tz >= 31.0 && tz <= 43.8 && Math.abs(tx) <= 12.6) {
+          // Keep out of the two open stairwells (x = ±6.0..±13.0, z = 32.0..40.4)
+          const inWell = Math.abs(tx) > 5.0 && tz < 40.4;
+          if (!inWell) return { ok: true, y: 14 };
+        }
+        // Court Room south double doorway throat
+        if (Math.abs(tx) <= 3.6 && tz >= 29.8 && tz <= 32.5) {
           return { ok: true, y: 14 };
         }
-        // Courtroom doorway throat
-        if (tx >= -3.8 && tx <= 3.8 && tz >= -4.8 && tz <= -2.5) {
-          return { ok: true, y: 14 };
-        }
-        // Courtroom interior (x: -22.5..22.5, z: -3.2..40.5)
-        if (tx >= -22.5 && tx <= 22.5 && tz >= -3.2 && tz <= 40.5) {
-          // Avoid Judge's Bench solid body
-          if (tx > -6.8 && tx < 6.8 && tz > 33.0 && tz < 37.4) return { ok: false, y: 14 };
-          // Avoid Jury Box enclosure
-          if (tx < -13.6 && tz > 17.2 && tz < 33.6) return { ok: false, y: 14 };
+        // Grand Court Room interior (x: -26.0..26.0, z: -30.2..30.2)
+        if (tx >= -26.0 && tx <= 26.0 && tz >= -30.2 && tz <= 30.2) {
+          // Avoid Judge's Bench solid front
+          if (tx > -9.8 && tx < 1.4 && tz > -22.5 && tz < -19.0) return { ok: false, y: 14 };
           // Avoid Witness Box
-          if (tx > 9.0 && tx < 14.0 && tz > 30.6 && tz < 35.4) return { ok: false, y: 14 };
+          if (tx > 5.2 && tx < 10.0 && tz > -22.8 && tz < -18.2) return { ok: false, y: 14 };
+          // Avoid Jury Box
+          if (tx < -16.4 && tz > -18.4 && tz < -3.2) return { ok: false, y: 14 };
           // Avoid Counsel Tables
-          if (tz > 20.6 && tz < 25.0 && ((tx > -11.6 && tx < -3.4) || (tx > 3.4 && tx < 11.6))) {
+          if (tz > -12.8 && tz < -8.2 && ((tx > -11.4 && tx < -2.2) || (tx > 2.2 && tx < 11.4))) {
             return { ok: false, y: 14 };
           }
-          // Step up onto Judge's Dais if walking behind/beside bench
-          const onDais = tx > -9.2 && tx < 9.2 && tz > 33.6 && tz < 40.6;
-          return { ok: true, y: onDais ? 16.0 : 14.0 };
+          // Bar rail at z = -2.2 (open gate x = -3.0..3.0)
+          if (Math.abs(tz - -2.2) < 0.7 && Math.abs(tx) > 3.0) return { ok: false, y: 14 };
+          // Step up onto Judge's Dais if walking behind bench
+          const onDais = tx > -11.2 && tx < 2.8 && tz > -27.2 && tz < -22.2;
+          return { ok: true, y: onDais ? 15.6 : 14.0 };
+        }
+        // North Jurors' Room doorway & interior (z: -43.8..-30.0)
+        if (tz >= -43.8 && tz <= -30.0 && tx >= -13.5 && tx <= 13.5) {
+          if (tz > -32.2 && Math.abs(tx - 4.5) > 2.0) return { ok: false, y: 14 };
+          // Wash rm partition at x = -8.5, z = -44..-37.2
+          if (tx < -8.0 && tz < -36.8 && Math.abs(tx - -8.5) < 0.7) return { ok: false, y: 14 };
+          // Deliberation table
+          if (tx > -3.6 && tx < 8.0 && tz > -40.8 && tz < -36.2) return { ok: false, y: 14 };
+          return { ok: true, y: 14 };
+        }
+        // West Jurors' Room & Judges' Room doorways & interiors (|x| = 25.6..39.6, z = -9.8..9.8)
+        if (tz >= -9.8 && tz <= 9.8 && Math.abs(tx) >= 25.6 && Math.abs(tx) <= 39.6) {
+          if (Math.abs(tx) < 28.4 && Math.abs(tz - -4.0) > 2.0) return { ok: false, y: 14 };
+          // West Jurors' table
+          if (tx < -31.8 && tx > -36.6 && tz > -4.6 && tz < 5.6) return { ok: false, y: 14 };
+          // Judges' desk
+          if (tx > 32.8 && tx < 37.2 && tz > -1.4 && tz < 4.4) return { ok: false, y: 14 };
+          return { ok: true, y: 14 };
         }
       }
 

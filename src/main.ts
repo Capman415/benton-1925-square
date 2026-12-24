@@ -258,13 +258,13 @@ function exitCourthouse(): void {
 }
 
 function nearCourthouseEntrance(): boolean {
-  const nearSouth = Math.abs(player.x) < 15 && player.z > 35 && player.z < 55;
-  const nearNorth = Math.abs(player.x) < 15 && player.z < -35 && player.z > -55;
+  const nearSouth = Math.abs(player.x) < 15 && player.z > 43 && player.z < 62;
+  const nearNorth = Math.abs(player.x) < 15 && player.z < -43 && player.z > -62;
   return nearSouth || nearNorth;
 }
 
 function nearInteriorExit(): boolean {
-  return player.y < 3 && Math.abs(player.x) < 9 && player.z > 18;
+  return player.y < 3 && Math.abs(player.x) < 9 && (player.z > 38.5 || player.z < -38.5);
 }
 
 hud.onLandmark = (id) => {
