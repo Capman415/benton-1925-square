@@ -144,11 +144,11 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
     }
   }
 
-  // 4) Signature 1924 Projecting Rectangular Marquee
-  const marqueeW = 40.5;
-  const marqueeD = 12.2;
+  // 4) Signature 1924 Projecting Rectangular Marquee (crisp 8 ft sidewalk canopy matching archival photo)
+  const marqueeW = 38.0;
+  const marqueeD = 8.0;
   const marqueeY = 13.8;
-  const marqueeZ = 169.0;
+  const marqueeZ = 171.2;
 
   const marquee = new THREE.Mesh(
     new THREE.BoxGeometry(marqueeW, 4.2, marqueeD),
@@ -163,10 +163,10 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
   const crestBar = new THREE.Mesh(new THREE.BoxGeometry(marqueeW + 0.8, 0.5, 0.8), darkIron);
   crestBar.position.set(198, marqueeY + 2.35, marqueeZ - marqueeD / 2 + 0.2);
   group.add(crestBar);
-  for (let i = 0; i < 24; i++) {
-    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.9, 8), darkIron);
+  for (let i = 0; i < 22; i++) {
+    const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.8, 8), darkIron);
     sc.rotation.x = Math.PI / 2;
-    sc.position.set(178.4 + i * 1.7, marqueeY + 2.65, marqueeZ - marqueeD / 2 + 0.15);
+    sc.position.set(179.8 + i * 1.73, marqueeY + 2.6, marqueeZ - marqueeD / 2 + 0.15);
     group.add(sc);
   }
 
@@ -198,19 +198,25 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
     group.add(sf);
   }
 
-  // Warm illuminated marquee soffit ceiling underneath
+  // Coffered warm-cream marquee soffit ceiling underneath
   const soffit = new THREE.Mesh(
     new THREE.PlaneGeometry(marqueeW - 1.2, marqueeD - 1.2),
     new THREE.MeshStandardMaterial({
-      color: 0xf7e6be,
+      color: 0xe8dcc2,
       emissive: 0xffcc66,
-      emissiveIntensity: 0.35,
-      roughness: 0.4,
+      emissiveIntensity: 0.22,
+      roughness: 0.55,
     }),
   );
   soffit.rotation.x = Math.PI / 2;
   soffit.position.set(198, marqueeY - 2.14, marqueeZ);
   group.add(soffit);
+  // Subtle dark-iron coffer ribs across the marquee underside
+  for (const cx of [-12, -4, 4, 12]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, marqueeD - 0.8), darkIron);
+    rib.position.set(198 + cx, marqueeY - 2.18, marqueeZ);
+    group.add(rib);
+  }
 
   // Diagonal iron tie-rods supporting the marquee from the brick facade
   for (const rx of [181, 215]) {
@@ -232,8 +238,8 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
     emissiveIntensity: 0.35,
   });
   const bulbGeo = new THREE.SphereGeometry(0.24, 6, 6);
-  for (let i = 0; i < 24; i++) {
-    const bx = 178.4 + i * 1.7;
+  for (let i = 0; i < 22; i++) {
+    const bx = 179.8 + i * 1.73;
     const topB = new THREE.Mesh(bulbGeo, bulbMat);
     topB.position.set(bx, marqueeY + 2.02, marqueeZ - marqueeD / 2 - 0.16);
     group.add(topB);
@@ -271,23 +277,39 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
   lobbyDoors.rotation.y = Math.PI;
   group.add(lobbyDoors);
 
-  // Central octagonal wood-and-glass ticket booth
-  const boothBase = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.5, 3.6, 8), woodTrim);
-  boothBase.position.set(198, 1.8, 170.2);
+  // Central 1924 glass-and-brass octagonal ticket booth tucked neatly under the marquee
+  const boothZ = 172.0;
+  const brassTrim = new THREE.MeshStandardMaterial({ color: 0xc99a3c, roughness: 0.34, metalness: 0.72 });
+  const boothBase = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.1, 3.3, 8), woodTrim);
+  boothBase.position.set(198, 1.65, boothZ);
   group.add(boothBase);
+  const boothSill = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 0.22, 8), stone);
+  boothSill.position.set(198, 3.38, boothZ);
+  group.add(boothSill);
   const boothGlass = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.25, 2.25, 3.8, 8),
+    new THREE.CylinderGeometry(1.85, 1.85, 3.4, 8),
     new THREE.MeshStandardMaterial({
-      color: 0x3b4f5e,
-      emissive: 0x553810,
-      emissiveIntensity: 0.25,
-      roughness: 0.2,
+      color: 0xe6c88a,
+      emissive: 0xffc864,
+      emissiveIntensity: 0.42,
+      roughness: 0.18,
+      transparent: true,
+      opacity: 0.72,
     }),
   );
-  boothGlass.position.set(198, 5.5, 170.2);
+  boothGlass.position.set(198, 5.15, boothZ);
   group.add(boothGlass);
-  const boothCap = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.7, 1.4, 8), darkIron);
-  boothCap.position.set(198, 8.1, 170.2);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4 + Math.PI / 8;
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.55, 0.14), brassTrim);
+    mull.position.set(198 + Math.cos(a) * 1.9, 5.15, boothZ + Math.sin(a) * 1.9);
+    group.add(mull);
+  }
+  const boothCornice = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.1, 0.38, 8), brassTrim);
+  boothCornice.position.set(198, 7.05, boothZ);
+  group.add(boothCornice);
+  const boothCap = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.15, 1.0, 8), darkIron);
+  boothCap.position.set(198, 7.72, boothZ);
   group.add(boothCap);
 
   // Feature film banner ("The Perfect Flapper with Colleen Moore") under marquee
@@ -301,7 +323,7 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
 
   // 6) Ornate Classical Pedimented "SCHOOL PALS" Poster Showcase at Left (exact 1924 photo detail!)
   const caseG = new THREE.Group();
-  caseG.position.set(221.2, 0, 172.0);
+  caseG.position.set(219.8, 0, 174.4);
   caseG.rotation.y = Math.PI;
 
   const caseBody = new THREE.Mesh(new THREE.BoxGeometry(6.8, 12.6, 1.6), stone);
@@ -374,21 +396,21 @@ export function buildCapitolDetails(bank: TextureBank): CapitolBuild {
 
   // Right-side showcase: "THE GOLD RUSH" (1925)
   const goldRushFile = 'theatre-goldrush-1925.jpg';
-  const rightCase = new THREE.Mesh(new THREE.BoxGeometry(5.4, 10.6, 1.2), darkIron);
-  rightCase.position.set(174.8, 5.3, 172.0);
+  const rightCase = new THREE.Mesh(new THREE.BoxGeometry(5.0, 10.4, 0.9), darkIron);
+  rightCase.position.set(176.2, 5.2, 174.3);
   group.add(rightCase);
   const rightBrass = new THREE.Mesh(new THREE.BoxGeometry(4.85, 9.85, 0.18), brassFrame);
-  rightBrass.position.set(174.8, 5.3, 171.38);
+  rightBrass.position.set(176.2, 5.2, 173.82);
   group.add(rightBrass);
   const rightVelvet = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 9.4), velvetMat);
-  rightVelvet.position.set(174.8, 5.3, 171.28);
+  rightVelvet.position.set(176.2, 5.2, 173.71);
   rightVelvet.rotation.y = Math.PI;
   group.add(rightVelvet);
   const goldRushMat = makePosterMat(goldRushFile);
   posterMats.push(goldRushMat);
   const [grW, grH] = fitPoster(goldRushFile, 4.35, 9.0);
   const rightPoster = new THREE.Mesh(new THREE.PlaneGeometry(grW, grH), goldRushMat);
-  rightPoster.position.set(174.8, 5.3, 171.24);
+  rightPoster.position.set(176.2, 5.2, 173.68);
   rightPoster.rotation.y = Math.PI;
   group.add(rightPoster);
 

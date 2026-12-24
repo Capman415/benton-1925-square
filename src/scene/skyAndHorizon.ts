@@ -364,81 +364,78 @@ function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
   }
   treeLine(groundY + 4, 16, 7, pal.near, 1, 16);
 
-  // church spire
+  // distant church spire (subtle small-town horizon proportion, peeking just above the treeline)
   {
     const x = W * 0.31;
-    const base = groundY - 34;
-    ctx.fillStyle = rgba(pal.roof, 1);
-    ctx.fillRect(x - 11, base - 70, 22, 92);
+    const base = groundY - 26;
+    ctx.fillStyle = rgba(pal.roof, 0.72);
+    ctx.fillRect(x - 5, base - 26, 10, 36);
     ctx.beginPath();
-    ctx.moveTo(x - 13, base - 70);
-    ctx.lineTo(x, base - 150);
-    ctx.lineTo(x + 13, base - 70);
+    ctx.moveTo(x - 6, base - 26);
+    ctx.lineTo(x, base - 54);
+    ctx.lineTo(x + 6, base - 26);
     ctx.closePath();
     ctx.fill();
-    ctx.fillRect(x - 1.5, base - 172, 3, 24);
-    ctx.fillRect(x - 7, base - 164, 14, 3);
+    ctx.fillRect(x - 0.8, base - 62, 1.6, 9);
+    ctx.fillRect(x - 3, base - 59, 6, 1.5);
   }
-  // water tower
+  // distant municipal water tower (realistic small-town scale)
   {
     const x = W * 0.68;
-    const base = groundY - 20;
-    ctx.strokeStyle = rgba(pal.roof, 1);
-    ctx.fillStyle = rgba(pal.roof, 1);
-    ctx.lineWidth = 3;
-    for (const dx of [-16, -6, 6, 16]) {
+    const base = groundY - 18;
+    ctx.strokeStyle = rgba(pal.roof, 0.7);
+    ctx.fillStyle = rgba(pal.roof, 0.7);
+    ctx.lineWidth = 1.6;
+    for (const dx of [-7, -2.5, 2.5, 7]) {
       ctx.beginPath();
-      ctx.moveTo(x + dx, base - 70);
-      ctx.lineTo(x + dx * 1.25, base + 20);
+      ctx.moveTo(x + dx, base - 28);
+      ctx.lineTo(x + dx * 1.25, base + 10);
       ctx.stroke();
     }
     ctx.beginPath();
-    ctx.moveTo(x - 22, base - 70);
-    ctx.lineTo(x - 22, base - 104);
-    ctx.lineTo(x - 14, base - 118);
-    ctx.lineTo(x + 14, base - 118);
-    ctx.lineTo(x + 22, base - 104);
-    ctx.lineTo(x + 22, base - 70);
+    ctx.moveTo(x - 9.5, base - 28);
+    ctx.lineTo(x - 9.5, base - 43);
+    ctx.lineTo(x - 6, base - 49);
+    ctx.lineTo(x + 6, base - 49);
+    ctx.lineTo(x + 9.5, base - 43);
+    ctx.lineTo(x + 9.5, base - 28);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(x - 24, base - 116);
-    ctx.lineTo(x, base - 132);
-    ctx.lineTo(x + 24, base - 116);
+    ctx.moveTo(x - 10.5, base - 48);
+    ctx.lineTo(x, base - 55);
+    ctx.lineTo(x + 10.5, base - 48);
     ctx.closePath();
     ctx.fill();
   }
-  // coal-mine tipple silhouette (Southern Illinois mining country)
+  // distant coal-mine tipple silhouette (Southern Illinois mining country, grounded scale)
   {
     const x = W * 0.86;
-    const base = groundY - 18;
-    ctx.fillStyle = rgba(pal.roof, 1);
-    ctx.strokeStyle = rgba(pal.roof, 1);
-    ctx.lineWidth = 4;
-    // headframe legs
+    const base = groundY - 16;
+    ctx.fillStyle = rgba(pal.roof, 0.7);
+    ctx.strokeStyle = rgba(pal.roof, 0.7);
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(x - 26, base + 16);
-    ctx.lineTo(x - 6, base - 120);
-    ctx.lineTo(x + 6, base - 120);
-    ctx.lineTo(x + 26, base + 16);
+    ctx.moveTo(x - 11, base + 8);
+    ctx.lineTo(x - 3, base - 48);
+    ctx.lineTo(x + 3, base - 48);
+    ctx.lineTo(x + 11, base + 8);
     ctx.stroke();
-    ctx.fillRect(x - 12, base - 132, 24, 14);
-    // sheave wheel
+    ctx.fillRect(x - 5.5, base - 53, 11, 6);
     ctx.beginPath();
-    ctx.arc(x, base - 140, 9, 0, Math.PI * 2);
+    ctx.arc(x, base - 57, 4, 0, Math.PI * 2);
     ctx.fill();
-    // tipple building and inclined conveyor
-    ctx.fillRect(x + 30, base - 50, 70, 66);
+    ctx.fillRect(x + 13, base - 22, 30, 30);
     ctx.beginPath();
-    ctx.moveTo(x + 26, base - 50);
-    ctx.lineTo(x + 104, base - 64);
-    ctx.lineTo(x + 104, base - 50);
+    ctx.moveTo(x + 11, base - 22);
+    ctx.lineTo(x + 45, base - 28);
+    ctx.lineTo(x + 45, base - 22);
     ctx.closePath();
     ctx.fill();
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(x + 4, base - 118);
-    ctx.lineTo(x + 120, base - 30);
+    ctx.moveTo(x + 2, base - 47);
+    ctx.lineTo(x + 50, base - 13);
     ctx.stroke();
   }
 

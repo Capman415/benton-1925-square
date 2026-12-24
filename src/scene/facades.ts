@@ -703,16 +703,16 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
     facade.add(pier);
   }
 
-  const lintelBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.35, 1.15, 1.05), sfTrimMat);
+  const lintelBeam = new THREE.Mesh(new THREE.BoxGeometry(width, 1.15, 0.95), sfTrimMat);
   lintelBeam.position.set(0, storeH + 0.35, 0.34);
   lintelBeam.castShadow = true;
   facade.add(lintelBeam);
 
   let leftStart = -width / 2 + edgePierW;
   const rightEnd = width / 2 - edgePierW;
-  if (arch.vestibule === 'asymmetric' && spec.stories >= 2 && width >= 18) {
-    const stairW = 3.2;
-    const stairRecess = 2.6;
+  if (arch.vestibule === 'asymmetric' && spec.stories >= 2 && width >= 21) {
+    const stairW = 3.0;
+    const stairRecess = 1.35;
     const sx = leftStart + stairW / 2;
 
     const divPierW = 0.85;
@@ -1077,7 +1077,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
   const upperFloors = Math.max(0, Math.round(spec.stories) - 1);
   const whiteMat = getWhiteTrimMat();
 
-  const cornice = new THREE.Mesh(new THREE.BoxGeometry(width + 0.7, 1.15, 1.4), trimMat);
+  const cornice = new THREE.Mesh(new THREE.BoxGeometry(width + 0.06, 1.15, 1.35), trimMat);
   cornice.position.set(0, h + 0.3, 0.52);
   cornice.castShadow = true;
   facade.add(cornice);

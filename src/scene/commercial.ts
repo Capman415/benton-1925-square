@@ -272,14 +272,14 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   const storeH = Math.min(12.2, h - 1.8);
   const useRecessedStorefront =
     spec.id !== 'capitol' &&
-    spec.id !== 'cap-shops' &&
     spec.id !== 'cap-west' &&
     h >= 12 &&
     width >= 14;
   const cavityDepth = 6.4;
 
-  const useShallowRecess = !useRecessedStorefront && spec.id !== 'capitol' && h >= 10 && width >= 12;
-  const effectiveCavity = useRecessedStorefront ? cavityDepth : 4.6;
+  // Never carve an unenclosed shallow cavity (it created hollow garage-like voids on cap-shops/cap-west).
+  const useShallowRecess = false;
+  const effectiveCavity = cavityDepth;
 
   // 1) Main building mass: split ground-floor core back by effectiveCavity so 3D display rooms are truly open!
   if (useRecessedStorefront || useShallowRecess) {
@@ -314,6 +314,14 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       coreBody.userData.buildingId = spec.id;
       group.add(coreBody);
     }
+  } else if (spec.id === 'capitol') {
+    const backD = Math.max(4, d - 2.2);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, backD), wallMat);
+    body.position.set(cx, h / 2, spec.z0 + 2.2 + backD / 2);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    body.userData.buildingId = spec.id;
+    group.add(body);
   } else {
     const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
     body.position.set(cx, h / 2, cz);
@@ -331,12 +339,12 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   // Hollow 4-sided perimeter parapet coping
   const pt = 1.2;
   for (const pz of [spec.z0 + pt / 2, spec.z1 - pt / 2]) {
-    const pw = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 1.35, pt), trimMat);
+    const pw = new THREE.Mesh(new THREE.BoxGeometry(w, 1.35, pt), trimMat);
     pw.position.set(cx, h + 0.45, pz);
     group.add(pw);
   }
   for (const px of [spec.x0 + pt / 2, spec.x1 - pt / 2]) {
-    const pw = new THREE.Mesh(new THREE.BoxGeometry(pt, 1.35, d + 0.2), trimMat);
+    const pw = new THREE.Mesh(new THREE.BoxGeometry(pt, 1.35, d), trimMat);
     pw.position.set(px, h + 0.45, cz);
     group.add(pw);
   }
@@ -376,7 +384,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       storefronts,
       nightGlows,
     });
-  } else {
+  } else if (spec.id !== 'capitol') {
     const bayCount = Math.max(1, Math.min(4, Math.floor(width / 17)));
     const innerW = width - 3.6;
     const bayW = innerW / bayCount;
@@ -407,7 +415,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
           facade.add(jamb);
         }
       }
-      addFlatPhotographicWindow(facade, spec.id, bx, storeH / 2 - 0.1, 0.24, glassW, storeH - 1.2, nightGlows, {
+      addFlatPhotographicWindow(facade, spec.id, bx, storeH / 2 - 0.1, 0.30, glassW, storeH - 1.2, nightGlows, {
         showLettering: spec.id !== 'capitol',
         parallaxDepth: useShallowRecess ? 4.35 : 0.18,
         uvRange: [b / bayCount, (b + 1) / bayCount],
@@ -446,8 +454,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   // 4) Crisp 1925 Framed Painted Fascia Signboard (tucked cleanly on storefront entablature below 2nd-floor sills!)
   if (spec.sign && spec.id !== 'capitol' && !isWofford) {
     const signW = dressing.isWoolworth ? Math.min(width - 1.2, 32) : Math.min(width - 2.4, 28);
-    const signH = dressing.isWoolworth ? 2.65 : 2.05;
-    const signY = storeH + (dressing.isWoolworth ? 2.2 : 2.1);
+    const signH = dressing.isWoolworth ? 2.15 : 1.75;
+    const signY = storeH + (dressing.isWoolworth ? 1.85 : 1.65);
 
     const frameMat = dressing.isWoolworth
       ? new THREE.MeshStandardMaterial({ color: 0xc89a38, roughness: 0.38, metalness: 0.55 })
@@ -528,12 +536,12 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const slope = spec.canopy ? 0.14 : 0.3 + (hash % 4) * 0.04;
 
     const slopeMesh = new THREE.Mesh(new THREE.BoxGeometry(awnW, 0.22, depth), awnMat);
-    slopeMesh.position.set(0, storeH + 0.15, depth / 2 + 0.15);
+    slopeMesh.position.set(0, storeH - 0.25, depth / 2 + 0.15);
     slopeMesh.rotation.x = slope;
     slopeMesh.castShadow = true;
     facade.add(slopeMesh);
 
-    const dropY = storeH + 0.15 - Math.sin(slope) * (depth / 2) - 0.55;
+    const dropY = storeH - 0.25 - Math.sin(slope) * (depth / 2) - 0.55;
     const valence = new THREE.Mesh(new THREE.BoxGeometry(awnW, 1.05, 0.16), awnMat);
     valence.position.set(0, dropY, depth + 0.1);
     facade.add(valence);
@@ -808,8 +816,8 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   //    upper floor that dips into the sign band is raised (together with its whole floor
   //    group) until it clears the top of the sign frame.
   if (spec.sign && spec.id !== 'capitol' && !isWofford) {
-    const signTop = storeH + (dressing.isWoolworth ? 2.2 + (2.65 + 0.42) / 2 : 2.1 + (2.05 + 0.42) / 2);
-    raiseUpperTrimAboveSign(facade, storeH, h, signTop + 0.3);
+    const signTop = storeH + (dressing.isWoolworth ? 1.85 + (2.15 + 0.42) / 2 : 1.65 + (1.75 + 0.42) / 2);
+    raiseUpperTrimAboveSign(facade, storeH, h, signTop + 0.2);
   }
 
   return { spec, group, windows, storefronts, wallMats: [wallMat], nightGlows };
@@ -857,8 +865,11 @@ function raiseUpperTrimAboveSign(facade: THREE.Group, storeH: number, h: number,
   }
   if (!members.length) return;
   const lowest = Math.min(...members.map((m) => m.box.min.y));
-  const lift = clearY - lowest;
-  if (lift <= 0) return;
+  const highest = Math.max(...members.map((m) => m.box.max.y));
+  const maxAllowedTop = h - 2.65;
+  const maxSafeLift = Math.max(0, maxAllowedTop - highest);
+  const lift = Math.min(clearY - lowest, maxSafeLift);
+  if (lift <= 0.02) return;
   for (const m of members) m.obj.position.y += lift;
 }
 
