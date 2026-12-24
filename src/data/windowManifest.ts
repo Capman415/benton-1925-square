@@ -76,7 +76,7 @@ export const STOREFRONT_WINDOWS: Record<string, StorefrontWindowEntry> = {
     "id": "n101",
     "image": "windows/n101.jpg",
     "glassTopLine": "ABNEY DRUG CO.",
-    "glassBottomLine": "PRESCRIPTIONS • SODA FOUNTAIN • KODAK",
+    "glassBottomLine": "N. E. COR. SQUARE • PHONE 715",
     "category": "drug"
   },
   "n105": {

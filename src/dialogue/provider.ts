@@ -225,7 +225,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     films: {
       id: 'films',
-      text: 'We run first-run silent features, vaudeville, and road attractions—back in February the schoolkids packed the house for “Abraham Lincoln,” and Manager Keigley brings in musical groups like the Capps Family. Over at the Star Theatre they run Hoot Gibson westerns for ten and twenty cents.',
+      text: 'We run first-run silent features, vaudeville, and road attractions—back in February the schoolkids packed the house for “Abraham Lincoln,” and in January we showed “Tarnish” with a Mack Sennett comedy. Over at the Star Theatre they run Hoot Gibson westerns for ten and twenty cents.',
       choices: [
         { label: 'How does the live accompaniment work?', nextId: 'music' },
         { label: 'Hear any big-city theatre rumors?', nextId: 'rumors' },

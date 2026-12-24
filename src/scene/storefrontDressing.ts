@@ -61,11 +61,11 @@ export function getStorefrontConfig(spec: BuildingSpec): StorefrontDressingConfi
     case 'n101':
       return {
         theme: 'drug',
-        transomText: 'DRUGS · SODA · CIGARS',
+        transomText: 'N. E. COR. SQUARE · PHONE 715',
         fasciaPalette: ['#183124', '#f4d984'],
         bladeSign: {
           title: 'DRUGS',
-          subtitle: 'SODA · CIGARS',
+          subtitle: 'PHONE 715',
           bg: '#173024',
           fg: '#f5d982',
           alongFrac: -0.32,
