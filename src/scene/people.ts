@@ -1190,6 +1190,74 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         mustache: true,
         skinColor: 0xe6c3aa,
       };
+    case 'rea':
+      return {
+        model: 'male-business', // clean-shaven, light hair, tweed suit matching his archival portrait
+        coat: 0x5a5248,
+        tie: 0x2a2622,
+        hat: 'none',
+        hairColor: 0xc8c2b4,
+        skinColor: 0xe6c3aa,
+      };
+    case 'jsmithmoore':
+      return {
+        model: 'male-business', // clean-shaven, dark hair, suit & tie matching his archival portrait
+        coat: 0x4e4840,
+        tie: 0x6a6258,
+        hat: 'none',
+        hairColor: 0x2e241c,
+        skinColor: 0xe6c3aa,
+        heightScale: 0.99,
+      };
+    case 'ward':
+      return {
+        model: 'male-business', // clean-shaven banker matching illustrated portrait
+        coat: 0x2c2c30,
+        tie: 0x1c1c20,
+        hat: 'none',
+        hairColor: 0x6a6258,
+        skinColor: 0xe6c3aa,
+      };
+    case 'hart':
+      return {
+        model: 'male-business', // clean-shaven attorney, thinning gray hair, bow tie matching portrait
+        coat: 0x26262a,
+        tie: 0x1a1a1e,
+        hat: 'none',
+        hairColor: 0xb8b2a6,
+        skinColor: 0xebd0bc,
+        heightScale: 1.0,
+      };
+    case 'walker':
+      return {
+        model: 'male-business', // trimmed dark mustache matching illustrated portrait
+        coat: 0x30343c,
+        tie: 0x3a3030,
+        hat: 'none',
+        hairColor: 0x2a2018,
+        mustache: true,
+        skinColor: 0xe6c3aa,
+      };
+    case 'campbell':
+      return {
+        model: 'male-business', // clean-shaven merchant, bow tie matching illustrated portrait
+        coat: 0x34302a,
+        tie: 0x1e1c1a,
+        hat: 'none',
+        hairColor: 0x3a2c20,
+        skinColor: 0xe6c3aa,
+      };
+    case 'webster':
+      return {
+        model: 'male-business', // elderly druggist, white hair & white mustache matching portrait
+        coat: 0x2a2826,
+        tie: 0x1c1a18,
+        hat: 'none',
+        hairColor: 0xd8d6d0,
+        mustache: true,
+        skinColor: 0xebd0bc,
+        heightScale: 0.98,
+      };
     case 'birger':
       return {
         model: 'male-business', // clean-shaven, dark suit/overcoat, fedora matching Wikimedia portrait

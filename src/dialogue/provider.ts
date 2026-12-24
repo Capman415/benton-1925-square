@@ -483,6 +483,278 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       ],
     },
   },
+  rea: {
+    root: {
+      id: 'root',
+      text: 'Good day to you. S. C. D. Rea—real estate and insurance, right here at 301 North Side Square. I had the honor of serving as mayor of Benton from 1915 to 1919. What can I tell you about our Square?',
+      choices: [
+        { label: 'How did coal change Benton?', nextId: 'coal' },
+        { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
+        { label: 'What was it like being mayor?', nextId: 'mayor' },
+        { label: 'What does your realty office handle?', nextId: 'realty' },
+      ],
+    },
+    coal: {
+      id: 'coal',
+      text: 'Coal. Franklin County went from quiet farm country to a county full of shaft mines—Orient, Old Ben, Zeigler. Miners and their families came in by the hundreds, and every one of them needed a house, a lot, or a storefront. Land around Benton that nobody much wanted turned valuable in a hurry.',
+      choices: [
+        { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
+        { label: 'What does your realty office handle?', nextId: 'realty' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    blocks: {
+      id: 'blocks',
+      text: 'Look around the Square. Back in 1912 the county’s own booster book bragged that the Square was almost solidly surrounded by modern business blocks—the Ward Building, the Browning building, the Jackson Block, the Mitchell Block, the Swofford building. Most of them had gone up within just a few years, and the six-story First National Bank Building came after that, in 1919. Benton built itself in brick.',
+      choices: [
+        { label: 'How did coal change Benton?', nextId: 'coal' },
+        { label: 'What was it like being mayor?', nextId: 'mayor' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    mayor: {
+      id: 'mayor',
+      text: 'I served as mayor from 1915 to 1919, following Sidney Epsy and before Mayor Skinner. Those were busy years—the county growing with the mines, and the Great War in the middle of it. The courthouse lawn out there is where the whole county comes to do its business, and the Square is the heart of it.',
+      choices: [
+        { label: 'How did coal change Benton?', nextId: 'coal' },
+        { label: 'What does your realty office handle?', nextId: 'realty' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    realty: {
+      id: 'realty',
+      text: 'S. C. D. Rea Realty, 301 Public Square. A few years back the sign read Rea Bros. Realty, “301 North Side Square.” We handle lots, houses, business property and insurance. If you’re looking to buy in Benton, you’ve come to the right corner.',
+      choices: [
+        { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  jsmithmoore: {
+    root: {
+      id: 'root',
+      text: 'Good afternoon. J. Smith Moore. Fine day to be out on the Square, isn’t it? The county seat is the place where Franklin County meets—farmers, miners, merchants, lawyers headed for the courthouse.',
+      choices: [
+        { label: 'What is civic life like in Benton?', nextId: 'civic' },
+        { label: 'Tell me about the paving and improvements', nextId: 'paving' },
+        { label: 'Why is the Square the county hub?', nextId: 'hub' },
+      ],
+    },
+    civic: {
+      id: 'civic',
+      text: 'Busy and neighborly. Mayor Lampley and the commissioners keep the city moving—just this year they contracted for a new American-LaFrance fire truck and worked on securing the city’s water supply. The Rotary Club arranges special Capitol Theatre matinees for the schoolchildren, and the American Legion keeps its club room in the Ward Building.',
+      choices: [
+        { label: 'Tell me about the paving and improvements', nextId: 'paving' },
+        { label: 'Why is the Square the county hub?', nextId: 'hub' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    paving: {
+      id: 'paving',
+      text: 'The Square and the principal streets were paved back around 1911 and 1912—eighty thousand dollars’ worth, the county book said—with concrete sidewalks to follow. Now the Sanborn map notes some fifteen miles of paving and electric street lights. Quite a change from the mud and dust of the old days, and they’re building more hard roads across the state this year.',
+      choices: [
+        { label: 'What is civic life like in Benton?', nextId: 'civic' },
+        { label: 'Why is the Square the county hub?', nextId: 'hub' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    hub: {
+      id: 'hub',
+      text: 'Everything circles the courthouse. Deeds and court days bring people in from all over Franklin County, and while they’re here they trade at the stores on all four sides. Woolworth’s opened on the West Side this spring, the public library is upstairs in the Ward Building, and Saturday brings the pay-day crowds in from the mines.',
+      choices: [
+        { label: 'What is civic life like in Benton?', nextId: 'civic' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  ward: {
+    root: {
+      id: 'root',
+      text: 'Welcome to the South Side. Robert R. Ward, of the Benton State Bank over on the East Side. And this big three-story block behind me is the Ward Building—the largest building on the Square.',
+      choices: [
+        { label: 'Tell me about the Benton State Bank', nextId: 'bank' },
+        { label: 'What is upstairs in the Ward Building?', nextId: 'library' },
+        { label: 'Who else has offices here?', nextId: 'tenants' },
+      ],
+    },
+    bank: {
+      id: 'bank',
+      text: 'The first bank organized in Franklin County was the bank of Ward and Moore. It later became the Benton State Bank, on the east side of the Square, in a building put up about 1902. The ads say “Established 1875.” It has been a family business of long standing.',
+      choices: [
+        { label: 'What is upstairs in the Ward Building?', nextId: 'library' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    library: {
+      id: 'library',
+      text: 'Benton’s first Public Library opened upstairs here on August 15th, 1924, in rooms 27 to 29, with Miss Helen S. Dickson as librarian. You’ll see her about the building. It pleases me to see children and grown folks climbing those stairs for books.',
+      choices: [
+        { label: 'Who else has offices here?', nextId: 'tenants' },
+        { label: 'Tell me about the Benton State Bank', nextId: 'bank' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    tenants: {
+      id: 'tenants',
+      text: 'Lawyers, abstract companies, insurance men—the Ward Building has housed plenty of them over the years. The American Legion Auxiliary keeps a club room here too. And J. V. Walker & Sons, the clothiers, were in the Ward Building back in 1922; you’ll find them just west of here on the South Side now.',
+      choices: [
+        { label: 'What is upstairs in the Ward Building?', nextId: 'library' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  hart: {
+    root: {
+      id: 'root',
+      text: 'Good day. William H. Hart, attorney at law. This is the Hart Building, 602 West Side Square. I have practiced law in Benton for many years, and I served as county judge.',
+      choices: [
+        { label: 'How did you come to the law?', nextId: 'law' },
+        { label: 'Tell me about the coal business', nextId: 'coal' },
+        { label: 'Tell me about the Hart Building', nextId: 'building' },
+      ],
+    },
+    law: {
+      id: 'law',
+      text: 'I was born in Williamson County in 1862 and taught school for ten years. Then I studied law under Daniel M. Browning right here in Benton, and was admitted to the bar. I was elected county judge in 1898. My sons have joined the practice—Hart & Hart has its offices in this building.',
+      choices: [
+        { label: 'Tell me about the coal business', nextId: 'coal' },
+        { label: 'Tell me about the Hart Building', nextId: 'building' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    coal: {
+      id: 'coal',
+      text: 'From 1906 to 1917 I was in partnership with Walter W. Williams, and we developed coal properties for the Zeigler Coal Company, the Leiter estate, the U.S. Fuel Company and Old Ben. The Hart-Williams Coal Company worked a shaft mine near Herrin. Since then I have served as counsel for Old Ben Coal Corporation, the Benton State Bank and others.',
+      choices: [
+        { label: 'How did you come to the law?', nextId: 'law' },
+        { label: 'Tell me about the Hart Building', nextId: 'building' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    building: {
+      id: 'building',
+      text: 'A two-story brick block with three wide window bays upstairs and striped awnings—you can see it in the 1912 photograph. Nolen Mercantile kept its department store here. Mrs. Hart and I were among those who petitioned the city for a public library back in 1916, and I’m glad to see Benton has one now.',
+      choices: [
+        { label: 'How did you come to the law?', nextId: 'law' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  walker: {
+    root: {
+      id: 'root',
+      text: 'Step right up! J. V. Walker, of J. V. Walker & Sons, South Side Square—Phone 374. Quality clothes for men and younger men. Come in and let us fit you out.',
+      choices: [
+        { label: 'What are men wearing in 1925?', nextId: 'fashion' },
+        { label: 'How are Saturdays on the South Side?', nextId: 'saturday' },
+        { label: 'Where was your store before?', nextId: 'history' },
+      ],
+    },
+    fashion: {
+      id: 'fashion',
+      text: 'Our ad in the high school Scarab says it plain: “Quality Clothes for Men and Younger Men.” The young fellows want a smart suit with a good fit, and the older men want something that wears. We carry better clothes for both.',
+      choices: [
+        { label: 'How are Saturdays on the South Side?', nextId: 'saturday' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    saturday: {
+      id: 'saturday',
+      text: 'Saturday is the day. The miners come in from the shafts with their pay, and the South Side fills up—clothing, shoes, candy, jewelry, all along this walk. George McReynolds sells men’s and boys’ clothing down the block, and there’s plenty of trade for everybody.',
+      choices: [
+        { label: 'What are men wearing in 1925?', nextId: 'fashion' },
+        { label: 'Where was your store before?', nextId: 'history' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    history: {
+      id: 'history',
+      text: 'Back in 1922 we were in the Ward Building, just a few doors east of here. Now we’re here on the South Side Square, right next to the Ward Building, with the hall up on the third floor above us.',
+      choices: [
+        { label: 'How are Saturdays on the South Side?', nextId: 'saturday' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  campbell: {
+    root: {
+      id: 'root',
+      text: 'Howdy! W. E. Campbell, hardware on the southeast corner of the Square. Furniture on South Main Street, and we’re headquarters for radios and radio supplies. Phone 37.',
+      choices: [
+        { label: 'What do you sell for Benton homes?', nextId: 'homes' },
+        { label: 'What was on this corner before?', nextId: 'corner' },
+        { label: 'What about the Capitol Theatre?', nextId: 'capitol' },
+      ],
+    },
+    homes: {
+      id: 'homes',
+      text: 'Hardware for the house and farm, furniture for the parlor and kitchen, and now radios—everybody wants to hear what’s on the air. We’re glad to outfit a young couple setting up housekeeping in Benton.',
+      choices: [
+        { label: 'What was on this corner before?', nextId: 'corner' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    corner: {
+      id: 'corner',
+      text: 'The old McCreery block stood on the southeast corner—the Hotel McCreery, with the post office in its center. It burned, and the corner was rebuilt. The Odd Fellows building from back around 1886 was Campbell’s hardware too.',
+      choices: [
+        { label: 'What about the Capitol Theatre?', nextId: 'capitol' },
+        { label: 'What do you sell for Benton homes?', nextId: 'homes' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    capitol: {
+      id: 'capitol',
+      text: 'The Capitol Theatre is right next door, just off the Square—Reid, Yemm and Hayes advertise it as “Southern Illinois’ Most Beautiful Play-House,” with pictures, vaudeville and road attractions. It brings crowds to this corner, and crowds are good for business.',
+      choices: [
+        { label: 'What was on this corner before?', nextId: 'corner' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
+  webster: {
+    root: {
+      id: 'root',
+      text: 'Good day to you. J. E. Webster, druggist. I’ve kept a drug store on this West Side for a good many years. Pull up a chair—well, there isn’t one out here, but stay and talk.',
+      choices: [
+        { label: 'What do you remember of the old Square?', nextId: 'olddays' },
+        { label: 'What happened to the old wooden stores?', nextId: 'fire' },
+        { label: 'What do you sell at Webster’s?', nextId: 'goods' },
+      ],
+    },
+    olddays: {
+      id: 'olddays',
+      text: 'There was a time when this Square was dirt—Webster’s Drug Store looked out over an unpaved square, with buggies and wagons at the hitching rails, as in the old photograph of the northwest corner. Now it’s paved brick, automobiles, and six stories of bank building on the North Side.',
+      choices: [
+        { label: 'What happened to the old wooden stores?', nextId: 'fire' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    fire: {
+      id: 'fire',
+      text: 'In 1908 the wooden buildings along the west side burned—Browning’s dry goods, the news agency, the Webster drug store, the millinery, the harness shop and the grocery. The West Side was rebuilt in brick, and here we are.',
+      choices: [
+        { label: 'What do you sell at Webster’s?', nextId: 'goods' },
+        { label: 'What do you remember of the old Square?', nextId: 'olddays' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    goods: {
+      id: 'goods',
+      text: 'Drugs and sundries, of course, and fine stationery—Highland Linen and Crane’s Linen Lawn—and Parker pens, a fine gift for a graduate or a young fellow starting out.',
+      choices: [
+        { label: 'What do you remember of the old Square?', nextId: 'olddays' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
   county_clerk: {
     root: {
       id: 'root',
