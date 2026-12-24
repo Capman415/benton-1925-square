@@ -57,27 +57,27 @@ export const INTERIOR_VIEWS: InteriorViewpoint[] = [
   },
 ];
 
-// Twin spiral staircase geometry constants (South entrance tower, z = 32..44.5)
+// Twin spiral staircase geometry constants (South entrance tower, wells x=±5.4..±13.4, z=31.8..40.2)
 const STAIR_FLOOR1_Y = 0;
 const STAIR_FLOOR2_Y = 14;
-const STAIR_W_CX = -9.6;
-const STAIR_E_CX = 9.6;
-const STAIR_CZ = 38.2;
-const STAIR_R_INNER = 1.35;
-const STAIR_R_OUTER = 4.55;
-const STAIR_SWEEP = 1.3 * Math.PI; // 234 deg sweep from floor 1 hall opening to floor 2 gallery
+const STAIR_W_CX = -9.4;
+const STAIR_E_CX = 9.4;
+const STAIR_CZ = 36.0;
+const STAIR_R_INNER = 1.05;
+const STAIR_R_OUTER = 3.75;
+const STAIR_SWEEP = 1.35 * Math.PI; // 243 deg sweep from floor 1 vestibule opening to floor 2 south walkway
 
 function westStairAngleToProgress(ang: number): number {
-  // Starts at -0.35*PI (NE, y=0) and sweeps decreasing angle through -PI (W) to +0.35*PI (SE, y=14)
-  let d = -0.35 * Math.PI - ang;
+  // Starts at -0.15*PI (ENE, y=0) and sweeps decreasing angle through -PI (W) to +0.50*PI (S, y=14)
+  let d = -0.15 * Math.PI - ang;
   if (d < -0.5 * Math.PI) d += Math.PI * 2;
   if (d > 1.8 * Math.PI) d -= Math.PI * 2;
   return d / STAIR_SWEEP;
 }
 
 function eastStairAngleToProgress(ang: number): number {
-  // Starts at -0.65*PI (NW, y=0) and sweeps increasing angle through 0 (E) to +0.65*PI (SW, y=14)
-  let d = ang - -0.65 * Math.PI;
+  // Starts at -0.85*PI (WNW, y=0) and sweeps increasing angle through 0 (E) to +0.50*PI (S, y=14)
+  let d = ang - -0.85 * Math.PI;
   if (d < -0.5 * Math.PI) d += Math.PI * 2;
   if (d > 1.8 * Math.PI) d -= Math.PI * 2;
   return d / STAIR_SWEEP;
@@ -615,7 +615,7 @@ export class CourthouseInterior {
       const len = x1 - x0;
       if (len <= 0.05) return;
       this.addBox(parent, m.plaster, len, h, thick, (x0 + x1) / 2, y0 + h / 2, z);
-      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.08), wainH, wainThick, (x0 + x1) / 2, y0 + wainH / 2, z);
+      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.02), wainH, wainThick, (x0 + x1) / 2, y0 + wainH / 2, z);
       return;
     }
     const dh = door.h ?? 9.2;
@@ -624,21 +624,22 @@ export class CourthouseInterior {
     if (dl > x0 + 0.05) {
       const len = dl - x0;
       this.addBox(parent, m.plaster, len, h, thick, (x0 + dl) / 2, y0 + h / 2, z);
-      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.08), wainH, wainThick, (x0 + dl) / 2, y0 + wainH / 2, z);
+      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.02), wainH, wainThick, (x0 + dl) / 2, y0 + wainH / 2, z);
     }
     if (x1 > dr + 0.05) {
       const len = x1 - dr;
       this.addBox(parent, m.plaster, len, h, thick, (dr + x1) / 2, y0 + h / 2, z);
-      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.08), wainH, wainThick, (dr + x1) / 2, y0 + wainH / 2, z);
+      this.addBox(parent, m.walnut, Math.max(0.1, len - 0.02), wainH, wainThick, (dr + x1) / 2, y0 + wainH / 2, z);
     }
     // Exact-width header above doorway (never overlaps left/right plaster walls)
     if (h > dh + 0.1) {
       this.addBox(parent, m.plaster, door.w, h - dh, thick, door.cx, y0 + dh + (h - dh) / 2, z);
     }
-    // Walnut jambs & lintel proud of plaster + wainscoting
+    // Walnut jambs, lintel & flush floor threshold strip
     this.addBox(parent, m.darkWalnut, 0.36, dh, thick + 0.28, dl, y0 + dh / 2, z);
     this.addBox(parent, m.darkWalnut, 0.36, dh, thick + 0.28, dr, y0 + dh / 2, z);
     this.addBox(parent, m.darkWalnut, door.w + 0.64, 0.44, thick + 0.34, door.cx, y0 + dh + 0.18, z);
+    this.addBox(parent, m.darkWalnut, door.w + 0.2, 0.04, thick + 0.18, door.cx, y0 + 0.02, z);
     if (door.plaque) {
       const side = door.plaqueSide ?? 1;
       const pw = Math.min(door.w + 1.4, 7.6);
@@ -669,7 +670,7 @@ export class CourthouseInterior {
       const len = z1 - z0;
       if (len <= 0.05) return;
       this.addBox(parent, m.plaster, thick, h, len, x, y0 + h / 2, (z0 + z1) / 2);
-      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.12), x, y0 + wainH / 2, (z0 + z1) / 2);
+      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.04), x, y0 + wainH / 2, (z0 + z1) / 2);
       return;
     }
     const dh = door.h ?? 9.2;
@@ -678,12 +679,12 @@ export class CourthouseInterior {
     if (d0 > z0 + 0.05) {
       const len = d0 - z0;
       this.addBox(parent, m.plaster, thick, h, len, x, y0 + h / 2, (z0 + d0) / 2);
-      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.12), x, y0 + wainH / 2, (z0 + d0) / 2);
+      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.04), x, y0 + wainH / 2, (z0 + d0) / 2);
     }
     if (z1 > d1 + 0.05) {
       const len = z1 - d1;
       this.addBox(parent, m.plaster, thick, h, len, x, y0 + h / 2, (d1 + z1) / 2);
-      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.12), x, y0 + wainH / 2, (d1 + z1) / 2);
+      this.addBox(parent, m.walnut, wainThick, wainH, Math.max(0.1, len - 0.04), x, y0 + wainH / 2, (d1 + z1) / 2);
     }
     // Exact-width header above doorway (never overlaps adjoining plaster walls)
     if (h > dh + 0.1) {
@@ -692,6 +693,7 @@ export class CourthouseInterior {
     this.addBox(parent, m.darkWalnut, thick + 0.28, dh, 0.36, x, y0 + dh / 2, d0);
     this.addBox(parent, m.darkWalnut, thick + 0.28, dh, 0.36, x, y0 + dh / 2, d1);
     this.addBox(parent, m.darkWalnut, thick + 0.34, 0.44, door.w + 0.64, x, y0 + dh + 0.18, door.cz);
+    this.addBox(parent, m.darkWalnut, thick + 0.18, 0.04, door.w + 0.2, x, y0 + 0.02, door.cz);
     if (door.plaque) {
       const side = door.plaqueSide ?? 1;
       const pw = Math.min(door.w + 1.4, 7.6);
@@ -772,29 +774,78 @@ export class CourthouseInterior {
     if (facingNorth) g.rotation.y = Math.PI;
     g.userData.exitCourthouse = true;
 
-    const frame = this.addBox(g, m.darkWalnut, 8.6, 10.6, 0.6, 0, 5.3, 0);
+    // Door surround jambs & transom bar (height 9.05 so semicircular fanlight sits cleanly above)
+    const frame = this.addBox(g, m.darkWalnut, 8.6, 9.05, 0.6, 0, 4.525, 0);
     frame.userData.exitCourthouse = true;
+    const transomBar = this.addBox(g, m.darkWalnut, 8.8, 0.32, 0.72, 0, 9.02, 0.04);
+    transomBar.userData.exitCourthouse = true;
+
     for (const dx of [-1.85, 1.85]) {
       const leaf = this.addBox(g, m.walnut, 3.4, 8.8, 0.3, dx, 4.4, 0.2);
       leaf.userData.exitCourthouse = true;
+      const paneFrame = this.addBox(g, m.darkWalnut, 2.34, 4.44, 0.08, dx, 5.7, 0.34);
+      paneFrame.userData.exitCourthouse = true;
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.2), m.winDay);
-      pane.position.set(dx, 5.7, 0.38);
+      pane.position.set(dx, 5.7, 0.4);
       pane.userData.exitCourthouse = true;
       g.add(pane);
+      // Cross muntin on door glass
+      this.addBox(g, m.darkWalnut, 2.12, 0.07, 0.04, dx, 5.7, 0.42).userData.exitCourthouse = true;
+      this.addBox(g, m.darkWalnut, 0.07, 4.22, 0.04, dx, 5.7, 0.42).userData.exitCourthouse = true;
       const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.7, 0.22), m.brass);
       handle.position.set(dx > 0 ? dx - 1.25 : dx + 1.25, 3.9, 0.44);
+      handle.userData.exitCourthouse = true;
       g.add(handle);
     }
-    const fan = new THREE.Mesh(new THREE.CircleGeometry(3.2, 18, 0, Math.PI), m.winDay);
-    fan.position.set(0, 9.0, 0.35);
-    g.add(fan);
 
+    // 1870s Italianate semicircular fanlight transom (crown at y=11.68, crisp clearance below plaque at y=12.78)
+    const fanY = 9.14;
+    const fanR = 2.26;
+    const fanOuterR = 2.54;
+    // Recessed dark-walnut backing arch
+    const fanBack = new THREE.Mesh(new THREE.CircleGeometry(fanOuterR, 28, 0, Math.PI), m.darkWalnut);
+    fanBack.position.set(0, fanY, 0.31);
+    fanBack.userData.exitCourthouse = true;
+    g.add(fanBack);
+    // Warm frosted/lit glass pane
+    const fanGlass = new THREE.Mesh(new THREE.CircleGeometry(fanR, 28, 0, Math.PI), m.winDay);
+    fanGlass.position.set(0, fanY, 0.35);
+    fanGlass.userData.exitCourthouse = true;
+    g.add(fanGlass);
+    // Outer semicircular dark-walnut arch casing (proud of glass)
+    const archRim = new THREE.Mesh(new THREE.RingGeometry(fanR - 0.04, fanOuterR, 28, 1, 0, Math.PI), m.darkWalnut);
+    archRim.position.set(0, fanY, 0.41);
+    archRim.userData.exitCourthouse = true;
+    g.add(archRim);
+    // Inner concentric muntin ring + sunburst hub
+    const innerRing = new THREE.Mesh(new THREE.RingGeometry(1.24, 1.33, 24, 1, 0, Math.PI), m.darkWalnut);
+    innerRing.position.set(0, fanY, 0.40);
+    innerRing.userData.exitCourthouse = true;
+    g.add(innerRing);
+    const hub = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16, 0, Math.PI), m.darkWalnut);
+    hub.position.set(0, fanY, 0.40);
+    hub.userData.exitCourthouse = true;
+    g.add(hub);
+    // 5 radial wooden muntin spokes (30°, 60°, 90°, 120°, 150°)
+    for (let k = 1; k <= 5; k++) {
+      const a = (k * Math.PI) / 6;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(fanR - 0.36, 0.08, 0.06), m.darkWalnut);
+      const midR = 0.36 + (fanR - 0.36) / 2;
+      spoke.position.set(Math.cos(a) * midR, fanY + Math.sin(a) * midR, 0.40);
+      spoke.rotation.z = a;
+      spoke.userData.exitCourthouse = true;
+      g.add(spoke);
+    }
+
+    // Framed plaque cleanly above the fanlight crown (bottom at y=12.22, 0.54 ft clearance above arch)
+    this.addBox(g, m.darkWalnut, 7.4, 1.12, 0.1, 0, 12.78, 0.34).userData.exitCourthouse = true;
     const signMat = new THREE.MeshStandardMaterial({
       map: plaqueTexture('EXIT TO PUBLIC SQUARE'),
       roughness: 0.45,
     });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.1), signMat);
-    sign.position.set(0, 12.6, 0.36);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 0.96), signMat);
+    sign.position.set(0, 12.78, 0.41);
+    sign.userData.exitCourthouse = true;
     g.add(sign);
 
     parent.add(g);
@@ -1096,6 +1147,7 @@ export class CourthouseInterior {
     const g = new THREE.Group();
     const m = this.mats;
     const H = 14.0;
+    const HW1 = 13.72; // Stops cleanly inside floor/ceiling plenum (below 2nd-floor oak slab at y=13.75..14.0)
     const VH = 12.0;
 
     // ---- Floors (strictly non-overlapping in XZ so zero floor z-fighting!) ----
@@ -1117,10 +1169,11 @@ export class CourthouseInterior {
     this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, -17.2, -0.1, 21.0);
     this.addBox(g, m.oakFloor, 20.0, 0.2, 20.8, 17.2, -0.1, 21.0);
 
-    // ---- Ceilings (1st floor, strictly non-overlapping in XZ) ----
-    // Central hall ceiling (z: -45.0..32.0) + South bridge ceiling (z: 32.0..45.0)
-    this.addBox(g, m.ceiling, 14.4, 0.35, 77.0, 0, H - 0.48, -6.5);
-    this.addBox(g, m.ceiling, 11.6, 0.35, 13.0, 0, H - 0.48, 38.5);
+    // ---- Ceilings (1st floor, strictly non-overlapping in XZ; leaves x=±5.4..±13.4, z=31.8..40.2 open for spiral stairs) ----
+    // Central hall ceiling (z: -45.0..31.8) + South center bridge ceiling (z: 31.8..40.2) + South walkway ceiling (z: 40.2..45.0)
+    this.addBox(g, m.ceiling, 14.4, 0.35, 76.8, 0, H - 0.48, -6.6);
+    this.addBox(g, m.ceiling, 10.8, 0.35, 8.4, 0, H - 0.48, 36.0);
+    this.addBox(g, m.ceiling, 27.6, 0.35, 4.8, 0, H - 0.48, 42.6);
     // North washroom ceilings
     this.addBox(g, m.ceiling, 7.3, 0.35, 13.6, -10.85, H - 0.48, -38.2);
     this.addBox(g, m.ceiling, 7.3, 0.35, 13.6, 10.85, H - 0.48, -38.2);
@@ -1134,57 +1187,62 @@ export class CourthouseInterior {
     this.addBox(g, m.ceiling, 19.8, 0.4, 21.2, 17.1, VH - 0.48, 0);
     this.addBox(g, m.ceiling, 14.0, 0.4, 21.2, 34.0, H - 0.48, 0);
 
-    // ---- Perimeter Exterior Walls (1st Floor, inset at all corners to prevent coplanar overlap) ----
+    // ---- Perimeter Exterior Walls (1st Floor, flush corners with zero gaps & HW1 cap below 2nd-floor oak) ----
     // North Wing (z = -45, x = -14.5..14.5)
-    this.addPartitionX(g, -14.5, -4.3, -45.0, 0, H, 0.8);
-    this.addPartitionX(g, 4.3, 14.5, -45.0, 0, H, 0.8);
-    this.addBox(g, m.plaster, 8.6, 3.6, 0.8, 0, 12.2, -45.0);
-    this.addPartitionZ(g, -44.55, -31.85, -14.5, 0, H, 0.8);
-    this.addPartitionZ(g, -44.55, -31.85, 14.5, 0, H, 0.8);
+    this.addPartitionX(g, -14.5, -4.3, -45.0, 0, HW1, 0.8);
+    this.addPartitionX(g, 4.3, 14.5, -45.0, 0, HW1, 0.8);
+    this.addBox(g, m.plaster, 8.6, 4.67, 0.8, 0, 9.05 + 4.67 / 2, -45.0);
+    this.addPartitionZ(g, -44.6, -31.8, -14.5, 0, HW1, 0.8);
+    this.addPartitionZ(g, -44.6, -31.8, 14.5, 0, HW1, 0.8);
 
-    // South Tower (z = +45, x = -13.8..13.8)
+    // South Tower (z = +45, x = -13.8..13.8) — full H=14.0 on stairwell perimeter so 1st & 2nd floor shaft walls meet seamlessly
     this.addPartitionX(g, -13.8, -4.3, 45.0, 0, H, 0.8);
     this.addPartitionX(g, 4.3, 13.8, 45.0, 0, H, 0.8);
-    this.addBox(g, m.plaster, 8.6, 3.6, 0.8, 0, 12.2, 45.0);
-    this.addPartitionZ(g, 31.85, 44.55, -13.8, 0, H, 0.8);
-    this.addPartitionZ(g, 31.85, 44.55, 13.8, 0, H, 0.8);
+    this.addBox(g, m.plaster, 8.6, 4.95, 0.8, 0, 9.05 + 4.95 / 2, 45.0);
+    this.addPartitionZ(g, 31.8, 44.6, -13.8, 0, H, 0.8);
+    this.addPartitionZ(g, 31.8, 44.6, 13.8, 0, H, 0.8);
 
-    // Main Core North & South outer walls
-    this.addPartitionX(g, -27.2, -14.1, -31.4, 0, H, 0.8);
-    this.addPartitionX(g, 14.1, 27.2, -31.4, 0, H, 0.8);
-    this.addPartitionX(g, -27.2, -13.4, 31.4, 0, H, 0.8);
-    this.addPartitionX(g, 13.4, 27.2, 31.4, 0, H, 0.8);
+    // Main Core North & South outer walls + enclosing partitions between offices and washrooms / spiral stairwells
+    this.addPartitionX(g, -27.2, -14.1, -31.4, 0, HW1, 0.8);
+    this.addPartitionX(g, 14.1, 27.2, -31.4, 0, HW1, 0.8);
+    this.addPartitionX(g, -14.1, -7.55, -31.4, 0, HW1, 0.8); // Encloses County Clerk's Office from West Wash Room
+    this.addPartitionX(g, 7.55, 14.1, -31.4, 0, HW1, 0.8); // Encloses Circuit Clerk's Office from East Wash Room
+    this.addPartitionX(g, -27.2, -13.4, 31.4, 0, HW1, 0.8);
+    this.addPartitionX(g, 13.4, 27.2, 31.4, 0, HW1, 0.8);
+    // Encloses Tax Commission Office & Sheriff's South Room from the twin spiral stairwells (full H=14.0 on stairwell north face)
+    this.addPartitionX(g, -13.4, -7.55, 31.4, 0, H, 0.8);
+    this.addPartitionX(g, 7.55, 13.4, 31.4, 0, H, 0.8);
 
-    // Main Core West & East outer walls (north & south bays, cleanly inset from X-walls)
-    this.addPartitionZ(g, -30.95, -11.15, -27.2, 0, H, 0.8);
-    this.addPartitionZ(g, 11.15, 30.95, -27.2, 0, H, 0.8);
-    this.addPartitionZ(g, -30.95, -11.15, 27.2, 0, H, 0.8);
-    this.addPartitionZ(g, 11.15, 30.95, 27.2, 0, H, 0.8);
+    // Main Core West & East outer walls (north & south bays, flush at X-wall faces)
+    this.addPartitionZ(g, -31.0, -11.05, -27.2, 0, HW1, 0.8);
+    this.addPartitionZ(g, 11.05, 31.0, -27.2, 0, HW1, 0.8);
+    this.addPartitionZ(g, -31.0, -11.05, 27.2, 0, HW1, 0.8);
+    this.addPartitionZ(g, 11.05, 31.0, 27.2, 0, HW1, 0.8);
 
     // West & East Projecting Vault Wings (x = ±41.0, z = -10.6..+10.6 aligned with vault cross walls)
-    this.addPartitionX(g, -41.0, -27.65, -10.6, 0, VH, 0.9);
-    this.addPartitionX(g, -41.0, -27.65, 10.6, 0, VH, 0.9);
-    this.addPartitionZ(g, -10.1, 10.1, -41.0, 0, VH, 0.9);
-    this.addPartitionX(g, 27.65, 41.0, -10.6, 0, H, 0.9);
-    this.addPartitionX(g, 27.65, 41.0, 10.6, 0, H, 0.9);
-    this.addPartitionZ(g, -10.1, 10.1, 41.0, 0, H, 0.9);
+    this.addPartitionX(g, -41.0, -27.6, -10.6, 0, VH, 0.9);
+    this.addPartitionX(g, -41.0, -27.6, 10.6, 0, VH, 0.9);
+    this.addPartitionZ(g, -10.15, 10.15, -41.0, 0, VH, 0.9);
+    this.addPartitionX(g, 27.6, 41.0, -10.6, 0, HW1, 0.9);
+    this.addPartitionX(g, 27.6, 41.0, 10.6, 0, HW1, 0.9);
+    this.addPartitionZ(g, -10.15, 10.15, 41.0, 0, HW1, 0.9);
 
-    // ---- Interior Hallway & Office Partition Walls (1st Floor, non-overlapping T-junctions) ----
+    // ---- Interior Hallway & Office Partition Walls (1st Floor, flush T-junctions, HW1 cap) ----
     // West Hall Wall (x = -7.2)
-    this.addPartitionZ(g, -44.55, -31.85, -7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -44.6, -31.8, -7.2, 0, HW1, 0.7, {
       cz: -37.5,
       w: 4.4,
       plaque: 'WEST WASH ROOM',
       plaqueSide: 1,
     });
-    this.addPartitionZ(g, -31.85, -11.15, -7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -31.8, -11.1, -7.2, 0, HW1, 0.7, {
       cz: -21.0,
       w: 5.6,
       plaque: "COUNTY CLERK'S OFFICE",
       plaqueSide: 1,
     });
-    this.addPartitionZ(g, -11.15, 11.15, -7.2, 0, H, 1.0); // Solid masonry vault wall along hall
-    this.addPartitionZ(g, 11.15, 31.85, -7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -11.1, 11.1, -7.2, 0, HW1, 1.0); // Solid masonry vault wall along hall
+    this.addPartitionZ(g, 11.1, 31.8, -7.2, 0, HW1, 0.7, {
       cz: 21.0,
       w: 5.6,
       plaque: 'TAX COMMISSION OFFICE',
@@ -1192,53 +1250,53 @@ export class CourthouseInterior {
     });
 
     // East Hall Wall (x = +7.2)
-    this.addPartitionZ(g, -44.55, -31.85, 7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -44.6, -31.8, 7.2, 0, HW1, 0.7, {
       cz: -37.5,
       w: 4.4,
       plaque: 'EAST WASH ROOM',
       plaqueSide: -1,
     });
-    this.addPartitionZ(g, -31.85, -11.15, 7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -31.8, -11.1, 7.2, 0, HW1, 0.7, {
       cz: -21.0,
       w: 5.6,
       plaque: "CIRCUIT CLERK'S OFFICE",
       plaqueSide: -1,
     });
-    this.addPartitionZ(g, -11.15, 11.15, 7.2, 0, H, 1.0); // Solid masonry vault wall along hall
-    this.addPartitionZ(g, 11.15, 31.85, 7.2, 0, H, 0.7, {
+    this.addPartitionZ(g, -11.1, 11.1, 7.2, 0, HW1, 1.0); // Solid masonry vault wall along hall
+    this.addPartitionZ(g, 11.1, 31.8, 7.2, 0, HW1, 0.7, {
       cz: 18.0,
       w: 5.4,
       plaque: "SHERIFF'S OFFICE",
       plaqueSide: -1,
     });
 
-    // Cross walls between Offices and Vaults (z = ±10.6, cleanly inset between x=±7.75 and x=±26.65)
-    this.addPartitionX(g, -26.65, -7.75, -10.6, 0, H, 1.0, {
+    // Cross walls between Offices and Vaults (z = ±10.6, flush between x=±7.7 and x=±26.8)
+    this.addPartitionX(g, -26.8, -7.7, -10.6, 0, HW1, 1.0, {
       cx: -17.5,
       w: 5.0,
       h: 8.8,
       plaque: "COUNTY CLERK'S VAULTS",
       plaqueSide: -1,
     });
-    this.addPartitionX(g, -26.65, -7.75, 10.6, 0, H, 1.0); // Solid south wall of Co. Clk. East Vault
-    this.addPartitionX(g, 7.75, 26.65, -10.6, 0, H, 1.0, {
+    this.addPartitionX(g, -26.8, -7.7, 10.6, 0, HW1, 1.0); // Solid south wall of Co. Clk. East Vault
+    this.addPartitionX(g, 7.7, 26.8, -10.6, 0, HW1, 1.0, {
       cx: 17.5,
       w: 5.0,
       h: 8.8,
       plaque: "CIRCUIT CLERK'S VAULTS",
       plaqueSide: -1,
     });
-    this.addPartitionX(g, 7.75, 26.65, 10.6, 0, H, 1.0); // Solid south wall of Cir. Clk. South Vault
+    this.addPartitionX(g, 7.7, 26.8, 10.6, 0, HW1, 1.0); // Solid south wall of Cir. Clk. South Vault
 
-    // Archway dividers between Inner and Outer Vaults (x = ±27.15, cleanly inset between z=±10.05)
-    this.addPartitionZ(g, -10.05, 10.05, -27.15, 0, VH, 1.0, {
+    // Archway dividers between Inner and Outer Vaults (x = ±27.15, flush between z=±10.1)
+    this.addPartitionZ(g, -10.1, 10.1, -27.15, 0, VH, 1.0, {
       cz: 0,
       w: 6.4,
       h: 9.0,
       plaque: 'WEST VAULT',
       plaqueSide: 1,
     });
-    this.addPartitionZ(g, -10.05, 10.05, 27.15, 0, VH, 1.0, {
+    this.addPartitionZ(g, -10.1, 10.1, 27.15, 0, VH, 1.0, {
       cz: 0,
       w: 6.4,
       h: 9.0,
@@ -1247,7 +1305,7 @@ export class CourthouseInterior {
     });
 
     // Partition between Sheriff's Office (z=10.6..24.8) & Sheriff's South Room (z=24.8..31.4)
-    this.addPartitionX(g, 7.6, 26.75, 24.8, 0, H, 0.6, {
+    this.addPartitionX(g, 7.55, 26.8, 24.8, 0, HW1, 0.6, {
       cx: 15.0,
       w: 4.4,
       plaque: "SHERIFF'S SOUTH ROOM",
@@ -1385,7 +1443,7 @@ export class CourthouseInterior {
     this.addCoatRack(g, -9.2, 0, -12.2);
     this.addWastebasket(g, -22.2, 0, -21.5);
     this.addWallClock(g, -7.68, 8.6, -14.5, -Math.PI / 2);
-    this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY, ILL. · 1925'), 4.6, 3.4, -17.5, 6.8, -11.2, Math.PI);
+    this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY, ILL. · 1925'), 4.6, 3.4, -11.3, 6.8, -11.18, Math.PI);
 
     // Circuit Clerk's Office decor
     this.addOpenLedger(g, 13.0, 3.69, -21.4, -Math.PI / 2);
@@ -1399,7 +1457,7 @@ export class CourthouseInterior {
     this.addCoatRack(g, 9.2, 0, -12.2);
     this.addWastebasket(g, 22.2, 0, -21.5);
     this.addWallClock(g, 7.68, 8.6, -14.5, Math.PI / 2);
-    this.addFramedWallArt(g, countyMapTexture('SECOND JUDICIAL CIRCUIT · 1925'), 4.6, 3.4, 17.5, 6.8, -11.2, Math.PI);
+    this.addFramedWallArt(g, countyMapTexture('SECOND JUDICIAL CIRCUIT · 1925'), 4.6, 3.4, 23.3, 6.8, -11.18, Math.PI);
 
     // Tax Commission Office decor
     this.addOpenLedger(g, -18.8, 2.72, 21.0, 0);
@@ -1417,7 +1475,7 @@ export class CourthouseInterior {
     this.addCoatRack(g, 9.2, 0, 12.2);
     this.addWastebasket(g, 20.6, 0, 20.8);
     this.addWallClock(g, 7.68, 8.6, 13.0, Math.PI / 2);
-    this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY PATROL MAP'), 4.2, 3.1, 17.5, 6.6, 24.3, Math.PI);
+    this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY PATROL MAP'), 4.2, 3.1, 22.0, 6.6, 24.42, Math.PI);
 
     // Vaults: steel deed boxes & stacked leather county deed volumes on reading tables
     this.addSteelDeedBoxes(g, -18.6, 2.72, -0.4);
@@ -1454,13 +1512,20 @@ export class CourthouseInterior {
     const treadLen = STAIR_R_OUTER - STAIR_R_INNER;
 
     const buildOne = (cx: number, isWest: boolean) => {
-      // Central dark walnut well column
+      // Central dark walnut well column with turned cap at 2nd-floor guardrail height
+      const colH = STAIR_FLOOR2_Y + 3.15;
       const col = new THREE.Mesh(
-        new THREE.CylinderGeometry(STAIR_R_INNER - 0.15, STAIR_R_INNER, STAIR_FLOOR2_Y + 3.2, 16),
+        new THREE.CylinderGeometry(STAIR_R_INNER - 0.1, STAIR_R_INNER, colH, 18),
         m.darkWalnut,
       );
-      col.position.set(cx, (STAIR_FLOOR2_Y + 3.2) / 2, STAIR_CZ);
+      col.position.set(cx, colH / 2, STAIR_CZ);
       g.add(col);
+      const colCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(STAIR_R_INNER + 0.06, STAIR_R_INNER + 0.06, 0.22, 18),
+        m.darkWalnut,
+      );
+      colCap.position.set(cx, colH + 0.11, STAIR_CZ);
+      g.add(colCap);
 
       const railPts: THREE.Vector3[] = [];
       const outerRailPts: THREE.Vector3[] = [];
@@ -1468,17 +1533,17 @@ export class CourthouseInterior {
       for (let i = 0; i < STEPS; i++) {
         const t = (i + 0.5) / STEPS;
         const ang = isWest
-          ? -0.35 * Math.PI - t * STAIR_SWEEP
-          : -0.65 * Math.PI + t * STAIR_SWEEP;
+          ? -0.15 * Math.PI - t * STAIR_SWEEP
+          : -0.85 * Math.PI + t * STAIR_SWEEP;
         const y = STAIR_FLOOR1_Y + (i + 1) * stepH;
 
-        const tread = new THREE.Mesh(new THREE.BoxGeometry(treadLen, 0.24, 1.35), m.walnut);
-        tread.position.set(cx + Math.cos(ang) * rMid, y - 0.12, STAIR_CZ + Math.sin(ang) * rMid);
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(treadLen, 0.22, 1.18), m.walnut);
+        tread.position.set(cx + Math.cos(ang) * rMid, y - 0.11, STAIR_CZ + Math.sin(ang) * rMid);
         tread.rotation.y = -ang;
         g.add(tread);
 
         // Riser beneath each tread
-        const riser = new THREE.Mesh(new THREE.BoxGeometry(treadLen, stepH, 0.14), m.darkWalnut);
+        const riser = new THREE.Mesh(new THREE.BoxGeometry(treadLen, stepH, 0.12), m.darkWalnut);
         riser.position.set(
           cx + Math.cos(ang) * rMid,
           y - stepH / 2,
@@ -1487,25 +1552,35 @@ export class CourthouseInterior {
         riser.rotation.y = -ang;
         g.add(riser);
 
-        // Turned inner baluster
-        const bx = cx + Math.cos(ang) * (STAIR_R_INNER + 0.18);
-        const bz = STAIR_CZ + Math.sin(ang) * (STAIR_R_INNER + 0.18);
-        const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.0, 6), m.darkWalnut);
+        // Turned inner & outer balusters
+        const bx = cx + Math.cos(ang) * (STAIR_R_INNER + 0.14);
+        const bz = STAIR_CZ + Math.sin(ang) * (STAIR_R_INNER + 0.14);
+        const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.0, 6), m.darkWalnut);
         bal.position.set(bx, y + 1.5, bz);
         g.add(bal);
-        railPts.push(new THREE.Vector3(bx, y + 3.05, bz));
+        railPts.push(new THREE.Vector3(bx, y + 3.02, bz));
 
-        const ox = cx + Math.cos(ang) * (STAIR_R_OUTER - 0.16);
-        const oz = STAIR_CZ + Math.sin(ang) * (STAIR_R_OUTER - 0.16);
-        outerRailPts.push(new THREE.Vector3(ox, y + 3.05, oz));
+        const ox = cx + Math.cos(ang) * (STAIR_R_OUTER - 0.14);
+        const oz = STAIR_CZ + Math.sin(ang) * (STAIR_R_OUTER - 0.14);
+        if (i % 2 === 0 || i === STEPS - 1) {
+          const obal = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.0, 6), m.darkWalnut);
+          obal.position.set(ox, y + 1.5, oz);
+          g.add(obal);
+        }
+        outerRailPts.push(new THREE.Vector3(ox, y + 3.02, oz));
       }
 
-      // Smooth curved walnut handrails
+      // Smooth curved walnut handrails (strictly contained inside the open well, zero floor clipping)
       for (const pts of [railPts, outerRailPts]) {
         const curve = new THREE.CatmullRomCurve3(pts);
-        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.13, 8, false), m.darkWalnut);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.11, 8, false), m.darkWalnut);
         g.add(tube);
       }
+
+      // Flush wooden landing bridge tread joining top spiral step (ang=+0.5*PI, z≈38.4..39.75) to 2nd-floor South walkway (z=40.2)
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 1.0), m.oakFloor);
+      bridge.position.set(cx, STAIR_FLOOR2_Y - 0.125, 39.7);
+      g.add(bridge);
     };
 
     buildOne(STAIR_W_CX, true);
@@ -1534,9 +1609,9 @@ export class CourthouseInterior {
     // ---- 2nd Floor Floors (strictly non-overlapping in XZ) ----
     // Grand Court Room main core (x: -27.2..27.2, z: -31.4..31.4)
     this.addBox(g, m.oakFloor, 54.4, 0.25, 62.8, 0, Y0 - 0.125, 0);
-    // South Landing center bridge (z: 31.4..40.6) + south walkway behind stairwells (z: 40.6..45.0)
-    this.addBox(g, m.oakFloor, 11.6, 0.25, 9.2, 0, Y0 - 0.125, 36.0);
-    this.addBox(g, m.oakFloor, 27.6, 0.25, 4.4, 0, Y0 - 0.125, 42.8);
+    // South Landing center bridge (x: -5.4..5.4, z: 31.4..40.2) + south walkway behind stairwells (x: -13.8..13.8, z: 40.2..45.0)
+    this.addBox(g, m.oakFloor, 10.8, 0.25, 8.8, 0, Y0 - 0.125, 35.8);
+    this.addBox(g, m.oakFloor, 27.6, 0.25, 4.8, 0, Y0 - 0.125, 42.6);
     // North Jurors' Room + Wash rm (x: -14.5..14.5, z: -45.0..-31.4)
     this.addBox(g, m.oakFloor, 29.0, 0.25, 13.6, 0, Y0 - 0.125, -38.2);
     // West Jurors' Room & Judges' Room (x: ±27.2..±41.0, z: -10.8..10.8)
@@ -1555,11 +1630,11 @@ export class CourthouseInterior {
       this.addBox(g, m.walnut, 53.2, 0.65, 0.7, 0, Y0 + HC - 0.52, bz);
     }
 
-    // ---- 2nd Floor Perimeter & Wing Partition Walls (clean corner insets, zero coplanar overlap) ----
+    // ---- 2nd Floor Perimeter & Wing Partition Walls (flush corners, zero vertical gaps, zero coplanar overlap) ----
     // South Landing exterior walls (z = 45, x = ±13.8)
     this.addPartitionX(g, -13.8, 13.8, 45.0, Y0, HW, 0.8);
-    this.addPartitionZ(g, 31.85, 44.55, -13.8, Y0, HW, 0.8);
-    this.addPartitionZ(g, 31.85, 44.55, 13.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, 31.8, 44.6, -13.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, 31.8, 44.6, 13.8, Y0, HW, 0.8);
 
     // Court Room South Wall (z = 31.4) with grand double doorway from South Landing
     this.addPartitionX(g, -27.2, 27.2, 31.4, Y0, HC, 0.8, {
@@ -1579,8 +1654,8 @@ export class CourthouseInterior {
       plaqueSide: 1,
     });
 
-    // Court Room West Wall (x = -27.2, cleanly inset between z = ±30.95)
-    this.addPartitionZ(g, -30.95, 30.95, -27.2, Y0, HC, 0.8, {
+    // Court Room West Wall (x = -27.2, flush with z = ±31.0)
+    this.addPartitionZ(g, -31.0, 31.0, -27.2, Y0, HC, 0.8, {
       cz: -4.0,
       w: 5.0,
       h: 9.2,
@@ -1588,8 +1663,8 @@ export class CourthouseInterior {
       plaqueSide: 1,
     });
 
-    // Court Room East Wall (x = +27.2, cleanly inset between z = ±30.95)
-    this.addPartitionZ(g, -30.95, 30.95, 27.2, Y0, HC, 0.8, {
+    // Court Room East Wall (x = +27.2, flush with z = ±31.0)
+    this.addPartitionZ(g, -31.0, 31.0, 27.2, Y0, HC, 0.8, {
       cz: -4.0,
       w: 5.0,
       h: 9.2,
@@ -1597,32 +1672,60 @@ export class CourthouseInterior {
       plaqueSide: -1,
     });
 
-    // North Jurors' Room outer walls + Wash rm partition (WPA p. 89, cleanly inset at corners)
+    // North Jurors' Room outer walls + Wash rm partition (WPA p. 89, flush corners)
     this.addPartitionX(g, -14.5, 14.5, -45.0, Y0, HW, 0.8);
-    this.addPartitionZ(g, -44.55, -31.85, -14.5, Y0, HW, 0.8);
-    this.addPartitionZ(g, -44.55, -31.85, 14.5, Y0, HW, 0.8);
-    this.addPartitionZ(g, -44.55, -37.5, -8.5, Y0, HW, 0.5);
-    this.addPartitionX(g, -14.05, -8.8, -37.2, Y0, HW, 0.5, { cx: -11.4, w: 3.4, h: 8.2 });
+    this.addPartitionZ(g, -44.6, -31.8, -14.5, Y0, HW, 0.8);
+    this.addPartitionZ(g, -44.6, -31.8, 14.5, Y0, HW, 0.8);
+    this.addPartitionZ(g, -44.6, -37.45, -8.5, Y0, HW, 0.5);
+    this.addPartitionX(g, -14.1, -8.25, -37.2, Y0, HW, 0.5, { cx: -11.4, w: 3.4, h: 8.2 });
 
-    // West Jurors' Room outer walls (cleanly inset from Court Room wall x=-27.2)
-    this.addPartitionX(g, -41.0, -27.65, -10.8, Y0, HW, 0.8);
-    this.addPartitionX(g, -41.0, -27.65, 10.8, Y0, HW, 0.8);
-    this.addPartitionZ(g, -10.35, 10.35, -41.0, Y0, HW, 0.8);
+    // West Jurors' Room outer walls (flush with Court Room wall x = -27.6)
+    this.addPartitionX(g, -41.0, -27.6, -10.8, Y0, HW, 0.8);
+    this.addPartitionX(g, -41.0, -27.6, 10.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, -10.4, 10.4, -41.0, Y0, HW, 0.8);
 
-    // Judges' Room outer walls (cleanly inset from Court Room wall x=+27.2)
-    this.addPartitionX(g, 27.65, 41.0, -10.8, Y0, HW, 0.8);
-    this.addPartitionX(g, 27.65, 41.0, 10.8, Y0, HW, 0.8);
-    this.addPartitionZ(g, -10.35, 10.35, 41.0, Y0, HW, 0.8);
+    // Judges' Room outer walls (flush with Court Room wall x = +27.6)
+    this.addPartitionX(g, 27.6, 41.0, -10.8, Y0, HW, 0.8);
+    this.addPartitionX(g, 27.6, 41.0, 10.8, Y0, HW, 0.8);
+    this.addPartitionZ(g, -10.4, 10.4, 41.0, Y0, HW, 0.8);
 
-    // Protective walnut balustrades around the two open stairwells on the 2nd floor South Landing
+    // Dark-walnut stairwell fascia aprons (cap raw floor/ceiling slab edges) + 2nd-floor safety guardrails
     for (const side of [-1, 1]) {
-      // Inner edge along x = ±5.6 (z = 32.0..40.5)
-      this.addBox(g, m.darkWalnut, 0.24, 0.22, 8.6, side * 5.6, Y0 + 3.1, 36.2);
-      for (let bz = 32.4; bz <= 40.4; bz += 1.0) {
-        this.addBox(g, m.walnut, 0.14, 3.0, 0.14, side * 5.6, Y0 + 1.5, bz);
+      // Stairwell opening spans x = ±5.4..±13.4, z = 31.8..40.2
+      // Fascia apron (y = 13.34..14.02) capping the slab edges around the open well
+      this.addBox(g, m.darkWalnut, 0.24, 0.68, 8.6, side * 5.42, Y0 - 0.32, 36.0);
+      this.addBox(g, m.darkWalnut, 8.2, 0.68, 0.24, side * 9.4, Y0 - 0.32, 40.22);
+      this.addBox(g, m.darkWalnut, 8.2, 0.68, 0.24, side * 9.4, Y0 - 0.32, 31.84);
+      this.addBox(g, m.darkWalnut, 0.24, 0.68, 8.4, side * 13.36, Y0 - 0.32, 36.0);
+
+      // Inner guardrail along center bridge (x = ±5.42, z = 31.9..40.22)
+      this.addBox(g, m.darkWalnut, 0.28, 0.22, 8.4, side * 5.42, Y0 + 3.12, 36.05);
+      this.addBox(g, m.darkWalnut, 0.26, 0.16, 8.4, side * 5.42, Y0 + 0.08, 36.05);
+      for (let bz = 32.4; bz <= 39.8; bz += 0.92) {
+        this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * 5.42, Y0 + 1.56, bz);
       }
-      // Corner newel post
-      this.addBox(g, m.darkWalnut, 0.42, 3.5, 0.42, side * 5.6, Y0 + 1.75, 40.5);
+      // Corner newel post at (side*5.42, 40.22)
+      this.addBox(g, m.darkWalnut, 0.42, 3.45, 0.42, side * 5.42, Y0 + 1.725, 40.22);
+
+      // South-edge guardrail from center bridge (x = ±5.42) to stair landing throat (x = ±7.65)
+      const sLen1 = 2.23;
+      this.addBox(g, m.darkWalnut, sLen1, 0.22, 0.26, side * 6.535, Y0 + 3.12, 40.22);
+      this.addBox(g, m.darkWalnut, sLen1, 0.16, 0.24, side * 6.535, Y0 + 0.08, 40.22);
+      for (let bx = 6.0; bx <= 7.2; bx += 0.6) {
+        this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * bx, Y0 + 1.56, 40.22);
+      }
+      // Inner landing throat newel post (x = ±7.65, z = 40.22)
+      this.addBox(g, m.darkWalnut, 0.4, 3.45, 0.4, side * 7.65, Y0 + 1.725, 40.22);
+
+      // South-edge guardrail from outer stair throat (x = ±11.15) to outer wall (x = ±13.35)
+      const sLen2 = 2.2;
+      this.addBox(g, m.darkWalnut, sLen2, 0.22, 0.26, side * 12.25, Y0 + 3.12, 40.22);
+      this.addBox(g, m.darkWalnut, sLen2, 0.16, 0.24, side * 12.25, Y0 + 0.08, 40.22);
+      for (let bx = 11.75; bx <= 12.95; bx += 0.6) {
+        this.addBox(g, m.walnut, 0.13, 3.0, 0.13, side * bx, Y0 + 1.56, 40.22);
+      }
+      // Outer landing throat newel post (x = ±11.15, z = 40.22)
+      this.addBox(g, m.darkWalnut, 0.4, 3.45, 0.4, side * 11.15, Y0 + 1.725, 40.22);
     }
 
     // ---- 2nd Floor Tall Arched Windows (exact WPA counts, sills cleanly above 3.6 ft wainscoting) ----
@@ -1847,7 +1950,7 @@ export class CourthouseInterior {
     this.addOpenLedger(g, 34.5, Y0 + 2.66, 0.2, -Math.PI / 2);
     this.addLawBookStack(g, 34.5, Y0 + 2.66, 2.2, 4);
     this.addCoatRack(g, 29.2, Y0, 8.8);
-    this.addFramedWallArt(g, sealPortraitTexture('lincoln'), 3.0, 3.8, 34.0, Y0 + 7.2, -10.32, 0);
+    this.addFramedWallArt(g, sealPortraitTexture('lincoln'), 3.0, 3.8, 30.4, Y0 + 7.2, -10.32, 0);
 
     // ---- 2nd Floor Chandeliers & Daylight ----
     for (const cz of [-19, -5, 9, 23]) {
@@ -1888,8 +1991,8 @@ export class CourthouseInterior {
         if (tx >= -6.1 && tx <= 6.1 && tz >= -43.5 && tz <= 43.5) {
           return { ok: true, y: 0 };
         }
-        // South vestibule entry throat to West & East spiral stairs (z = 32.5..37.2)
-        if (Math.abs(tx) <= 8.8 && tz >= 32.2 && tz <= 37.5) {
+        // South vestibule entry throat to West & East spiral stairs (z = 32.5..37.0)
+        if (Math.abs(tx) <= 8.4 && tz >= 32.5 && tz <= 37.0) {
           return { ok: true, y: 0 };
         }
         // West & East Wash Rooms + doorways (z: -43.5..-32.2)
@@ -1947,7 +2050,7 @@ export class CourthouseInterior {
         const dx = tx - cx;
         const dz = tz - STAIR_CZ;
         const r = Math.hypot(dx, dz);
-        if (r >= STAIR_R_INNER + 0.35 && r <= STAIR_R_OUTER - 0.15) {
+        if (r >= STAIR_R_INNER + 0.25 && r <= STAIR_R_OUTER - 0.1) {
           const ang = Math.atan2(dz, dx);
           const prog = isWest ? westStairAngleToProgress(ang) : eastStairAngleToProgress(ang);
           if (prog >= -0.08 && prog <= 1.08) {
@@ -1962,10 +2065,11 @@ export class CourthouseInterior {
 
       // ---- 3) SECOND FLOOR (y > 10.2) ----
       if (y > 10.2) {
-        // South Landing center bridge + south walkway behind stairwells
+        // South Landing center bridge + south walkway behind stairwells + top-step landing throat
         if (tz >= 31.0 && tz <= 43.8 && Math.abs(tx) <= 12.6) {
-          // Keep out of the two open stairwells (x = ±6.0..±13.0, z = 32.0..40.4)
-          const inWell = Math.abs(tx) > 5.0 && tz < 40.4;
+          // Keep out of the two open stairwells (x = ±5.4..±13.4, z = 31.8..40.2), except flush landing throat (x = ±7.8..±11.0, z = 38.6..40.5)
+          const onThroat = Math.abs(Math.abs(tx) - 9.4) <= 1.7 && tz >= 38.6 && tz <= 40.5;
+          const inWell = Math.abs(tx) > 4.9 && tz < 40.0 && !onThroat;
           if (!inWell) return { ok: true, y: 14 };
         }
         // Court Room south double doorway throat

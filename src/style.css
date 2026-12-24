@@ -150,6 +150,16 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   .minimap-wrap canvas { width: 120px; height: 120px; }
   .hud-top { flex-direction: column; align-items: stretch; }
   .hint { display: none; }
+  .npc-prompt {
+    left: 11.2rem;
+    right: 0.8rem;
+    bottom: 1.2rem;
+    transform: none;
+    text-align: center;
+    font-size: 0.78rem;
+    padding: 0.4rem 0.6rem;
+    z-index: 7;
+  }
   .drawer { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-height: 48vh; }
 }
 
@@ -167,7 +177,15 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 }
 .aim-crosshair.active { border-color: #f2cd78; box-shadow: 0 0 6px #d4b36a99; }
 @media (max-width: 800px) {
-  .hover-pill { bottom: 4.2rem; font-size: 0.78rem; white-space: normal; }
+  .hover-pill {
+    left: 11.2rem;
+    right: 0.8rem;
+    bottom: 4.6rem;
+    transform: none;
+    max-width: none;
+    font-size: 0.76rem;
+    white-space: normal;
+  }
 }
 
 .tenant-roster { margin: 0.7rem 0; border: 1px solid #c8b48a; background: #fbf4e3; }
