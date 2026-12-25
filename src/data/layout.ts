@@ -99,6 +99,10 @@ export interface BuildingSpec {
   occupancy: string;
   business: string;
   businessNote: string;
+  /** Scannable bullet-point breakdown of historical facts for the building info card. */
+  businessBullets?: string[];
+  /** Optional bullet-point breakdown of architectural / source notes. */
+  noteBullets?: string[];
   evidence: EvidenceLevel;
   sign: string;
   awning: boolean;

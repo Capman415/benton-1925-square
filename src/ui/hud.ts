@@ -105,6 +105,19 @@ function renderGallery(spec: BuildingSpec): string {
 }
 
 
+function renderFactList(
+  bullets: string[] | undefined,
+  fallback: string,
+  extraClass = '',
+): string {
+  const items = (bullets && bullets.length > 0 ? bullets : [fallback])
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (items.length === 0) return '';
+  const cls = extraClass ? `card-facts ${extraClass}` : 'card-facts';
+  return `<ul class="${cls}">${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+}
+
 export class Hud {
   private inspectEl = document.getElementById('inspect')!;
   private dialogueEl = document.getElementById('dialogue')!;
@@ -259,9 +272,9 @@ export class Hud {
         <div><dt>Sanborn occupancy</dt><dd>${spec.occupancy}</dd></div>
         <div><dt>1925 business</dt><dd>${spec.business}</dd></div>
       </dl>
-      <p>${spec.businessNote}</p>
+      ${renderFactList(spec.businessBullets, spec.businessNote)}
       ${renderTenants(spec)}
-      <p class="note">${spec.notes}</p>
+      ${renderFactList(spec.noteBullets, spec.notes, 'card-notes')}
       ${spec.id === 'courthouse' ? '<button type="button" class="hud-btn" data-enter-courthouse="1" style="margin-top:0.6rem;width:100%">Enter 1925 Courthouse Interior</button>' : ''}
       ${renderSubmitMemory(spec)}
     `;
@@ -320,7 +333,9 @@ export class Hud {
       const node = provider.getNode(npc.id, nodeId, tod);
       const portraitHtml = npc.portrait
         ? `<figure class="portrait-card">
-            <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="${npc.portraitKind === 'archival' ? 'Archival photograph of' : 'Illustrated 1925-style portrait of'} ${npc.name}" width="256" height="320" decoding="async" />
+            <div class="portrait-frame">
+              <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="${npc.portraitKind === 'archival' ? 'Archival photograph of' : 'Illustrated 1925-style portrait of'} ${npc.name}" width="256" height="320" decoding="async" />
+            </div>
             <figcaption class="portrait-tag">${npc.portraitKind === 'archival' ? 'Archival Photo' : '1925 Portrait'}</figcaption>
           </figure>`
         : '';

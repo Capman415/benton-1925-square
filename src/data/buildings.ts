@@ -53,7 +53,7 @@ const COURTHOUSE_PHOTOS: ArchivalPhoto[] = [
   },
   {
     src: assetUrl('archival/courthouse-1912-prospects.webp'),
-    caption: '“Franklin County Court House, Benton”: elevated three-quarter view showing the lawn, concrete perimeter and diagonal walks, and young lawn trees.',
+    caption: '“Franklin County Court House, Benton”: elevated three-quarter view showing the lawn, straight concrete perimeter sidewalk and perpendicular entry walks, and young lawn trees.',
     year: '1912',
     source: 'Prospects of Franklin County, Illinois (1912), p. 32',
   },
@@ -136,6 +136,12 @@ const HART_BUILDING_PHOTOS: ArchivalPhoto[] = [
     caption: 'Looking down West Main from the Benton Public Square, winter postcard',
     source: 'Historic winter postcard “West Main St., Benton, Ill.”',
   },
+  {
+    src: assetUrl('archival/ads/hart-and-hart-ad-1918.webp'),
+    caption: 'Vintage advertisement: Hart & Hart, Lawyers — Hart Building, West Side of Square, Benton, Illinois.',
+    year: '1918',
+    source: 'Benton Township High School Yearbook (1918), p. 79',
+  },
 ];
 
 const SOUTH_MAIN_PHOTOS: ArchivalPhoto[] = [
@@ -168,6 +174,114 @@ const CAPITOL_PHOTOS: ArchivalPhoto[] = [
   },
 ];
 
+const FIRST_NATIONAL_BANK_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/first-national-bank-1920s.webp'),
+    caption: 'The First National Bank Building in the 1920s, draped in bunting with Model Ts parked around the Square (1991 Sesquicentennial book).',
+    year: '1920s',
+    source: 'Benton Sesquicentennial (1991)',
+  },
+  {
+    src: assetUrl('archival/ads/first-national-bank-ad-1920.webp'),
+    caption: 'Vintage advertisement: First National Bank — Capital, Surplus and Undivided Profits $250,000.00; lists officers (W. W. McFall, Pres.; Geo. A. Powers, Cashier) and directors.',
+    year: '1920',
+    source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 83',
+  },
+];
+
+const REA_REALTY_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/rea-bros-realty-ad-1920.webp'),
+    caption: 'Vintage advertisement: Rea Bros. Realty Co., Real Estate and General Insurance, 301 North Side Square, Benton, Illinois.',
+    year: '1920',
+    source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 72',
+  },
+];
+
+const MCFALL_HARDWARE_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/mcfall-hardware-ad-1919.webp'),
+    caption: 'Vintage advertisement: McFall Hardware Company, North Side Square, demonstrating Edison’s New Diamond Disc Machine (“Music’s Recreation”).',
+    year: '1919',
+    source: 'The Scarab (Benton Township High School Yearbook, 1919), p. 86',
+  },
+];
+
+const BROWNING_BOOK_STORE_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/brownings-book-store-ad-1918.webp'),
+    caption: 'Vintage advertisement: Browning’s Book Store, West Side Square — School Supplies, Magazines, Fine Stationery, Spaulding Athletic Goods.',
+    year: '1918',
+    source: 'Benton Township High School Yearbook (1918), p. 87',
+  },
+  ...WARREN_BURKETT_PHOTOS,
+];
+
+const METROPOLITAN_CANDY_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/metropolitan-candy-ad-1920.webp'),
+    caption: 'Vintage advertisement: Metropolitan Candy Company, East Side of Square — “The Only Confectionery In Town For Home Made Candies.”',
+    year: '1920',
+    source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 77',
+  },
+];
+
+const MERCANTILE_BANK_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/mercantile-bank-ad-1919.webp'),
+    caption: 'Vintage advertisement: Mercantile Bank & Trust Company, Benton, Illinois — “Plant Your Dollars in This Institution of Finance and Cultivate Your Account.”',
+    year: '1919',
+    source: 'The Scarab (Benton Township High School Yearbook, 1919), p. 95',
+  },
+];
+
+const CAMPBELL_HARDWARE_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/campbell-hardware-ad-1919.webp'),
+    caption: 'Vintage advertisement: Campbell Hardware Co., Phone 37 — “Big Furniture Room on E. Main St.; Hardware Room S. E. Cor. Public Square.”',
+    year: '1919',
+    source: 'The Scarab (Benton Township High School Yearbook, 1919), p. 98',
+  },
+];
+
+const MCREYNOLDS_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/pope-mcreynolds-ad-1919.webp'),
+    caption: 'Vintage advertisement: Pope & McReynolds (forerunner to George McReynolds on the South Side Square) — King Quality Shoes, Shymanski Clothes, Star Brand Hats.',
+    year: '1919',
+    source: 'The Scarab (Benton Township High School Yearbook, 1919), p. 90',
+  },
+];
+
+const JACKSON_SADDLERY_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/jackson-saddlery-ad-1920.webp'),
+    caption: 'Vintage advertisement: A. D. Jackson Saddlery Company (“1855 — 65 Years — 1920”) — Harness, Saddles, Collars, Auto/Steamer/Carriage Robes, Horse Blankets.',
+    year: '1920',
+    source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 65',
+  },
+];
+
+const WILSON_JEWELER_PHOTOS: ArchivalPhoto[] = [
+  {
+    src: assetUrl('archival/ads/ellis-wilson-jewelers-ad-1920.webp'),
+    caption: 'Vintage advertisement: Ellis and Wilson, “The Up-to-date Jewelers and Opticians” (O. Q. Wilson’s earlier Benton jewelry and optical partnership).',
+    year: '1920',
+    source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 67',
+  },
+  ...SOUTH_MAIN_PHOTOS,
+];
+
+const WARD_BUILDING_PHOTOS: ArchivalPhoto[] = [
+  ...WARD_BLOCK_PHOTOS,
+  {
+    src: assetUrl('archival/ads/franklin-county-abstract-ward-ad-1916.webp'),
+    caption: 'Vintage advertisement: Franklin County Abstract Co., Ward Building, Room 33 — one of the many law and abstract offices housed upstairs in the Ward Building.',
+    year: '1916',
+    source: 'The Notneb (Benton Township High School Yearbook, 1916), p. 96',
+  },
+];
+
 export const BUILDINGS: BuildingSpec[] = [
   {
     id: 'courthouse',
@@ -190,6 +304,18 @@ export const BUILDINGS: BuildingSpec[] = [
     canopy: false,
     brick: 0xd8c4a4,
     notes: 'Primary architectural source: 1941 WPA Inventory of the County Archives of Illinois, No. 28: Franklin County (pp. 78–90), which includes measured floor plans of the Basement, First Floor, Second Floor, and Attic/Mezzanine plus full depository dimension tables and explicitly confirms that “no material changes were ever made to this building” across its sixty-five years of use—meaning the 1941 WPA plans match 1925 exactly. Exterior massing and fenestration are also verified against the 1912 Prospects of Franklin County photographs (pp. 32 & 36) and the c.1916 courthouse postcard. First Floor (14 ft ceilings): full North–South central hall flanked at the South entrance by twin curved walnut spiral staircases; West side houses West Wash Room (14×13×7), County Clerk’s Office (14×20×18, 4 windows), County Clerk’s East & West Vaults (12×18×21 & 12×21×21, concrete floors), and Tax Commission Office / Co. Clerk’s Workroom; East side houses East Wash Room (14×13×7), Circuit Clerk’s Office (14×20×18, 4 windows), Circuit Clerk’s South & East Vaults (12×18×11 & 14×21×12), Sheriff’s Office (14×14×18), and Sheriff’s South Room (14×18×6). Second Floor (14 ft+ ceiling): grand central Court Room flanked by North Jurors’ Room (14×26×12, 3 windows) + small washroom, West Jurors’ Room (14×21×13, 4 windows), and Judges’ Room (east wing, 4 windows), with the Highway Commissioner’s Office (10×12×24, 4 windows) on the South tower mezzanine between the 2nd floor and attic. Streetscape: 1912 Prospects notes the Square and thoroughfares were newly paved; c.1916 postcard shows 3-globe cast-iron entrance lamps and the tall white south-lawn flagpole.',
+    businessBullets: [
+      "Replaced Benton’s earlier 1845 brick courthouse with the 1874–75 Franklin County Courthouse.",
+      "Construction: on January 6, 1874, the county board adopted plans and specifications by Peter Hyate (transcribed as “Peter Ityate” / Ryan) of Benton and contracted with Benton builder John J. St. Clair for $23,750 with furniture; formally accepted September 1, 1875 (total cost under $25,000; county officers moved in September 2, 1875).",
+      "Architecture: stepped-cross (cruciform) Second Empire brick-and-stone-trim building measuring 84 ft East–West × 92 ft North–South (285,000 cu ft), with 14-ft ceilings on both stories, an open attic (90 × 80 × 11 ft), a South entrance tower mezzanine Highway Commissioner’s Office (10 × 12 × 24 ft), and no bell tower or cupola.",
+    ],
+    noteBullets: [
+      "Primary source: 1941 WPA Inventory of the County Archives of Illinois, No. 28: Franklin County (pp. 78–90), with measured floor plans (Basement, First Floor, Second Floor, Attic/Mezzanine) and dimension tables confirming “no material changes were ever made to this building” across 65 years—matching 1925.",
+      "Exterior verification: massing and fenestration verified against the 1912 Prospects of Franklin County photographs (pp. 32 & 36) and the c. 1916 courthouse postcard.",
+      "First Floor (14-ft ceilings): full North–South central hall flanked at the South entrance by twin curved walnut spiral staircases. West side: West Wash Room (14×13×7), County Clerk’s Office (14×20×18, 4 windows), County Clerk’s East & West Vaults (12×18×21 & 12×21×21, concrete floors), and Tax Commission Office / Co. Clerk’s Workroom. East side: East Wash Room (14×13×7), Circuit Clerk’s Office (14×20×18, 4 windows), Circuit Clerk’s South & East Vaults (12×18×11 & 14×21×12), Sheriff’s Office (14×14×18), and Sheriff’s South Room (14×18×6).",
+      "Second Floor (14-ft+ ceiling): grand central Court Room flanked by North Jurors’ Room (14×26×12, 3 windows) + small washroom, West Jurors’ Room (14×21×13, 4 windows), and Judges’ Room (east wing, 4 windows), plus the Highway Commissioner’s Office (10×12×24, 4 windows) on the South tower mezzanine.",
+      "Streetscape: 1912 Prospects notes the Square and thoroughfares were newly paved; the c. 1916 postcard shows 3-globe cast-iron entrance lamps and the tall white south-lawn flagpole.",
+    ],
     photoRefs: COURTHOUSE_PHOTOS,
   },
 
@@ -199,6 +325,10 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name. Earlier in the 1880s–1890s, wooden false-front shops including Webster’s Drug Store stood on this northwest corner overlooking the unpaved Square.',
     evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0x9a4a3a,
     notes: '2-story brick, 26 ft walls.',
+    businessBullets: [
+      "1925 Sanborn: labeled only “S” (store); no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.",
+      "Earlier site history: in the 1880s–1890s, wooden false-front shops including Webster’s Drug Store stood on this northwest corner overlooking the unpaved Square.",
+    ],
     photoRef: assetUrl('archival/nw-square-webster-1880s.webp'),
     photoCaption: 'Earlier on This Site (1880s–1890s) · Webster’s Drug Store & NW Square',
   }),
@@ -230,17 +360,33 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'Rea Bros. Realty, 301 North Side Square (1921); S. C. D. Rea Realty, 301 Public Square (1926–29).',
     evidence: 'B', sign: 'REA REALTY', awning: false, canopy: false, brick: 0x8a4032,
     notes: 'Corner offices on N. Main. 2 stories, 28 ft.',
+    businessBullets: [
+      "1920–21: Rea Bros. Realty Co., Real Estate & General Insurance, 301 North Side Square.",
+      "1926–29: S. C. D. Rea Realty, 301 Public Square.",
+    ],
+    photoRefs: REA_REALTY_PHOTOS,
   }),
   north({
     id: 'bank', address: '204–205 Public Square', title: 'First National Bank Building',
-    photoRef: assetUrl('archival/first-national-bank-1920s.webp'),
-    photoCaption: 'Archival Photo · First National Bank Building, 1920s',
+    photoRefs: FIRST_NATIONAL_BANK_PHOTOS,
     x0: -2.6, x1: 74.5, stories: 6, height: 78, material: 'fireproof', depth: 86,
     occupancy: 'Bank Bldg. Built 1919. Fireproof. Brick walls, reinforced concrete frame.',
     business: 'First National Bank',
     businessNote: 'The First National Bank of Benton opened for business on April 17, 1902; W. W. McFall, its first vice-president, was president from 1912. Its six-story fireproof bank and office building was erected in 1918–20 on the lot of the old “White Row,” and the 1920 county history called it “the highest and best building in Southern Illinois.” It had 45 office suites (nine per floor) on its five upper floors, elevator service, and a banking room with brown mahogany woodwork, a marble floor and a concrete-and-steel vault with an 8½-ton door. A Western Union office and a cigar stand sat in the lobby, and the ground floor included a restaurant room 20 × 90 ft. Moore Hospital, Benton’s first official hospital, opened on the sixth floor in 1920 and ran there until 1926, when Dr. John Beverly Moore moved it to a standalone hospital on North Main Street. In 1925 the September Sanborn map (Sheet 2) numbers the building 204–205 Public Square; 207 Public Square is its later address in the 1948 City Directory. The First National Bank of Benton (Charter #6136) closed in 1930, In 1925 it was the First National Bank Building; it was renamed the Wood Building only later, sometime after 1935 and by 1945 (the 1935 Scarab still calls it the First National Bank Building, while the 1945 Scarab lists the same tenant in the Wood Building). The 1991 Sesquicentennial book shows it in the 1920s draped in bunting for a special occasion, with Model Ts parked nose-in around the Square; the caption notes “the square was beset by traffic problems in those days too.” A later postcard is labeled “WOOD BLD’G BENTON, ILL.” and the 1948 City Directory lists it as 207 Public Square, Wood Building (formerly First National Bank Building). 1920 Scarab: First National Bank capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources over $1,600,000.',
     evidence: 'A', sign: 'FIRST NATIONAL BANK', awning: true, canopy: false, brick: 0x5a322c,
     notes: 'Tallest building on the square. Six stories, four bays of paired windows, classical stone ground floor, dentilled cornice, and a light-brick east side wall. The 1920 Scarab ads and the 1925 Scarab and Benton Evening News name the lawyers, doctors, dentists, shops and the Moonlight Cafe that kept offices in the building (see roster).',
+    businessBullets: [
+      "Founding & leadership: First National Bank of Benton opened April 17, 1902; W. W. McFall (first vice-president) served as president from 1912. 1920 Scarab: capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources exceeded $1,600,000.",
+      "Building (1918–20): six-story fireproof bank and office building erected on the lot of the old “White Row”—called “the highest and best building in Southern Illinois” in the 1920 county history.",
+      "Interior features: 45 office suites (nine per floor) on five upper floors, elevator service, banking room with brown mahogany woodwork, marble floor, concrete-and-steel vault with an 8½-ton door, lobby Western Union office and cigar stand, plus a 20 × 90 ft ground-floor restaurant room.",
+      "Moore Hospital: Benton’s first official hospital opened on the sixth floor in 1920 and ran there until 1926, when Dr. John Beverly Moore moved it to a standalone hospital on North Main Street.",
+      "Name & address verification: September 1925 Sanborn (Sheet 2) numbers it 204–205 Public Square (207 Public Square in the 1948 City Directory). Charter #6136 closed in 1930; renamed the Wood Building only after 1935 and by 1945 (1935 Scarab still says First National Bank Building; 1945 Scarab and 1948 Directory say Wood Building).",
+      "Archival photo: 1991 Sesquicentennial book shows it in the 1920s draped in bunting with Model Ts parked nose-in around the Square (“the square was beset by traffic problems in those days too”).",
+    ],
+    noteBullets: [
+      "September 1925 Sanborn: 6 stories, 75 ft tall, fireproof concrete and tile.",
+      "Upper-floor detailing: four bays of paired Chicago-style windows per floor, belt courses above the 1st and 5th floors, and a heavy bracketed cornice matching the 1920s archival photograph.",
+    ],
     tenantSource: 'Sources: 1925 Scarab and 1925 Benton Evening News for tenants confirmed in 1925; 1920 Scarab (plus the 1923 Moonlight Cafe ad) for earlier listings. Entries marked “(1920 listing)” are documented only in 1920 and are not confirmed for 1925. Suite numbers are given only where the source printed them.',
     tenants: [
       { name: 'First National Bank', detail: 'Ground floor · Banking rooms; capital, surplus & undivided profits $250,000. Opened April 17, 1902; W. W. McFall, president from 1912', source: '1920 Scarab; 1920 Franklin County War History' },
@@ -278,6 +424,10 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'June 1925 Benton Evening News ad: “Lu ROSE TOGGERY — On the Square Next to First National Bank.” 203 is the storefront immediately east of the First National Bank Building (204–205 in 1925), so it is the likely location, but the ad gives no street number. Placement tentative.',
     evidence: 'B', sign: 'LU ROSE TOGGERY', awning: false, canopy: false, brick: 0x9c4c3c,
     notes: '2-story brick beside the bank building.',
+    businessBullets: [
+      "June 1925 Benton Evening News ad: “Lu ROSE TOGGERY — On the Square Next to First National Bank.”",
+      "Placement (tentative): 203 is the storefront immediately east of the First National Bank Building (204–205 in 1925), making it the likely location, though the ad prints no street number.",
+    ],
   }),
   north({
     id: 'n202', address: '202 Public Square', title: 'McFall Hardware / 202', x0: 94.8, x1: 119.8,
@@ -285,6 +435,13 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1924 Scarab ad: “McFall Hardware Co. … N. Side Square, Phone Main 1.” 1925 Scarab ad: “If It’s Anything in Hardware, Tinware or Furniture and House Furnishings We Have It — McFall Hardware Co.” (no side printed in 1925). North side verified in 1924; exact door not printed, so placement on 202 is tentative. 1917–1919 yearbook ads place McFall Hardware Co. on the North Side Square and promote “EDISON’S New Diamond Disc Machine — Music’s Recreation”; by 1920 the ads give North Main Street. 1916 ad: “The Best of Everything in Hardware, Furniture, Rugs and All Kinds of Household Furnishings.”',
     evidence: 'B', sign: 'McFALL HARDWARE', awning: true, canopy: false, brick: 0x8f4636,
     notes: '2-story brick, 28 ft walls.',
+    businessBullets: [
+      "1924 Scarab ad: “McFall Hardware Co. … N. Side Square, Phone Main 1.”",
+      "1925 Scarab ad: “If It’s Anything in Hardware, Tinware or Furniture and House Furnishings We Have It — McFall Hardware Co.” (no side printed in 1925).",
+      "Earlier yearbook ads: 1917–1919 ads place McFall Hardware Co. on the North Side Square promoting “EDISON’S New Diamond Disc Machine — Music’s Recreation” (1916 ad: hardware, furniture, rugs, household furnishings; 1920 ad gives North Main Street).",
+      "Verification: North side verified in 1924; exact door not printed, so placement on 202 is tentative.",
+    ],
+    photoRefs: MCFALL_HARDWARE_PHOTOS,
   }),
   north({
     id: 'n201', address: '201 Public Square', title: '201 North Side kiosk', x0: 119.8, x1: 142.4,
@@ -302,6 +459,12 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1925 and 1927 Scarab: Abney Drug Co., N. E. Cor. Square, Phone 715. The northeast corner had more than one storefront, and Lovan & Williams Barber Shop advertised the NE corner alongside Abney Drug in 1925. The only signage the sources support for Abney in 1925 is “Abney Drug Co. / N. E. Cor. Square / Phone 715”; no source names its owner or pharmacist, and none mentions a soda fountain or Kodak counter there. The 1948 directory lists the Martin Building with Abney Drug Co. at 101 Public Square. An early scrapbook photo shows a canvas-topped cafe on the northeast corner of the Square run by the parents of Louie Martin, with steak at 25 cents on the bill of fare.',
     evidence: 'B', sign: 'ABNEY DRUG CO.', awning: true, canopy: false, brick: 0x7e3c30,
     notes: 'Northeast corner drug store. 2-story brick.',
+    businessBullets: [
+      "1925 & 1927 Scarab: “Abney Drug Co., N. E. Cor. Square, Phone 715.”",
+      "Signage & scope: only “Abney Drug Co. / N. E. Cor. Square / Phone 715” is documented for 1925; no source names its owner or pharmacist, and none mentions a soda fountain or Kodak counter there.",
+      "Neighboring NE corner business: Lovan & Williams Barber Shop also advertised the northeast corner alongside Abney Drug in 1925.",
+      "Later & earlier records: 1948 directory lists the Martin Building with Abney Drug Co. at 101 Public Square; an early scrapbook photo shows a canvas-topped cafe on this corner run by Louie Martin’s parents with 25-cent steak on the bill of fare.",
+    ],
   }),
   north({
     id: 'n105', address: '105 Public Square', title: '105 North Side', x0: 186.2, x1: 206.1,
@@ -326,6 +489,10 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1925: Union House Furnishing Co., N. W. Corner Square, Nolen Bldg. Browning-Threewitt Undertaking Co. also advertised the northwest corner. Which storefront is which is not certain.',
     evidence: 'B', sign: 'NOLEN BLDG.', awning: false, canopy: false, brick: 0x8c4434,
     notes: 'Northwest corner, 2 stories, 24 ft.',
+    businessBullets: [
+      "1925: Union House Furnishing Co., N. W. Corner Square, Nolen Building.",
+      "Verification: Browning-Threewitt Undertaking Co. also advertised the northwest corner; which storefront was which is not certain.",
+    ],
   }),
   west({
     id: 'w502', address: '502 Public Square', title: 'Browning-Threewitt', z0: -138.1, z1: -118.6,
@@ -334,6 +501,11 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1925–26 Scarab: Browning-Threewitt Undertaking Co., Northwest Corner Square, Phone 358. G. E. Browning (born 1878) was one partner; the partnership was formed between 1920 and 1925, and the business was sold in August 1928 to W. W. Drake. Exact door is uncertain.',
     evidence: 'B', sign: 'BROWNING-THREEWITT', awning: false, canopy: false, brick: 0x7a3c2e,
     notes: 'West side, 2-story brick.',
+    businessBullets: [
+      "1925–26 Scarab: Browning-Threewitt Undertaking Co., Northwest Corner Square, Phone 358.",
+      "History: G. E. Browning (born 1878) was one partner; partnership formed between 1920 and 1925 and sold in August 1928 to W. W. Drake.",
+      "Verification: exact northwest-corner door is uncertain.",
+    ],
   }),
   west({
     id: 'w503', address: '503 Public Square', title: 'Christy’s / 503', z0: -118.6, z1: -98.4,
@@ -342,6 +514,11 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'February 1925 Benton Evening News ad: spring coats, dresses, ensemble suits and “The Latest Creations in Hats” — “Christy’s, West Side Square.” January 1925 reported a Christy store that bought the remaining stock of the Ligon store. West side verified; exact door not printed, so placement next to Woolworth’s at 504 is tentative.',
     evidence: 'B', sign: 'CHRISTY\'S', awning: true, canopy: false, brick: 0x9a4c3a,
     notes: 'No west-side facade photo survives in the research dossier.',
+    businessBullets: [
+      "February 1925 Benton Evening News ad: spring coats, dresses, ensemble suits, and “The Latest Creations in Hats” — “Christy’s, West Side Square.”",
+      "January 1925 news item: reported a Christy store that bought the remaining stock of the Ligon store.",
+      "Verification: West side verified; exact door not printed, so placement next to Woolworth’s at 504 is tentative.",
+    ],
   }),
   west({
     id: 'w504', address: '504 Public Square', title: 'F. W. Woolworth Co. / 504', z0: -98.4, z1: -78.8,
@@ -349,6 +526,12 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'F. W. Woolworth Co. (5 and 10c store)', businessNote: 'April 1925 Benton Evening News ad: “F. W. WOOLWORTH CO. — 504 West Side Square — The Only Strictly 5 and 10c Store in Benton.” An April 1925 news item says the new Woolworth store (No. 1386 of the chain) was in the building formerly occupied by the Benton Hardware and Furniture Company on the west side of the square. The new store opened for inspection on Friday, April 24, 1925, and held its grand opening on Saturday, April 25, 1925 at 8 a.m., with orchestra music and balloons for the children. Exact Sanborn address verified. (The Sesquicentennial caption says Woolworth later occupied the Hart Building at 602; the April 1925 ad places the new Woolworth store at 504.)',
     evidence: 'B', sign: 'WOOLWORTH 5 & 10', awning: false, canopy: false, brick: 0x8e4636,
     notes: '2-story brick.',
+    businessBullets: [
+      "April 1925 Benton Evening News ad: “F. W. WOOLWORTH CO. — 504 West Side Square — The Only Strictly 5 and 10c Store in Benton.”",
+      "Previous occupant: an April 1925 news item states Woolworth Store No. 1386 opened in the building formerly occupied by the Benton Hardware and Furniture Company on the west side of the square.",
+      "Grand opening: opened for inspection Friday, April 24, 1925, and held its grand opening Saturday, April 25, 1925 at 8 a.m., with orchestra music and balloons for the children.",
+      "Address verification: exact Sanborn address (504) verified. (The Sesquicentennial caption notes Woolworth later occupied the Hart Building at 602, but the April 1925 ad places the new store at 504.)",
+    ],
   }),
   west({
     id: 'w505', address: '505 Public Square', title: 'J. L. Browning’s Book Store / 505', z0: -78.8, z1: -40.8,
@@ -363,7 +546,12 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
     evidence: 'B', sign: 'BROWNING\'S BOOKS', awning: false, canopy: false, brick: 0x844032,
     notes: 'Blue Sanborn strip at the front; iron posts inside.',
-    photoRefs: WARREN_BURKETT_PHOTOS,
+    businessBullets: [
+      "June 1925 Benton Evening News ad: “J. L. BROWNING’S BOOK STORE — Browning Bldg., W. Side Square.”",
+      "Earlier yearbook ads: 1917–1918 ads list “Browning’s Book Store — West Side Square — School Supplies, Magazines, Fine Stationery, Spaulding Athletic Goods”; 1919 Scarab adds “WE ALL GO THERE.”",
+      "Verification: West side verified; exact Sanborn number of the Browning Building is not stated, so placement at 505 (the wide west-side front with iron posts) is tentative.",
+    ],
+    photoRefs: BROWNING_BOOK_STORE_PHOTOS,
   }),
   west({
     id: 'w506', address: '506 Public Square', title: '506 West Side', z0: -40.8, z1: -17.8,
@@ -371,6 +559,10 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'West-side storefront', businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'A', sign: 'STORE', awning: false, canopy: true, brick: 0x7c3c2e,
     notes: '2 stories, 28 ft, corner on W. Main. Archival “Looking down West Main from Benton Square” photo confirms dark brick, projecting 2nd-floor bay window, dark canvas awning, and 3-light crossbar sidewalk lamps.',
+    noteBullets: [
+      "Sanborn: 2 stories, 28 ft, corner on West Main Street.",
+      "Archival photo: “Looking down West Main from Benton Square” winter postcard confirms dark brick, projecting 2nd-floor bay window, dark canvas awning, and 3-light crossbar sidewalk lamps.",
+    ],
     photoRefs: WARREN_BURKETT_PHOTOS,
   }),
   west({
@@ -386,6 +578,16 @@ export const BUILDINGS: BuildingSpec[] = [
       { name: 'Roy C. Martin, Lawyer', detail: '“Hart Bldg.”', source: '1918 yearbook & 1919 Scarab' , era: 'earlier' },
     ],
     notes: '1912 Prospects of Franklin County (Hart & Williams) elevation: dark brick 2-story corner block with three wide Chicago-style second-floor window bays, striped awnings over all three bays, stone-capped pilasters, decorative parapet panels, and continuous ground-floor striped awning over wide display windows.', depth: 82,
+    businessBullets: [
+      "Location: West Side of the Square, just south of West Main (listed as Hart Building, 602 Public Square, in the 1948 directory).",
+      "1912 archival photo (1991 Sesquicentennial book): shows this 2-story, 3-bay brick building as Nolen Mercantile Co., with window lettering “LADIES READY-TO-WEAR, DRY GOODS, SHOES” and “MENS FURNISHINGS, GROCERIES, FURNITURE.”",
+      "Hart & Hart, Lawyers: 1918–1920 Scarab ads list “Hart Building, West Side of Square.” Founded by William Henry Hart (b. 1862; admitted to the bar late 1880s, county judge 1898), with son William W. as junior member c. 1920 and City Attorney Marion Hart in the January 1925 Illinois Firemen’s Convention delegation.",
+      "Later & 1923 occupants: 1923 lists Dr. Hart’s Drug Store (“New Building, W. Side Square”); Sesquicentennial notes it later housed F. W. Woolworth and, by 1991, Hart & Hart Attorneys and Hart’s Hallmark.",
+    ],
+    noteBullets: [
+      "Sanborn: 2 stories, 28 ft, corner on West Main; 2 rows of iron posts, lot 46.",
+      "Photo-verified: 1912 “Hart and Williams” / Nolen Mercantile photographs and the West Main winter postcard confirm dark brick, three wide Chicago-style upper window bays, striped awnings, and 3-light crossbar lamps.",
+    ],
   }),
   west({
     id: 'w603', address: '603 Public Square', title: '603 West Side', z0: 92.0, z1: 112.2,
@@ -418,6 +620,17 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'Northeast corner of the Square. The Hudson Hotel was established by Joseph J. Hudson, who came to Benton in 1877; the county history places its construction shortly after 1897–98, and a county biography describes it as a two-story, twenty-eight-room hotel. An early scrapbook photo shows the Old Hudson House as a two-story brick corner building with a bracketed cornice, a roof sign reading “HUDSON HOUSE,” and a wraparound wooden porch, when the Square was still a dirt road. The 1925 Sanborn shows the HUDSON HOTEL as a three-story block, and the hotel was operating in 1925 under proprietor Amy Groverman. A Benton News photo of 11 March 1950 shows the ruins after fire destroyed the 72-room hotel. Hudson Hotel Bldg.: W. B. Martin & Co. (1921–22), Epstein’s shoes (1922), Pope’s shoes (1926–27).',
     evidence: 'B', sign: 'HUDSON HOTEL', awning: false, canopy: false, brick: 0x6e342c,
     notes: 'Only 3-story row on the east side north of E. Main. Standpipe and fire escape noted.',
+    businessBullets: [
+      "Founding & early hotel: established by Joseph J. Hudson (who came to Benton in 1877) on the northeast corner of the Square; county history places construction shortly after 1897–98 as a 2-story, 28-room brick hotel.",
+      "Early archival photo: shows the “Old Hudson House” as a 2-story brick corner building with bracketed cornice, “HUDSON HOUSE” roof sign, and wraparound wooden porch overlooking the unpaved Square.",
+      "1925 status: September 1925 Sanborn shows the HUDSON HOTEL as a 3-story block, operating in 1925 under proprietor Amy Groverman.",
+      "Ground-floor & building tenants: W. B. Martin & Co. (1921–22), Epstein’s shoes (1922), Pope’s shoes (1926–27).",
+      "Later history: fire destroyed the 72-room hotel in March 1950 (Benton News photo, March 11, 1950).",
+    ],
+    noteBullets: [
+      "Only 3-story row on the east side north of East Main.",
+      "Sanborn notes standpipe and fire escape.",
+    ],
   }),
   east({
     id: 'e1206', address: '1206 Public Square', title: 'Hudson Hotel', z0: -154.6, z1: -138.8,
@@ -432,6 +645,11 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'Pope’s shoe store (Hudson Hotel Bldg.)', businessNote: '1925 Scarab ad: “POPE’S — ‘We Fit Feet’ — The Place To Buy GOOD SHOES — Hudson Hotel Bldg., East Side Sq.” An April 1925 Benton Evening News item also places “J. Pope’s Shoe Store” in the Hudson Hotel Building. Building verified; which Hudson Hotel storefront is not stated.',
     evidence: 'B', sign: 'POPE\'S SHOES', awning: false, canopy: false, brick: 0x6a322a,
     notes: '3-story brick.',
+    businessBullets: [
+      "1925 Scarab ad: “POPE’S — ‘We Fit Feet’ — The Place To Buy GOOD SHOES — Hudson Hotel Bldg., East Side Sq.”",
+      "April 1925 Benton Evening News: also places “J. Pope’s Shoe Store” in the Hudson Hotel Building.",
+      "Verification: building verified; which Hudson Hotel storefront is not stated.",
+    ],
   }),
   east({
     id: 'e1204', address: '1204 Public Square', title: 'Metropolitan Candy Co.', z0: -118.3, z1: -98.4,
@@ -440,6 +658,11 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'Metropolitan Candy Co. advertised East Side Square, 1921–27. Exact door is not printed.',
     evidence: 'B', sign: 'METROPOLITAN CANDY', awning: true, canopy: false, brick: 0x8c4434,
     notes: '2-story brick.',
+    businessBullets: [
+      "1920 Scarab & 1921–27 ads: Metropolitan Candy Company advertised East Side of Square (“The Only Confectionery In Town For Home Made Candies”).",
+      "Verification: East side verified; exact door number is not printed.",
+    ],
+    photoRefs: METROPOLITAN_CANDY_PHOTOS,
   }),
   east({
     id: 'e1203', address: '1203 Public Square', title: 'George Hale jewelry / 1203', z0: -98.4, z1: -59.1,
@@ -454,6 +677,11 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
     evidence: 'B', sign: 'GEO. HALE JEWELER', awning: false, canopy: false, brick: 0x944838,
     notes: '2-story brick, about 39 ft front.',
+    businessBullets: [
+      "February 1925 Benton Evening News: “George Hale who conducts a jewelry store on the east side of the square,” whose plate-glass front was pierced by a bullet during a car-theft chase.",
+      "Building identity: parapet reads “SWOFFORD 1883”; the 1948 directory lists 1201–1203 as the Swofford Building.",
+      "Verification: East side verified; exact door not printed, so placement on 1203 is tentative.",
+    ],
   }),
   east({
     id: 'e1201', address: '1201 Public Square', title: '1201 East Side', z0: -59.1, z1: -18.2,
@@ -475,6 +703,12 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
     evidence: 'C', sign: 'BANK', awning: true, canopy: true, brick: 0x6e4034,
     notes: 'Corner on E. Main. Canopy over the sidewalk.',
+    businessBullets: [
+      "1925 Sanborn: labels this storefront as a bank.",
+      "Mercantile Bank & Trust Co. ads: advertised “on the square” without naming a side—1917 yearbook (“EDUCATION and FINANCE”), 1919 Scarab (“Plant Your Dollars in This Institution of Finance and Cultivate Your Account”), 1920 Scarab (4% on time certificates and savings).",
+      "Verification: which east-side bank front was Mercantile Bank in 1925 is not confirmed.",
+    ],
+    photoRefs: MERCANTILE_BANK_PHOTOS,
   }),
   east({
     id: 'e1105', address: '1105 Public Square', title: '1105 East Side', z0: 52.4, z1: 72.2,
@@ -504,6 +738,10 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1925–27: East Side Square, Phone Main 493. Drugs, Victrola Shop, ice cream. Probable match to the Sanborn drug store.',
     evidence: 'B', sign: 'STEGMEYER-WOOLARD', awning: true, canopy: false, brick: 0x7a3c30,
     notes: 'Drug store south of the east-side banks.',
+    businessBullets: [
+      "1925–27: Stegmeyer-Woolard Drug Company, East Side Square, Phone Main 493 — Drugs, Victrola Shop, ice cream.",
+      "Verification: probable match to the Sanborn drug store at 1102.",
+    ],
   }),
   east({
     id: 'e1101', address: '1101 Public Square', title: 'W. E. Campbell Hardware', z0: 131.8, z1: 151.3,
@@ -512,6 +750,12 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1923–27: hardware, S. E. Corner Square; furniture on Main; radios and radio supplies. Pope’s / Capitol Cafe also advertised the S. E. corner in 1925. 1919 Scarab: Campbell Hardware Co., “Big Furniture Room on E. Main St.; Hardware Room S. E. Cor. Public Square,” phone 37.',
     evidence: 'B', sign: 'W. E. CAMPBELL', awning: true, canopy: false, brick: 0x6e382c,
     notes: 'Southeast corner of the square.',
+    businessBullets: [
+      "1923–27: W. E. Campbell Hardware & Furniture — hardware at S. E. Corner Square, furniture on Main, plus radios and radio supplies.",
+      "1919 Scarab ad: Campbell Hardware Co., Phone 37 — “Big Furniture Room on E. Main St.; Hardware Room S. E. Cor. Public Square.”",
+      "Neighboring SE corner listing: Pope’s / Capitol Cafe also advertised the S. E. corner in 1925.",
+    ],
+    photoRefs: CAMPBELL_HARDWARE_PHOTOS,
   }),
 
   south({
@@ -520,6 +764,12 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'George McReynolds (men’s and boys’ clothing)', businessNote: '1925 Benton Evening News ads (January and March): George McReynolds, men’s and boys’ clothing and shoes, “South Side Square.” 1923 Scarab ad also “S. Side Square.” South side verified; exact door not printed, so placement on the southwest-corner storefront 801 is tentative. Earlier ads as Pope & McReynolds: “KING QUALITY Is the Shoe of Shoes” (1916 Notneb) and “Clothing, Shoes and Gent’s Furnishings” (1917–1918).',
     evidence: 'B', sign: 'GEO. McREYNOLDS', awning: false, canopy: false, brick: 0x8a4434,
     notes: '2-story brick.',
+    businessBullets: [
+      "1925 Benton Evening News (Jan & Mar) & 1923 Scarab: George McReynolds, men’s and boys’ clothing and shoes, “South Side Square.”",
+      "Earlier partnership (Pope & McReynolds): “KING QUALITY Is the Shoe of Shoes” (1916 Notneb) and “Clothing, Shoes and Gent’s Furnishings” (1917–1919 yearbooks).",
+      "Verification: South side verified; exact door not printed, so placement on southwest-corner storefront 801 is tentative.",
+    ],
+    photoRefs: MCREYNOLDS_PHOTOS,
   }),
   south({
     id: 's802', address: '802 Public Square', title: 'A. D. Jackson Saddlery', x0: -124.2, x1: -104.1,
@@ -528,6 +778,12 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'Sanborn writes A. D. Jackson Saddlery Co. on the lawn: steam heat, electric lights, auto sprinklers, city water. Yearbook ads mark the firm’s founding: “1855 — 65 Years — 1920,” selling harness, collars, saddles, carriage robes and horse blankets — “Everything for the Horse.” An early reminiscence places the A. D. Jackson Saddlery factory east of Werner’s Meat Market. The 1918 county history says A. D. Jackson organized the firm “in a very early day,” that its old frame buildings burned in 1896 and a new building went up in 1897–98, and that it “manufactures more harness and collars than any institution of its kind in the Middle West.”',
     evidence: 'B', sign: 'A. D. JACKSON SADDLERY', awning: true, canopy: true, brick: 0x7a3c2e,
     notes: 'Long canopy over the sidewalk in front of 802–806.',
+    businessBullets: [
+      "1925 Sanborn: labels A. D. Jackson Saddlery Co. across the block, noting steam heat, electric lights, auto sprinklers, and city water.",
+      "Yearbook ads: mark the firm’s founding (“1855 — 65 Years — 1920”), selling harness, collars, saddles, carriage robes, and horse blankets — “Everything for the Horse.”",
+      "History (1918 county history & reminiscences): organized by A. D. Jackson “in a very early day” east of Werner’s Meat Market; old frame buildings burned in 1896, rebuilt in 1897–98, manufacturing “more harness and collars than any institution of its kind in the Middle West.”",
+    ],
+    photoRefs: JACKSON_SADDLERY_PHOTOS,
   }),
   south({
     id: 's803', address: '803 Public Square', title: 'A. D. Jackson Saddlery', x0: -104.1, x1: -85.4,
@@ -535,6 +791,7 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'A. D. Jackson Saddlery Co.', businessNote: 'Part of the saddlery front.',
     evidence: 'B', sign: '', awning: true, canopy: true, brick: 0x74382c,
     notes: '2 stories, 32 ft.',
+    photoRefs: JACKSON_SADDLERY_PHOTOS,
   }),
   south({
     id: 's804', address: '804 Public Square', title: 'A. D. Jackson Saddlery', x0: -85.4, x1: -66.2,
@@ -542,6 +799,7 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'A. D. Jackson Saddlery Co.', businessNote: 'Part of the saddlery front.',
     evidence: 'B', sign: '', awning: true, canopy: true, brick: 0x7e3e30,
     notes: '2-story brick.',
+    photoRefs: JACKSON_SADDLERY_PHOTOS,
   }),
   south({
     id: 's806', address: '806 Public Square', title: 'A. D. Jackson Saddlery', x0: -66.2, x1: -46.7,
@@ -549,6 +807,7 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'A. D. Jackson Saddlery Co.', businessNote: 'East end of the saddlery canopy. Founded by A. D. Jackson (1829–1906) in 1855 and operated in 1925 by his son Charles A. Jackson (born 1866).',
     evidence: 'B', sign: 'SADDLERY', awning: true, canopy: true, brick: 0x6e342a,
     notes: '2-story brick.',
+    photoRefs: JACKSON_SADDLERY_PHOTOS,
   }),
   south({
     id: 's807', address: '807 Public Square', title: 'O. Q. Wilson jeweler / 807', x0: -46.7, x1: -25.3,
@@ -556,7 +815,11 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'O. Q. Wilson, jeweler and optician', businessNote: 'May 1925 Benton Evening News ad: “O. Q. WILSON — The Up-to-Date Jeweler — South Side Square.” 1923 Scarab ad also S. Side Square. South side verified; exact door not printed, so placement on 807 (corner on S. Main) is tentative.',
     evidence: 'B', sign: 'O. Q. WILSON JEWELER', awning: false, canopy: true, brick: 0x8c4636,
     notes: '2 stories, 32 ft.',
-    photoRefs: SOUTH_MAIN_PHOTOS,
+    businessBullets: [
+      "May 1925 Benton Evening News & 1923 Scarab: “O. Q. WILSON — The Up-to-Date Jeweler — South Side Square” (earlier partnered as Ellis & Wilson, Jewelers and Opticians, in 1919–1920 Scarab ads).",
+      "Verification: South side verified; exact door not printed, so placement on 807 (corner on S. Main) is tentative.",
+    ],
+    photoRefs: WILSON_JEWELER_PHOTOS,
   }),
   south({
     id: 's901', address: '901 Public Square', title: 'J. V. Walker & Sons', x0: 25.6, x1: 47.4,
@@ -565,6 +828,10 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: '1925–26: men’s clothing, So. Side Square, Phone 374. Walker was in the Ward Building in 1922.',
     evidence: 'B', sign: 'J. V. WALKER & SONS', awning: true, canopy: false, brick: 0x6a342c,
     notes: '3-story south-side row; hall on the 3rd floor.',
+    businessBullets: [
+      "1925–26: J. V. Walker & Sons — men’s clothing, South Side Square, Phone 374.",
+      "Earlier location: Walker was in the Ward Building in 1922.",
+    ],
     photoRefs: SOUTH_MAIN_PHOTOS,
   }),
   south({
@@ -587,7 +854,17 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
     evidence: 'B', sign: 'WARD BUILDING', awning: false, canopy: false, brick: 0x5e3028,
     notes: '3 stories, 50 ft. Matched to 1912 Prospects of Franklin County street photo: carved WARD BUILDING limestone band above storefronts, round 3rd-floor bullseye window, wide Chicago-style window bays, and corbeled brick cornice.', depth: 92,
-    photoRefs: WARD_BLOCK_PHOTOS,
+    businessBullets: [
+      "Landmark scale: largest building on the Public Square (3 stories, 50 ft tall).",
+      "Benton Public Library: Benton’s first Public Library opened upstairs in rooms 27–29 on August 15, 1924, under librarian Miss Helen S. Dickson.",
+      "Upstairs offices (1916–1920 yearbooks): housed numerous lawyers, abstract companies (including Franklin County Abstract Co., Room 33), and a dentist.",
+      "Later directory: 1948 directory lists the Ward Building at 904–906 Public Square with the Masonic Temple upstairs.",
+    ],
+    noteBullets: [
+      "Photo-verified: 1912 Prospects of Franklin County (“A Street Scene in Benton Today”, PDF p. 4) confirms the carved WARD BUILDING frieze, round 3rd-floor bullseye window, corbeled cornice, and sidewalk canopy.",
+      "Sanborn: 3 stories, 50 ft, masonry brick commercial block; wide Chicago-style window bays.",
+    ],
+    photoRefs: WARD_BUILDING_PHOTOS,
   }),
   south({
     id: 's904', address: '904 Public Square', title: 'Boys Candy Shop / Ward Building block', x0: 84.7, x1: 107.5,
@@ -595,6 +872,11 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'Boys Candy Shop', businessNote: 'May 1925 Benton Evening News ad: home-made candy, “Courtesy and Service Is Our Motto — Boys Candy Shop, South Side Square, Phone 70.” South side verified; exact door not printed. The ground-floor storefront sign previously read PUBLIC LIBRARY; the library occupied upstairs rooms 27–29 of the Ward Building from August 1924. Placement tentative.',
     evidence: 'B', sign: 'BOYS CANDY SHOP', awning: false, canopy: false, brick: 0x64342a,
     notes: 'Library rooms were upstairs in the Ward Building.',
+    businessBullets: [
+      "May 1925 Benton Evening News ad: home-made candy, “Courtesy and Service Is Our Motto — Boys Candy Shop, South Side Square, Phone 70.”",
+      "Clarification: the ground-floor sign previously read PUBLIC LIBRARY, but the library occupied upstairs rooms 27–29 of the Ward Building from August 1924.",
+      "Verification: South side verified; exact door not printed, so placement at 904 is tentative.",
+    ],
     photoRefs: WARD_BLOCK_PHOTOS,
   }),
   south({
@@ -603,6 +885,10 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'Cline-Vick Drug Co., The Rexall Store', businessNote: '1925 Scarab: “Dr. C. N. Stilley, Dentist, Located at Cline-Vick Drug Store, So. Side Square.” South side verified; exact door not printed. The 905–906 front previously had no sign. Placement tentative.',
     evidence: 'B', sign: 'CLINE-VICK DRUG', awning: false, canopy: false, brick: 0x5a2e26,
     notes: '3 stories, 50 ft.', depth: 90,
+    businessBullets: [
+      "1925 Scarab: “Dr. C. N. Stilley, Dentist, Located at Cline-Vick Drug Store, So. Side Square.”",
+      "Verification: South side verified; exact door not printed (the 905–906 front previously had no sign; placement tentative).",
+    ],
     photoRefs: WARD_BLOCK_PHOTOS,
   }),
 
@@ -649,6 +935,17 @@ export const BUILDINGS: BuildingSpec[] = [
     canopy: false,
     brick: 0x6a3228,
     notes: '3 stories, 40 ft at the west office portion. Stage at the east end with asbestos curtain. Marquee on the north wall.',
+    businessBullets: [
+      "1925 operator: run by Reid, Yemm & Hayes Theatres (also the Star); Fox bought both theatres around 1929, so there was no Fox signage in 1925.",
+      "Verified early-1925 programs: “Tarnish” with a Mack Sennett comedy (Thu–Fri, January 1925) and “Abraham Lincoln” (February 16–17, 1925, recorded in a school diary). Manager for 1924–26 is undocumented (Will Keigley managed the Star in Jan 1925).",
+      "1924–25 promotion & seating: 1925 ad billed it “Southern Illinois’ Most Beautiful Play-House” for pictures, vaudeville, and road attractions (about 1,160 seats in later listings); 1924 exterior and Sesquicentennial matinee photos show the ornate dark-trimmed marquee.",
+      "Address & later history: September 1925 Sanborn indexes the theatre at 1003 Public Square (Cinema Treasures & 1948 directory list 1001 Public Square with Capitol Barber Shop, Benton Bath House, and offices). The San Francisco House restaurant came decades later, not in 1925.",
+      "Earlier site history: W. W. McCreery’s 3-story U-shaped brick Hotel McCreery & Post Office Block (built 1900–1910; photographed in 1912 Prospects) stood here until burning before November 1915, replaced by 1-story brick stores and an early “Moving Pictures” house; by 1925 the Post Office had moved to 108 N. Main Street.",
+    ],
+    noteBullets: [
+      "Sanborn: 3 stories, 40 ft at the west office portion.",
+      "Theatre features: stage at the east end with asbestos curtain; marquee on the north wall.",
+    ],
     photoRefs: CAPITOL_PHOTOS,
   },
   {
