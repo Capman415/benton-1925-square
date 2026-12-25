@@ -320,7 +320,7 @@ export const BUILDINGS: BuildingSpec[] = [
   },
 
   north({
-    id: 'n307', address: '307 Public Square', title: '307 North Side', x0: -145.4, x1: -122.6,
+    id: 'n307', address: '307 Public Square', title: '307 North Side', x0: -144.4, x1: -121.6,
     stories: 2, height: 26, material: 'brick', occupancy: 'S (store)', business: 'Unnamed storefront',
     businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name. Earlier in the 1880s–1890s, wooden false-front shops including Webster’s Drug Store stood on this northwest corner overlooking the unpaved Square.',
     evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0x9a4a3a,
@@ -333,28 +333,28 @@ export const BUILDINGS: BuildingSpec[] = [
     photoCaption: 'Earlier on This Site (1880s–1890s) · Webster’s Drug Store & NW Square',
   }),
   north({
-    id: 'n305', address: '305 Public Square', title: '305 North Side', x0: -122.6, x1: -103.6,
+    id: 'n305', address: '305 Public Square', title: '305 North Side', x0: -121.6, x1: -102.6,
     stories: 2, height: 26, material: 'brick', occupancy: 'S; yellow canopy shared with 303',
     business: 'Unnamed storefront', businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'C', sign: 'STORE', awning: true, canopy: true, brick: 0x8e4536,
     notes: '2-story brick with sidewalk canopy.',
   }),
   north({
-    id: 'n303', address: '303 Public Square', title: '303 North Side', x0: -103.6, x1: -71.2,
+    id: 'n303', address: '303 Public Square', title: '303 North Side', x0: -102.6, x1: -70.2,
     stories: 2, height: 26, material: 'brick', occupancy: 'S; yellow canopy',
     business: 'Unnamed storefront', businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'C', sign: 'STORE', awning: true, canopy: true, brick: 0xa35340,
     notes: '2-story brick, 32.4 ft frontage.',
   }),
   north({
-    id: 'n302', address: '302 Public Square', title: '302 North Side', x0: -71.2, x1: -47.9,
+    id: 'n302', address: '302 Public Square', title: '302 North Side', x0: -70.2, x1: -46.9,
     stories: 2, height: 27, material: 'brick', occupancy: 'S (store)', business: 'Unnamed storefront',
     businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0x934838,
     notes: '2-story brick, 27 ft walls.',
   }),
   north({
-    id: 'n301', address: '301 Public Square', title: 'Rea Realty / 301', x0: -47.9, x1: -26.6,
+    id: 'n301', address: '301 Public Square', title: 'Rea Realty / 301', x0: -46.9, x1: -25.6,
     stories: 2, height: 28, material: 'brick', occupancy: 'OFF. (offices)',
     business: 'S. C. D. Rea Realty',
     businessNote: 'Rea Bros. Realty, 301 North Side Square (1921); S. C. D. Rea Realty, 301 Public Square (1926–29).',
@@ -369,7 +369,7 @@ export const BUILDINGS: BuildingSpec[] = [
   north({
     id: 'bank', address: '204–205 Public Square', title: 'First National Bank Building',
     photoRefs: FIRST_NATIONAL_BANK_PHOTOS,
-    x0: -2.6, x1: 74.5, stories: 6, height: 78, material: 'fireproof', depth: 86,
+    x0: 25.6, x1: 74.5, stories: 6, height: 78, material: 'fireproof', depth: 86,
     occupancy: 'Bank Bldg. Built 1919. Fireproof. Brick walls, reinforced concrete frame.',
     business: 'First National Bank',
     businessNote: 'The First National Bank of Benton opened for business on April 17, 1902; W. W. McFall, its first vice-president, was president from 1912. Its six-story fireproof bank and office building was erected in 1918–20 on the lot of the old “White Row,” and the 1920 county history called it “the highest and best building in Southern Illinois.” It had 45 office suites (nine per floor) on its five upper floors, elevator service, and a banking room with brown mahogany woodwork, a marble floor and a concrete-and-steel vault with an 8½-ton door. A Western Union office and a cigar stand sat in the lobby, and the ground floor included a restaurant room 20 × 90 ft. Moore Hospital, Benton’s first official hospital, opened on the sixth floor in 1920 and ran there until 1926, when Dr. John Beverly Moore moved it to a standalone hospital on North Main Street. In 1925 the September Sanborn map (Sheet 2) numbers the building 204–205 Public Square; 207 Public Square is its later address in the 1948 City Directory. The First National Bank of Benton (Charter #6136) closed in 1930, In 1925 it was the First National Bank Building; it was renamed the Wood Building only later, sometime after 1935 and by 1945 (the 1935 Scarab still calls it the First National Bank Building, while the 1945 Scarab lists the same tenant in the Wood Building). The 1991 Sesquicentennial book shows it in the 1920s draped in bunting for a special occasion, with Model Ts parked nose-in around the Square; the caption notes “the square was beset by traffic problems in those days too.” A later postcard is labeled “WOOD BLD’G BENTON, ILL.” and the 1948 City Directory lists it as 207 Public Square, Wood Building (formerly First National Bank Building). 1920 Scarab: First National Bank capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources over $1,600,000.',
@@ -453,7 +453,7 @@ export const BUILDINGS: BuildingSpec[] = [
     notes: '1 story, about 10 ft. Frame and brick mixed.',
   }),
   north({
-    id: 'n101', address: '101 Public Square', title: 'Abney Drug Co.', x0: 161.7, x1: 186.2,
+    id: 'n101', address: '101 Public Square', title: 'Abney Drug Co.', x0: 161.7, x1: 186.2, depth: 56, setback: 18,
     stories: 2, height: 30, material: 'brick', occupancy: 'Drugs',
     business: 'Abney Drug Co.',
     businessNote: '1925 and 1927 Scarab: Abney Drug Co., N. E. Cor. Square, Phone 715. The northeast corner had more than one storefront, and Lovan & Williams Barber Shop advertised the NE corner alongside Abney Drug in 1925. The only signage the sources support for Abney in 1925 is “Abney Drug Co. / N. E. Cor. Square / Phone 715”; no source names its owner or pharmacist, and none mentions a soda fountain or Kodak counter there. The 1948 directory lists the Martin Building with Abney Drug Co. at 101 Public Square. An early scrapbook photo shows a canvas-topped cafe on the northeast corner of the Square run by the parents of Louie Martin, with steak at 25 cents on the bill of fare.',
@@ -467,7 +467,7 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
   }),
   north({
-    id: 'n105', address: '105 Public Square', title: '105 North Side', x0: 186.2, x1: 206.1,
+    id: 'n105', address: '105 Public Square', title: '105 North Side', x0: 186.2, x1: 206.1, depth: 56, setback: 18,
     stories: 2, height: 26, material: 'brick', occupancy: 'S (store)', business: 'Unnamed storefront',
     businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0x964838,
@@ -475,7 +475,7 @@ export const BUILDINGS: BuildingSpec[] = [
   }),
   north({
     id: 'n107', address: '107 Public Square', title: '107 North Side', x0: 206.1, x1: 225.5,
-    stories: 1, height: 14, material: 'mixed', depth: 48,
+    stories: 1, height: 14, material: 'mixed', depth: 42, setback: 18,
     occupancy: 'S; brick with frame rear', business: 'Unnamed storefront',
     businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0xa05640,

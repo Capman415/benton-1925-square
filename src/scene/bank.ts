@@ -6,7 +6,7 @@ import { addHangingBladeSign, type NightGlowEntry } from './storefrontDressing';
 import { addFlatPhotographicWindow } from './windowDisplays';
 
 /**
- * Photo-matched 1919 6-story First National Bank Building (North Side, x = -2.6..74.5, z = -226.1..-154.1).
+ * Photo-matched 1919 6-story First National Bank Building (North Side, x = 25.6..74.5, z = -240.1..-154.1).
  * Modeled directly from Google Street View of the surviving red-brick & pale limestone Neoclassical bank tower,
  * retaining 1925 "FIRST NATIONAL BANK" signage.
  */
@@ -15,8 +15,8 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   group.name = 'building-bank';
   group.userData.buildingId = spec.id;
 
-  const w = spec.x1 - spec.x0; // ~77.1 ft
-  const d = spec.z1 - spec.z0; // ~72 ft
+  const w = spec.x1 - spec.x0; // ~48.9 ft (Sanborn ~50 ft)
+  const d = spec.z1 - spec.z0; // ~86 ft
   const h = spec.height;       // 78 ft
   const cx = (spec.x0 + spec.x1) / 2;
   const cz = (spec.z0 + spec.z1) / 2;
@@ -67,11 +67,11 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   group.add(baseBody);
 
   // Limestone corner piers + lower stone bulkheads + upper spandrels framing the recessed bank lobby
-  const swPier = new THREE.Mesh(new THREE.BoxGeometry(4.4, baseH, 5.2), limestone);
-  swPier.position.set(spec.x0 + 2.2, baseH / 2, zFront - 2.6);
+  const swPier = new THREE.Mesh(new THREE.BoxGeometry(3.2, baseH, 5.2), limestone);
+  swPier.position.set(spec.x0 + 1.6, baseH / 2, zFront - 2.6);
   group.add(swPier);
-  const sePier = new THREE.Mesh(new THREE.BoxGeometry(4.4, baseH, 5.2), limestone);
-  sePier.position.set(spec.x1 - 2.2, baseH / 2, zFront - 2.6);
+  const sePier = new THREE.Mesh(new THREE.BoxGeometry(3.2, baseH, 5.2), limestone);
+  sePier.position.set(spec.x1 - 1.6, baseH / 2, zFront - 2.6);
   group.add(sePier);
   const nwPier = new THREE.Mesh(new THREE.BoxGeometry(5.2, baseH, 5.4), limestone);
   nwPier.position.set(xWest + 2.6, baseH / 2, spec.z0 + 2.7);
@@ -139,8 +139,8 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   }
 
   // Modillion brackets under south & west roof cornice
-  for (let i = 0; i <= 16; i++) {
-    const bx = spec.x0 + 1.5 + ((w - 3) * i) / 16;
+  for (let i = 0; i <= 12; i++) {
+    const bx = spec.x0 + 1.5 + ((w - 3) * i) / 12;
     const mod = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 1.6), limestone);
     mod.position.set(bx, h - 1.8, zFront + 0.8);
     group.add(mod);
@@ -154,14 +154,15 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
 
   // 5) Ground floor Neoclassical pilasters & 4 grand bays on South Front
   const bayCount = 4;
-  const bayW = (w - 8) / bayCount;
+  const bayMargin = 3.2;
+  const bayW = (w - bayMargin * 2) / bayCount;
   for (let i = 0; i <= bayCount; i++) {
-    const px = spec.x0 + 4 + i * bayW;
-    const pil = new THREE.Mesh(new THREE.BoxGeometry(2.8, baseH - 0.6, 1.4), limestone);
+    const px = spec.x0 + bayMargin + i * bayW;
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(1.8, baseH - 0.6, 1.4), limestone);
     pil.position.set(px, baseH / 2, zFront + 0.4);
     group.add(pil);
     // Pilaster capital
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.1, 1.8), limestone);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.1, 1.8), limestone);
     cap.position.set(px, baseH - 1.0, zFront + 0.5);
     group.add(cap);
   }
@@ -184,11 +185,11 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   };
 
   for (let b = 0; b < bayCount; b++) {
-    const bx = spec.x0 + 4 + (b + 0.5) * bayW;
+    const bx = spec.x0 + bayMargin + (b + 0.5) * bayW;
     if (b === 1) {
       // Main recessed bronze/wood bank entrance (Bay 2, left-of-center as in Street View)
-      addHollowBronzeFrame(group, bx, 6.2, zFront + 0.15, bayW - 4.8, 11.4, 0.9);
-      addFlatPhotographicWindow(group, spec.id, bx, 6.2, zFront + 0.22, bayW - 6.0, 10.6, nightGlows, {
+      addHollowBronzeFrame(group, bx, 6.2, zFront + 0.15, bayW - 3.6, 11.4, 0.9);
+      addFlatPhotographicWindow(group, spec.id, bx, 6.2, zFront + 0.22, bayW - 4.6, 10.6, nightGlows, {
         isBank: true,
         showLettering: false,
         parallaxDepth: 4.5,
@@ -198,8 +199,8 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
       });
     } else {
       // Tall recessed limestone-framed formal bank windows set high over stone bulkhead
-      addHollowBronzeFrame(group, bx, 8.2, zFront + 0.15, bayW - 3.8, 10.2, 0.8);
-      addFlatPhotographicWindow(group, spec.id, bx, 8.2, zFront + 0.22, bayW - 4.8, 9.4, nightGlows, {
+      addHollowBronzeFrame(group, bx, 8.2, zFront + 0.15, bayW - 2.6, 10.2, 0.8);
+      addFlatPhotographicWindow(group, spec.id, bx, 8.2, zFront + 0.22, bayW - 3.6, 9.4, nightGlows, {
         isBank: true,
         showLettering: true,
         parallaxDepth: 4.5,
@@ -234,9 +235,9 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
       bg.rotation.y = -Math.PI / 2;
     }
 
-    const pw = 4.9;
+    const pw = axis === 'south' ? 3.1 : 4.9;
     const ph = isFloor2 ? 8.2 : 7.6;
-    const gap = 0.7;
+    const gap = axis === 'south' ? 0.55 : 0.7;
     const totalW = pw * 2 + gap;
 
     // Dark recessed window box
@@ -286,7 +287,7 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   const floorYs = [22.8, 34.0, 45.2, 56.4, 69.8];
   for (let f = 0; f < floorYs.length; f++) {
     for (let b = 0; b < bayCount; b++) {
-      const bx = spec.x0 + 4 + (b + 0.5) * bayW;
+      const bx = spec.x0 + bayMargin + (b + 0.5) * bayW;
       addPairedBay('south', bx, floorYs[f], f === 0);
     }
   }
@@ -330,31 +331,31 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
 
   // Classical fluted stone columns framing the ground-floor banking entrance (bay 2)
   const flutedCol = (x: number) => {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, baseH - 4.2, 18), limestone);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, baseH - 4.2, 18), limestone);
     col.position.set(x, 1.6 + (baseH - 4.2) / 2, zFront + 0.75);
     col.castShadow = true;
     group.add(col);
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * Math.PI - Math.PI / 2;
-      const flute = new THREE.Mesh(new THREE.BoxGeometry(0.12, baseH - 5.0, 0.12), darkBronze);
-      flute.position.set(x + Math.cos(a) * 0.98, 1.6 + (baseH - 4.2) / 2, zFront + 0.75 + Math.sin(a) * 0.98);
+      const flute = new THREE.Mesh(new THREE.BoxGeometry(0.09, baseH - 5.0, 0.09), darkBronze);
+      flute.position.set(x + Math.cos(a) * 0.65, 1.6 + (baseH - 4.2) / 2, zFront + 0.75 + Math.sin(a) * 0.65);
       group.add(flute);
     }
-    const colBase = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 2.4), limestone);
+    const colBase = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.6, 1.8), limestone);
     colBase.position.set(x, 0.8, zFront + 0.75);
     group.add(colBase);
-    const colCap = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.9, 2.5), limestone);
+    const colCap = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.9, 1.9), limestone);
     colCap.position.set(x, baseH - 2.15, zFront + 0.75);
     group.add(colCap);
   };
-  const entranceX = spec.x0 + 4 + 1.5 * bayW;
-  flutedCol(entranceX - (bayW - 4.8) / 2 - 1.3);
-  flutedCol(entranceX + (bayW - 4.8) / 2 + 1.3);
+  const entranceX = spec.x0 + bayMargin + 1.5 * bayW;
+  flutedCol(entranceX - (bayW / 2 - 1.25));
+  flutedCol(entranceX + (bayW / 2 - 1.25));
 
   // Right-hand (east bay) storefront awning on the south front, as in the 1920s bunting photo
   const bankAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningDark, roughness: 0.8, side: THREE.DoubleSide });
-  const rightBayX = spec.x0 + 4 + 3.5 * bayW;
-  const awnW = bayW - 3.0;
+  const rightBayX = spec.x0 + bayMargin + 3.5 * bayW;
+  const awnW = bayW - 2.2;
   const awnSlope = new THREE.Mesh(new THREE.BoxGeometry(awnW, 0.2, 5.0), bankAwnMat);
   awnSlope.position.set(rightBayX, 12.4, zFront + 2.5);
   awnSlope.rotation.x = 0.28;

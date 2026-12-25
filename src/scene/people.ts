@@ -1771,7 +1771,7 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'both', y: 0.5, speed: 3.3,
-      path: [[18, -148.0], [136, -148.0], [18, -148.0]],
+      path: [[30, -148.0], [136, -148.0], [30, -148.0]],
       app: {
         model: 'female-dress', coat: 0x6b3242, hat: 'cloche', hatColor: 0x7e4252,
         hairColor: 0x4a3020, skinColor: skin(1),
@@ -1872,7 +1872,7 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'day', y: 0.5, speed: 3.0,
-      path: [[105, -148.0], [18, -148.0], [105, -148.0]],
+      path: [[105, -148.0], [30, -148.0], [105, -148.0]],
       app: {
         model: 'female-formal', coat: 0x44586a, hat: 'cloche', hatColor: 0x344656,
         hairColor: 0x8a6c3e, skinColor: skin(0),

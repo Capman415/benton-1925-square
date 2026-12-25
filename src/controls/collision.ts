@@ -18,7 +18,7 @@ function pointInPoly(x: number, z: number, poly: ReadonlyArray<readonly [number,
 
 function inPlayable(x: number, z: number): boolean {
   const square = x > -188 && x < 188 && z > -188 && z < 188;
-  const nMain = x > -34 && x < 8 && z > -250 && z < -140;
+  const nMain = x > -34 && x < 34 && z > -250 && z < -140;
   const sMain = x > -34 && x < 34 && z > 150 && z < 395;
   const wMain = z > -28 && z < 42 && x > -250 && x < -145;
   const eMain = z > -28 && z < 42 && x > 145 && x < 250;

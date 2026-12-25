@@ -478,10 +478,12 @@ function addUtilityPolesAndWires(group: THREE.Group, baseY: number): void {
 
     // North Side & North Main
     { id: 'n-west-mid', x: -88.0, z: -143.2, rotY: Math.PI / 2 },
-    { id: 'n-nw-main', x: -23.5, z: -143.2, rotY: Math.PI / 2 },
-    { id: 'n-east-mid', x: 48.0, z: -143.2, rotY: Math.PI / 2 },
+    { id: 'n-nw-main', x: -22.2, z: -143.2, rotY: Math.PI / 2 },
+    { id: 'n-ne-main', x: 22.2, z: -143.2, rotY: Math.PI / 2 },
+    { id: 'n-east-mid', x: 56.0, z: -143.2, rotY: Math.PI / 2 },
     { id: 'n-east-end', x: 112.0, z: -143.2, rotY: Math.PI / 2 },
-    { id: 'nmain-1', x: -22.6, z: -195.0, rotY: 0 },
+    { id: 'nmain-1', x: -22.2, z: -195.0, rotY: 0 },
+    { id: 'nmain-e1', x: 22.2, z: -195.0, rotY: 0 },
   ];
 
   const poleMap = new Map<string, { x: number; z: number; topY: number; rotY: number }>();
@@ -543,10 +545,12 @@ function addUtilityPolesAndWires(group: THREE.Group, baseY: number): void {
 
     ['w-north-end', 'n-west-mid'],
     ['n-west-mid', 'n-nw-main'],
-    ['n-nw-main', 'n-east-mid'],
+    ['n-nw-main', 'n-ne-main'],
+    ['n-ne-main', 'n-east-mid'],
     ['n-east-mid', 'n-east-end'],
     ['n-east-end', 'e-north-end'],
     ['n-nw-main', 'nmain-1'],
+    ['n-ne-main', 'nmain-e1'],
   ];
 
   for (const [aId, bId] of spans) {
@@ -618,7 +622,9 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   const sWalkN = SF - SW;
   const wWalkE = WF + SW;
   const eWalkW = EF - SW;
-  slab(group, walk, X0, X1, Z0, nWalkS, 0, WALK_TOP, SIDEWALK_TILE_FT);
+  // Split North storefront sidewalk around the full ~51 ft North Main opening so the brick roadway stays clear
+  slab(group, walk, X0, LAYOUT.nMainWest, Z0, nWalkS, 0, WALK_TOP, SIDEWALK_TILE_FT);
+  slab(group, walk, LAYOUT.nMainEast, X1, Z0, nWalkS, 0, WALK_TOP, SIDEWALK_TILE_FT);
   slab(group, walk, X0, X1, sWalkN, Z1, 0, WALK_TOP, SIDEWALK_TILE_FT);
   slab(group, walk, X0, wWalkE, nWalkS, sWalkN, 0, WALK_TOP, SIDEWALK_TILE_FT);
   slab(group, walk, eWalkW, X1, nWalkS, sWalkN, 0, WALK_TOP, SIDEWALK_TILE_FT);
@@ -634,15 +640,17 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   // ---- Main Street stubs: paved roadway with raised sidewalks + curbs along the approaching streets.
   // Stub sidewalks sit inside the street opening (the flanking buildings fill the outer side).
   const stubLen = 70;
-  const SSW = 5; // narrow stub walks so the roadway stays open (North Main opening is ~24 ft)
+  const SSW = 5; // stub sidewalks along each ~50 ft Main Street approach
   const nStubZ0 = NF - stubLen;
   const wStubX0 = WF - stubLen;
   const eStubX1 = EF + stubLen + 24;
-  // North Main
-  slab(group, walk, LAYOUT.nMainWest, LAYOUT.nMainWest + SSW, nStubZ0, NF, 0, WALK_TOP, SIDEWALK_TILE_FT);
-  slab(group, walk, LAYOUT.nMainEast - SSW, LAYOUT.nMainEast, nStubZ0, NF, 0, WALK_TOP, SIDEWALK_TILE_FT);
-  curb(LAYOUT.nMainWest + SSW, LAYOUT.nMainWest + SSW + CW, nStubZ0, NF);
-  curb(LAYOUT.nMainEast - SSW - CW, LAYOUT.nMainEast - SSW, nStubZ0, NF);
+  // North Main (full ~51 ft opening, collinear with South Main)
+  slab(group, walk, LAYOUT.nMainWest, LAYOUT.nMainWest + SSW, nStubZ0, nWalkS, 0, WALK_TOP, SIDEWALK_TILE_FT);
+  slab(group, walk, LAYOUT.nMainEast - SSW, LAYOUT.nMainEast, nStubZ0, nWalkS, 0, WALK_TOP, SIDEWALK_TILE_FT);
+  curb(LAYOUT.nMainWest + SSW, LAYOUT.nMainWest + SSW + CW, nStubZ0, nWalkS);
+  curb(LAYOUT.nMainEast - SSW - CW, LAYOUT.nMainEast - SSW, nStubZ0, nWalkS);
+  gutter(LAYOUT.nMainWest + SSW + CW, LAYOUT.nMainWest + SSW + CW + GW, nStubZ0, nWalkS);
+  gutter(LAYOUT.nMainEast - SSW - CW - GW, LAYOUT.nMainEast - SSW - CW, nStubZ0, nWalkS);
   // South Main — extended cleanly past 807 side wing & 1922 First Baptist Church (z = 385)
   const sMainEnd = 385;
   slab(group, walk, LAYOUT.sMainWest, LAYOUT.sMainWest + SSW, SF, sMainEnd, 0, WALK_TOP, SIDEWALK_TILE_FT);
@@ -813,7 +821,7 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     [eLampX, 95, Math.PI / 2],
     // North & South Sides
     [-82, nLampZ, 0],
-    [22, nLampZ, 0],
+    [50, nLampZ, 0],
     [110, nLampZ, 0],
     [-82, sLampZ, 0],
     [52, sLampZ, 0],

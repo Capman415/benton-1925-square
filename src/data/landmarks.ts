@@ -30,9 +30,9 @@ export const LANDMARKS: Landmark[] = [
   {
     id: 'bank',
     label: 'North Side / First National Bank',
-    x: 32,
+    x: 48,
     z: -118,
-    lookX: 36,
+    lookX: 50,
     lookZ: -168,
     yaw: Math.PI,
   },

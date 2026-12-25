@@ -32,7 +32,7 @@ export const PAINTED_BRICK_ADS: PaintedBrickAdSpec[] = [
     building: 'n301 (Rea Realty, NE corner of North Side on N. Main)',
     wall: 'east return wall facing North Main Street',
     texture: 'signs/painted-brick-howard-casey.webp',
-    position: [-26.6 + 0.1, 15.8, -174.5],
+    position: [-25.6 + 0.1, 15.8, -174.5],
     rotationY: Math.PI / 2,
     width: 32,
     height: 15,
