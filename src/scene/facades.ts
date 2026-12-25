@@ -1662,6 +1662,16 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           windows.push(sPane);
         }
 
+        // Transom bar across the wide 2nd-floor bay (winter postcard looking west down West Main)
+        const transom = new THREE.Mesh(new THREE.BoxGeometry(totalW - 0.1, 0.18, 0.12), whiteMat);
+        transom.position.set(bx, winY + winH * 0.28, 0.4);
+        facade.add(transom);
+        for (const mx of [-centerW / 2 - 0.14, centerW / 2 + 0.14]) {
+          const mull = new THREE.Mesh(new THREE.BoxGeometry(0.18, winH - 0.1, 0.12), whiteMat);
+          mull.position.set(bx + mx, winY, 0.4);
+          facade.add(mull);
+        }
+
         // Decorative light-stone parapet panel directly above each bay (p044 bottom!)
         const panelW = totalW - 0.8;
         const panelY = h - 2.15;

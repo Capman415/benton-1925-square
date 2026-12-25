@@ -323,15 +323,22 @@ function addCrossbarLamp(
     brace.position.set(s * 0.65, 10.45, 0);
     brace.rotation.z = s * 0.62;
     lamp.add(brace);
-    // End cap + downward bell shade holder
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 0.32, 10), iron);
-    cap.position.set(s * 1.98, 10.72, 0);
+    // Short drop rod from the cross-arm end
+    const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 8), iron);
+    drop.position.set(s * 1.98, 10.62, 0);
+    lamp.add(drop);
+    // Dark iron cap / shade over each downward-hanging side lamp
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.46, 0.34, 12), iron);
+    cap.position.set(s * 1.98, 10.28, 0);
     lamp.add(cap);
     // Downward-hanging bell globe
-    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), mats.globe);
-    bell.scale.set(0.95, 1.22, 0.95);
-    bell.position.set(s * 1.98, 10.02, 0);
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 10), mats.globe);
+    bell.scale.set(0.92, 1.28, 0.92);
+    bell.position.set(s * 1.98, 9.62, 0);
     lamp.add(bell);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), iron);
+    tip.position.set(s * 1.98, 8.92, 0);
+    lamp.add(tip);
     globes.push(bell);
   }
   const light = new THREE.PointLight(0xffd9a0, 0, 58, 1.6);

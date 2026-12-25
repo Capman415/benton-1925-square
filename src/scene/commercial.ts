@@ -215,6 +215,93 @@ function removeUpperWindowsBehindBays(
   }
 }
 
+
+/**
+ * Projecting 3-part bay window (white-painted frames) as seen on the north corner of
+ * West Main (w506) in the winter postcard looking west from the Square.
+ */
+function addThreePartBayWindow(
+  parent: THREE.Group,
+  wallMat: THREE.Material,
+  whiteMat: THREE.Material,
+  winMat: THREE.Material,
+  x: number,
+  y: number,
+  bayW: number,
+  bayH: number,
+  proj: number,
+  buildingId: string,
+  windows: THREE.Mesh[],
+): void {
+  const bg = new THREE.Group();
+  bg.name = 'three-part-bay';
+  bg.position.set(x, y, 0);
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.6, 0.7, proj + 0.45), whiteMat);
+  base.position.set(0, -bayH / 2 - 0.32, proj / 2);
+  base.castShadow = true;
+  bg.add(base);
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(bayW + 0.9, 0.7, proj + 0.6), whiteMat);
+  cap.position.set(0, bayH / 2 + 0.38, proj / 2 + 0.1);
+  cap.castShadow = true;
+  bg.add(cap);
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(bayW, bayH, proj), wallMat);
+  body.position.set(0, 0, proj / 2);
+  body.castShadow = true;
+  body.userData.buildingId = buildingId;
+  bg.add(body);
+
+  // White outer casing on the projecting face
+  const casing = new THREE.Mesh(new THREE.BoxGeometry(bayW - 0.15, bayH - 0.15, 0.12), whiteMat);
+  casing.position.set(0, 0, proj + 0.02);
+  bg.add(casing);
+
+  const paneH = bayH - 1.15;
+  const innerW = bayW - 0.7;
+  const centerW = innerW * 0.40;
+  const sideW = innerW * 0.24;
+  const gap = 0.22;
+  const panes: Array<[number, number]> = [
+    [0, centerW],
+    [-(centerW / 2 + gap + sideW / 2), sideW],
+    [centerW / 2 + gap + sideW / 2, sideW],
+  ];
+  for (const [px, pw] of panes) {
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(pw, paneH), winMat);
+    pane.position.set(px, -0.05, proj + 0.12);
+    pane.userData.buildingId = buildingId;
+    bg.add(pane);
+    windows.push(pane);
+  }
+  // White mullions between the three lights
+  for (const mx of [-(centerW / 2 + gap / 2), centerW / 2 + gap / 2]) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.2, paneH + 0.15, 0.1), whiteMat);
+    mull.position.set(mx, -0.05, proj + 0.16);
+    bg.add(mull);
+  }
+  // Transom bar across the three lights
+  const transom = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.16, 0.1), whiteMat);
+  transom.position.set(0, paneH / 2 - paneH * 0.22, proj + 0.16);
+  bg.add(transom);
+
+  // Narrow side lights on the projecting cheeks
+  for (const side of [-1, 1]) {
+    const sFrame = new THREE.Mesh(new THREE.BoxGeometry(0.1, bayH - 0.9, proj * 0.62), whiteMat);
+    sFrame.position.set(side * (bayW / 2 + 0.04), 0, proj * 0.5);
+    bg.add(sFrame);
+    const sPane = new THREE.Mesh(new THREE.PlaneGeometry(proj * 0.46, bayH - 1.5), winMat);
+    sPane.rotation.y = side * (Math.PI / 2);
+    sPane.position.set(side * (bayW / 2 + 0.11), -0.05, proj * 0.5);
+    sPane.userData.buildingId = buildingId;
+    bg.add(sPane);
+    windows.push(sPane);
+  }
+
+  parent.add(bg);
+}
+
 export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBuilding {
   if (spec.id === 'bank') {
     return buildFirstNationalBank(spec, bank);
@@ -639,27 +726,45 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const bayH = Math.min(8.4, (h - storeH) * 0.6);
 
     if (spec.id === 'w506') {
-      // Single centered projecting 2nd-floor bay window on w506 (completing the 3-bay Warren & Burkett rhythm)
-      const frontBays = [{ x: 0, w: 9.0 }];
-      removeUpperWindowsBehindBays(facade, windows, storeH, frontBays);
-      addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, 0, bayY, 9.0, bayH, 2.7, spec.id, windows);
-
-      // Stepped brick parapet with raised central crest & stone coping (p044 top)
-      const stepMat = new THREE.MeshStandardMaterial({ color: 0xd2c7b2, roughness: 0.72 });
-      const centerCrest = new THREE.Mesh(new THREE.BoxGeometry(10.5, 2.4, 0.8), wallMat);
-      centerCrest.position.set(0, h + 1.55, 0.05);
-      facade.add(centerCrest);
-      const centerCap = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.45, 1.05), stepMat);
-      centerCap.position.set(0, h + 2.85, 0.1);
-      facade.add(centerCap);
-      for (const sx of [-width / 2 + 2.2, width / 2 - 2.2]) {
-        const wingCrest = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.35, 0.78), wallMat);
-        wingCrest.position.set(sx, h + 1.0, 0.05);
-        facade.add(wingCrest);
-        const wingCap = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.4, 1.0), stepMat);
-        wingCap.position.set(sx, h + 1.8, 0.1);
-        facade.add(wingCap);
+      // Winter postcard: TWO white-framed 3-part projecting bay windows facing the Square.
+      // Remove every procedural upper window on this front first so nothing remains behind the bays.
+      removeUpperWindowsBehindBays(facade, windows, storeH, [{ x: 0, w: width + 8 }], 4);
+      const whiteBayMat = new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.55 });
+      const bayW = Math.min(8.6, width * 0.38);
+      const frontBays = [-width * 0.235, width * 0.235];
+      for (const bx of frontBays) {
+        addThreePartBayWindow(facade, wallMat, whiteBayMat, rectWinMat, bx, bayY, bayW, bayH, 2.5, spec.id, windows);
       }
+
+      // Curved / stepped parapet crest: stepped side shoulders rising to a rounded central crest.
+      const stepMat = new THREE.MeshStandardMaterial({ color: 0xd2c7b2, roughness: 0.72 });
+      for (const sx of [-1, 1]) {
+        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(width * 0.2, 1.15, 0.78), wallMat);
+        shoulder.position.set(sx * (width / 2 - width * 0.12), h + 0.85, 0.05);
+        facade.add(shoulder);
+        const shoulderCap = new THREE.Mesh(new THREE.BoxGeometry(width * 0.2 + 0.4, 0.32, 1.0), stepMat);
+        shoulderCap.position.set(sx * (width / 2 - width * 0.12), h + 1.5, 0.1);
+        facade.add(shoulderCap);
+        const mid = new THREE.Mesh(new THREE.BoxGeometry(width * 0.16, 1.85, 0.8), wallMat);
+        mid.position.set(sx * width * 0.2, h + 1.2, 0.05);
+        facade.add(mid);
+        const midCap = new THREE.Mesh(new THREE.BoxGeometry(width * 0.16 + 0.35, 0.32, 1.02), stepMat);
+        midCap.position.set(sx * width * 0.2, h + 2.2, 0.1);
+        facade.add(midCap);
+      }
+      const crestW = width * 0.34;
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(crestW, 2.15, 0.82), wallMat);
+      crest.position.set(0, h + 1.35, 0.05);
+      facade.add(crest);
+      // Rounded crown sitting on the central block
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(crestW * 0.5, crestW * 0.5, 0.82, 24, 1, false, 0, Math.PI), wallMat);
+      crown.rotation.z = Math.PI / 2;
+      crown.rotation.y = Math.PI / 2;
+      crown.position.set(0, h + 2.4, 0.05);
+      facade.add(crown);
+      const crownCap = new THREE.Mesh(new THREE.TorusGeometry(crestW * 0.5 + 0.08, 0.16, 8, 24, Math.PI), stepMat);
+      crownCap.position.set(0, h + 2.4, 0.12);
+      facade.add(crownCap);
     }
 
     // West Main Street return facade (z = spec.z1 for w506 facing +Z; z = spec.z0 for w601 facing -Z)
@@ -695,15 +800,10 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
         windows.push(p);
       }
     } else {
-      // Hart Building (w601) West Main return: striped awning over corner display + 3 clean 2nd-floor windows
-      const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.78, side: THREE.DoubleSide });
-      const sAwn = new THREE.Mesh(new THREE.BoxGeometry(21, 0.22, 4.8), sAwnMat);
-      sAwn.position.set(cornerOffset, storeH - 0.1, 2.55);
-      sAwn.rotation.x = 0.34;
-      sideFacade.add(sAwn);
-      const sVal = new THREE.Mesh(new THREE.BoxGeometry(21, 0.95, 0.16), sAwnMat);
-      sVal.position.set(cornerOffset, storeH - 1.45, 4.9);
-      sideFacade.add(sVal);
+      // Hart Building (w601) West Main return: flat sidewalk canopy wrapping the corner + 3 clean 2nd-floor windows
+      const wrapW = 28;
+      const wrapCx = -w / 2 + wrapW / 2 - 4.4;
+      addPostSupportedCanopy(sideFacade, wrapCx, wrapW, 5.2, storeH - 0.15, 0.5);
 
       for (const wx of [-w / 2 + 12, -w / 2 + 24, -w / 2 + 36]) {
         const p = addSideWindow(sideFacade, rectWinMat, trimMat, ironMat, wx, bayY, 3.8, 6.6, false, spec.id);

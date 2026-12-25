@@ -111,6 +111,11 @@ const WARREN_BURKETT_PHOTOS: ArchivalPhoto[] = [
     year: '1880s–1890s',
     source: 'Archival photograph of the NW corner of the Square',
   },
+  {
+    src: assetUrl('archival/west-main-from-square-snow.webp'),
+    caption: 'Looking down West Main from the Benton Public Square, winter postcard',
+    source: 'Historic winter postcard “West Main St., Benton, Ill.”',
+  },
 ];
 
 const HART_BUILDING_PHOTOS: ArchivalPhoto[] = [
@@ -125,6 +130,11 @@ const HART_BUILDING_PHOTOS: ArchivalPhoto[] = [
     caption: '“Hart and Williams”: corner view of the 2-story dark brick Hart Building with three wide Chicago-style upper window bays and striped awnings.',
     year: '1912',
     source: 'Prospects of Franklin County, Illinois (1912), p. 42',
+  },
+  {
+    src: assetUrl('archival/west-main-from-square-snow.webp'),
+    caption: 'Looking down West Main from the Benton Public Square, winter postcard',
+    source: 'Historic winter postcard “West Main St., Benton, Ill.”',
   },
 ];
 
@@ -369,7 +379,7 @@ export const BUILDINGS: BuildingSpec[] = [
     stories: 2, height: 28, material: 'brick', occupancy: 'S; 2-rows iron posts, lot 46',
     business: 'Hart Building (Hart block)',
     businessNote: 'West Side of the Square, just south of West Main. The 1912 photo in the 1991 Sesquicentennial book shows this two-story, three-bay brick building as Nolen Mercantile Co., with window lettering “LADIES READY-TO-WEAR, DRY GOODS, SHOES” and “MENS FURNISHINGS, GROCERIES, FURNITURE.” The book notes it was later F. W. Woolworth and, by 1991, Hart & Hart Attorneys and Hart’s Hallmark. The 1918–1920 Scarab ads list Hart & Hart, Lawyers, “Hart Building, West Side of Square.” Hart & Hart was founded by William Henry Hart (born 1862), admitted to the bar in the late 1880s and elected county judge in 1898; his son William W. was the junior member around 1920, and City Attorney Marion Hart was in the city’s January 1925 delegation to the Illinois Firemen’s Convention. 1923: Dr. Hart’s Drug Store, “New Building, W. Side Square.” The 1948 directory lists the Hart Building at 602 Public Square.',
-    evidence: 'A', sign: 'HART BLOCK', awning: true, canopy: false, brick: 0x6f3126,
+    evidence: 'A', sign: 'HART BLOCK', awning: false, canopy: true, brick: 0x6f3126,
     tenantSource: 'Upstairs offices named in the 1918–1919 Benton yearbook / Scarab ads. These listings run through the 1920 Scarab at the latest and are not confirmed for 1925.',
     tenants: [
       { name: 'Hart & Hart, Lawyers', detail: '“Hart Building, West Side of Square”', source: '1918 yearbook, 1919 & 1920 Scarab' , era: 'earlier' },
