@@ -1015,15 +1015,15 @@ export function buildVehicles(): VehicleSystem {
   }> = [
     {
       frac: 0.08, kind: 'touring', color: 0x141518, speed: 12.5,
-      driver: { model: 'realistic-suit-01', hat: 'cap', hatColor: 0x463a2e },
+      driver: { model: 'suit-01', hat: 'cap', hatColor: 0x463a2e },
     },
     {
       frac: 0.42, kind: 'sedan', color: 0x17291f, speed: 11.8,
-      driver: { model: 'realistic-suit-03', hat: 'fedora', hatColor: 0x2c2824 },
+      driver: { model: 'suit-02', hat: 'none', hatColor: 0x2c2824 },
     },
     {
       frac: 0.76, kind: 'coupe', color: 0x331518, speed: 13.0,
-      driver: { model: 'realistic-suit-01', hat: 'fedora', hatColor: 0x3c342c },
+      driver: { model: 'suit-03', hat: 'cap', hatColor: 0x3a322a },
     },
   ];
   for (const c of cruisingSpecs) {
