@@ -9,19 +9,32 @@ import type { TimeOfDay } from '../scene/atmosphere';
 
 function renderTenants(spec: BuildingSpec): string {
   if (!spec.tenants || spec.tenants.length === 0) return '';
-  const items = spec.tenants
-    .map(
-      (t) =>
-        `<li><span class="tenant-name">${esc(t.name)}</span>${
-          t.detail ? `<span class="tenant-detail">${esc(t.detail)}</span>` : ''
-        }<span class="tenant-source">${esc(t.source)}</span></li>`,
-    )
-    .join('');
+  const item = (t: (typeof spec.tenants)[number]) =>
+    `<li><span class="tenant-name">${esc(t.name)}</span>${
+      t.detail ? `<span class="tenant-detail">${esc(t.detail)}</span>` : ''
+    }<span class="tenant-source">${esc(t.source)}</span></li>`;
+  const current = spec.tenants.filter((t) => !t.era || t.era === '1925');
+  const earlier = spec.tenants.filter((t) => t.era === 'earlier');
+  const later = spec.tenants.filter((t) => t.era === 'later');
+  const currentBlock =
+    current.length > 0
+      ? `<h4 class="tenant-era">1925 Tenants &amp; Offices</h4><ul>${current.map(item).join('')}</ul>`
+      : `<h4 class="tenant-era">1925 Tenants &amp; Offices</h4><p class="tenant-empty">No upstairs tenant of this building is confirmed for 1925 in the sources found so far.</p>`;
+  const earlierBlock =
+    earlier.length > 0
+      ? `<h4 class="tenant-era tenant-era-former">Earlier / Former Tenants</h4><p class="tenant-era-note">Documented here before 1925, or moved to another building before 1925. Not confirmed as 1925 tenants of this building.</p><ul>${earlier.map(item).join('')}</ul>`
+      : '';
+  const laterBlock =
+    later.length > 0
+      ? `<h4 class="tenant-era tenant-era-former">Later / Post-1925 Tenants</h4><ul>${later.map(item).join('')}</ul>`
+      : '';
   return `
       <section class="tenant-roster" aria-label="Tenants and offices inside">
         <h3>Tenants &amp; Offices Inside</h3>
         ${spec.tenantSource ? `<p class="tenant-src-note">${esc(spec.tenantSource)}</p>` : ''}
-        <ul>${items}</ul>
+        ${currentBlock}
+        ${earlierBlock}
+        ${laterBlock}
       </section>`;
 }
 

@@ -61,11 +61,11 @@ export const INTERIOR_VIEWS: InteriorViewpoint[] = [
 // Twin spiral staircase geometry constants (South entrance tower, wells x=±5.4..±13.4, z=31.8..40.2)
 const STAIR_FLOOR1_Y = 0;
 const STAIR_FLOOR2_Y = 14;
-const STAIR_W_CX = -9.4;
-const STAIR_E_CX = 9.4;
+const STAIR_W_CX = -9.25;
+const STAIR_E_CX = 9.25;
 const STAIR_CZ = 36.0;
 const STAIR_R_INNER = 1.05;
-const STAIR_R_OUTER = 3.75;
+const STAIR_R_OUTER = 3.9;
 const STAIR_SWEEP = 1.35 * Math.PI; // 243 deg sweep from floor 1 vestibule opening to floor 2 south walkway
 
 function westStairAngleToProgress(ang: number): number {
@@ -1630,6 +1630,15 @@ export class CourthouseInterior {
     for (const side of [-1, 1]) {
       this.addBox(g, m.oakFloor, 8.0, 0.242, 0.66, side * 9.4, Y0 - 0.129, 39.89);
     }
+    // Bridge-side top landing extensions: the spiral's open quarter (between its top tread at the
+    // south throat and its lowest tread on the bridge side) left a wide empty void beside the
+    // center-bridge guardrail. A flush oak landing fills that quarter from the top tread out to the
+    // bridge-side railing, so the widened stair meets the 2nd-floor guardrail with no dead gap.
+    // Top matches the apron (0.008 below the deck top, visually flush). Underside y = 13.75 clears
+    // the lowest treads on this side (steps 0–2, tops <= 1.75) and anyone walking beneath.
+    for (const side of [-1, 1]) {
+      this.addBox(g, m.oakFloor, 3.31, 0.242, 3.51, side * 7.195, Y0 - 0.129, 37.805);
+    }
     // North Jurors' Room + Wash rm (x: -14.5..14.5, z: -45.0..-31.4)
     this.addBox(g, m.oakFloor, 29.0, 0.25, 13.6, 0, Y0 - 0.125, -38.2);
     // West Jurors' Room & Judges' Room (x: ±27.2..±41.0, z: -10.8..10.8)
@@ -2090,7 +2099,12 @@ export class CourthouseInterior {
         if (tz >= 31.0 && tz <= 43.8 && Math.abs(tx) <= 12.6) {
           // Keep out of the two open stairwells (x = ±5.4..±13.4, z = 31.8..40.2), except flush landing throat (x = ±7.8..±11.0, z = 38.6..40.5)
           const onThroat = Math.abs(Math.abs(tx) - 9.4) <= 1.7 && tz >= 38.6 && tz <= 40.5;
-          const inWell = Math.abs(tx) > 4.9 && tz < 40.0 && !onThroat;
+          // Bridge-side top landing extension beside each spiral (flush with the deck)
+          // ...but not inside the central walnut column (radius ~1.05), which the landing meets.
+          const onLandingExt =
+            Math.abs(tx) >= 5.3 && Math.abs(tx) <= 8.9 && tz >= 36.0 && tz <= 39.7 &&
+            Math.hypot(Math.abs(tx) - 9.25, tz - STAIR_CZ) > 1.15;
+          const inWell = Math.abs(tx) > 4.9 && tz < 40.0 && !onThroat && !onLandingExt;
           if (!inWell) return { ok: true, y: 14 };
         }
         // Court Room south double doorway throat

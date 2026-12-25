@@ -54,6 +54,13 @@ export interface BuildingTenant {
   detail?: string;
   /** Archival source and year, e.g. "1920 Scarab". */
   source: string;
+  /**
+   * Which roster the tenant belongs on:
+   *  - '1925' (default): confirmed in this building c. 1925
+   *  - 'earlier': documented here only before 1925, or moved elsewhere before 1925
+   *  - 'later': documented here only after 1925
+   */
+  era?: '1925' | 'earlier' | 'later';
 }
 
 export interface ArchivalPhoto {
