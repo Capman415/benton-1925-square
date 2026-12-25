@@ -741,6 +741,60 @@ function concreteRects(): Rect[] {
 }
 
 const CONCRETE = concreteRects();
+
+/**
+ * Diagonal corner walks, exactly as rendered in streetscape.ts:
+ * BoxGeometry(5.0 wide, …, len) centred on each segment and rotated by atan2(dx, dz).
+ */
+interface DiagWalk { x0: number; z0: number; x1: number; z1: number; halfW: number }
+function diagonalWalks(): DiagWalk[] {
+  const lW = LAYOUT.lawnWest;
+  const lE = LAYOUT.lawnEast;
+  const lN = LAYOUT.lawnNorth;
+  const lS = LAYOUT.lawnSouth;
+  const LW = PERIMETER_WALK;
+  const segs: Array<[number, number, number, number]> = [
+    [lW + LW * 0.5, lN + LW * 0.5, -28, -32],
+    [lE - LW * 0.5, lN + LW * 0.5, 28, -32],
+    [lW + LW * 0.5, lS - LW * 0.5, -28, 32],
+    [lE - LW * 0.5, lS - LW * 0.5, 28, 32],
+  ];
+  return segs.map(([x0, z0, x1, z1]) => ({ x0, z0, x1, z1, halfW: 2.5 }));
+}
+const DIAGONALS = diagonalWalks();
+
+/** Flagpole stone plinths on the south lawn (flags.ts: 3.2 ft square bases). */
+const FLAGPOLE_PADS: Rect[] = [
+  [10.5 - 1.6, 10.5 + 1.6, 50.5 - 1.6, 50.5 + 1.6],
+  [-10.5 - 1.6, -10.5 + 1.6, 55.0 - 1.6, 55.0 + 1.6],
+];
+
+/** Distance from a point to an oriented diagonal walk rectangle (0 inside). */
+function distToDiagonal(x: number, z: number, d: DiagWalk): number {
+  const dx = d.x1 - d.x0;
+  const dz = d.z1 - d.z0;
+  const len = Math.hypot(dx, dz);
+  const ux = dx / len;
+  const uz = dz / len;
+  const mx = (d.x0 + d.x1) / 2;
+  const mz = (d.z0 + d.z1) / 2;
+  const rx = x - mx;
+  const rz = z - mz;
+  const along = rx * ux + rz * uz;
+  const across = -rx * uz + rz * ux;
+  const oa = Math.max(Math.abs(along) - len / 2, 0);
+  const oc = Math.max(Math.abs(across) - d.halfW, 0);
+  return Math.hypot(oa, oc);
+}
+
+/** Shortest distance from a point to any concrete surface on the lawn (0 if on concrete). */
+export function distToConcrete(x: number, z: number): number {
+  let best = 1e9;
+  for (const rect of CONCRETE) best = Math.min(best, distToRect(x, z, rect));
+  for (const rect of FLAGPOLE_PADS) best = Math.min(best, distToRect(x, z, rect));
+  for (const d of DIAGONALS) best = Math.min(best, distToDiagonal(x, z, d));
+  return best;
+}
 const GRASS = {
   x0: LAYOUT.lawnWest + PERIMETER_WALK,
   x1: LAYOUT.lawnEast - PERIMETER_WALK,
@@ -759,7 +813,7 @@ function distToRect(x: number, z: number, [x0, x1, z0, z1]: Rect): number {
 export function isOnGrass(x: number, z: number, r: number, clearance: number): boolean {
   const m = r + clearance;
   if (x - m < GRASS.x0 || x + m > GRASS.x1 || z - m < GRASS.z0 || z + m > GRASS.z1) return false;
-  for (const rect of CONCRETE) if (distToRect(x, z, rect) < m) return false;
+  if (distToConcrete(x, z) < m) return false;
   if (insideOutline(x, z) || distToOutline(x, z) < r) return false;
   return true;
 }
@@ -874,6 +928,16 @@ export function buildLawnLandscaping(
     shrubsRejected: shrubs.length,
     bedsRejected: beds.length - safeBeds.length,
     tuftsRejected: tufts.length - safeTufts.length,
+    tufts: safeTufts.map((t) => ({
+      at: [t.x, t.z],
+      edgeGap: distToConcrete(t.x, t.z) - t.w / 2,
+    })),
+    shrubs: shrubs.map((b) => ({ at: [b.x, b.z], edgeGap: distToConcrete(b.x, b.z) - b.w / 2 })),
+    treeGaps: placedTrees.map(([x, z, sc]) => ({
+      at: [x, z],
+      ringGap: distToConcrete(x, z) - 3.4 * sc,
+      flareGap: distToConcrete(x, z) - 1.9 * sc,
+    })),
   };
   (globalThis as unknown as { __foliageAudit?: unknown }).__foliageAudit = audit;
 }

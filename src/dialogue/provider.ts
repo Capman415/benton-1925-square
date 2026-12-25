@@ -911,6 +911,226 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       ],
     },
   },
+  august_cavalli: {
+    root: {
+      id: 'root',
+      text: 'Buon giorno! August Cavalli. Netta and I keep Cavalli’s Grocery out on South Wilson Street, in the Boneyard Woods. We came into town to the Square today to do our buying. What can I tell you?',
+      choices: [
+        { label: 'Tell me about your store', nextId: 'store' },
+        { label: 'Where are you from?', nextId: 'italy' },
+        { label: 'Who comes to your store?', nextId: 'neighbors' },
+      ],
+    },
+    store: {
+      id: 'store',
+      text: 'We bought the ground at 621 South Wilson Street in 1923, in what they call the Cavalli Addition, out in the Boneyard Woods. Ours was the first business in that neighborhood to have a telephone, so folks come by when they need to get word to someone.',
+      choices: [
+        { label: 'Who comes to your store?', nextId: 'neighbors' },
+        { label: 'Where are you from?', nextId: 'italy' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    italy: {
+      id: 'italy',
+      text: 'I was born in Parma, in Italy, in 1888, and Netta was born eleven years later in Cuggioni. We both came to America young, and we met and married here in Franklin County. We have two boys, Nick and George.',
+      choices: [
+        { label: 'Tell me about your store', nextId: 'store' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    neighbors: {
+      id: 'neighbors',
+      text: 'Mostly the families who came to work the Franklin County coal fields and settled out our way. The miners stop in after their shift. And Dr. Vise comes by on his calls, tying his horse and buggy to the store post—when folks see the doctor’s rig there, word spreads that he’s on call.',
+      choices: [
+        { label: 'Tell me about your store', nextId: 'store' },
+        { label: 'Where are you from?', nextId: 'italy' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+  netta_cavalli: {
+    root: {
+      id: 'root',
+      text: 'Hello, and welcome. I’m Netta Cavalli. August and I run the grocery out on South Wilson Street. It’s a fine day to be on the Square, isn’t it?',
+      choices: [
+        { label: 'What is the Boneyard Woods like?', nextId: 'woods' },
+        { label: 'Is your store a gathering place?', nextId: 'gather' },
+      ],
+    },
+    woods: {
+      id: 'woods',
+      text: 'It’s a new neighborhood, settled mostly by people who came to Franklin County for the coal fields. We opened our store there in 1923, and it has been busy ever since.',
+      choices: [
+        { label: 'Is your store a gathering place?', nextId: 'gather' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    gather: {
+      id: 'gather',
+      text: 'Oh yes. Neighbors stop to talk, the miners trade there after shift, and with the telephone folks can get word out when they need to. A little store can be the heart of a neighborhood.',
+      choices: [
+        { label: 'What is the Boneyard Woods like?', nextId: 'woods' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+  vise: {
+    root: {
+      id: 'root',
+      text: 'Good day. Dr. H. A. Vise—my office is up in Suite 412 of the First National Bank Building. I’m also serving as president of the Benton school board this year. How may I help you?',
+      choices: [
+        { label: 'Where was your office before?', nextId: 'office' },
+        { label: 'Do you make calls out in the country?', nextId: 'calls' },
+      ],
+    },
+    office: {
+      id: 'office',
+      text: 'Back in 1917 to 1919 my advertisements gave the Browning Building on the West Side. By 1920 I had moved up here to Suite 412 in the First National Bank Building, the tall fireproof building on the North Side.',
+      choices: [
+        { label: 'Do you make calls out in the country?', nextId: 'calls' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    calls: {
+      id: 'calls',
+      text: 'I do, and the horse and buggy still serves me well. Out in the Boneyard Woods I stop at August and Netta Cavalli’s grocery and tie the rig to the store post, and the neighbors know the doctor is on call.',
+      choices: [
+        { label: 'Where was your office before?', nextId: 'office' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+  seeber: {
+    root: {
+      id: 'root',
+      text: 'Good afternoon. William P. Seeber, attorney at law—Suite 203, upstairs in the First National Bank Building. What would you like to know?',
+      choices: [
+        { label: 'Have you always practiced here?', nextId: 'office' },
+        { label: 'Have you held public office?', nextId: 'office_held' },
+      ],
+    },
+    office: {
+      id: 'office',
+      text: 'For several years my advertisements listed the Ward Building, from about 1916 to 1919. By 1920 I was in Suite 203 of this First National Bank Building, and I’m still here in 1925.',
+      choices: [
+        { label: 'Have you held public office?', nextId: 'office_held' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    office_held: {
+      id: 'office_held',
+      text: 'I was elected state’s attorney of Franklin County in 1904. Later, from 1916 to 1918, I served as the first local attorney for the United Mine Workers. In a coal county, the miners’ business is everybody’s business.',
+      choices: [
+        { label: 'Have you always practiced here?', nextId: 'office' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+  browning: {
+    root: {
+      id: 'root',
+      text: 'Good day! J. L. Browning. My book store is right here in the Browning Building on the West Side. Come in and look around—what are you looking for?',
+      choices: [
+        { label: 'What do you sell?', nextId: 'stock' },
+        { label: 'Who used to have offices upstairs?', nextId: 'upstairs' },
+      ],
+    },
+    stock: {
+      id: 'stock',
+      text: 'Books, school supplies, magazines, fine stationery, and Spaulding athletic goods. The school yearbooks have carried our advertisement for years—“We all go there,” the 1919 Scarab said.',
+      choices: [
+        { label: 'Who used to have offices upstairs?', nextId: 'upstairs' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    upstairs: {
+      id: 'upstairs',
+      text: 'Before 1920, Dr. Vise and the lawyer W. F. Spiller advertised offices in the Browning Building, and Mrs. J. W. Johnson had her millinery upstairs. Dr. Vise and Mr. Spiller moved over to the First National Bank Building by 1920.',
+      choices: [
+        { label: 'What do you sell?', nextId: 'stock' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+  woolworth_shopper: {
+    root: {
+      id: 'root',
+      text: 'Hello! Have you been in the new Woolworth’s yet? It’s right here at 504 West Side Square—the only strictly five and ten cent store in Benton, their advertisement says.',
+      choices: [
+        { label: 'When did it open?', nextId: 'opening' },
+        { label: 'What was here before?', nextId: 'before' },
+      ],
+    },
+    opening: {
+      id: 'opening',
+      text: 'They opened it for inspection on Friday, April 24th, and held the grand opening Saturday, April 25th, at eight in the morning, with orchestra music and balloons for the children. It’s store number 1386 of the Woolworth chain.',
+      choices: [
+        { label: 'What was here before?', nextId: 'before' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    before: {
+      id: 'before',
+      text: 'This building used to be occupied by the Benton Hardware and Furniture Company. Now it’s counters of five and ten cent goods. Hard to beat for a Saturday shopping trip.',
+      choices: [
+        { label: 'When did it open?', nextId: 'opening' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+  capitol_moviegoer: {
+    root: {
+      id: 'root',
+      text: 'Hello! I’m waiting to go into the Capitol Theatre. Isn’t it grand? The advertisement calls it “Southern Illinois’ Most Beautiful Play-House.”',
+      choices: [
+        { label: 'What do they show here?', nextId: 'shows' },
+        { label: 'Who runs the Capitol?', nextId: 'owners' },
+      ],
+    },
+    shows: {
+      id: 'shows',
+      text: 'Pictures, vaudeville, and road attractions. Back in January the Capitol showed “Tarnish” with a Mack Sennett comedy, and in February it showed “Abraham Lincoln.” There’s always something new on the program.',
+      choices: [
+        { label: 'Who runs the Capitol?', nextId: 'owners' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    owners: {
+      id: 'owners',
+      text: 'Reid, Yemm and Hayes Theatres run the Capitol, and the Star Theatre too. And did you know the old Hotel McCreery and post office stood on this corner before it burned, years ago?',
+      choices: [
+        { label: 'What do they show here?', nextId: 'shows' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+  lawn_farmer: {
+    root: {
+      id: 'root',
+      text: 'Howdy. Came into the county seat for the day—farmers and miners both end up on this courthouse lawn sooner or later. Good place to catch up on the news.',
+      choices: [
+        { label: 'What’s the courthouse like inside?', nextId: 'court' },
+        { label: 'How has coal changed the county?', nextId: 'coal' },
+      ],
+    },
+    court: {
+      id: 'court',
+      text: 'Big brick courthouse, built back in the 1870s. Inside there are twin spiral stairs winding up to the second floor. Folks come from all over Franklin County to do their business here.',
+      choices: [
+        { label: 'How has coal changed the county?', nextId: 'coal' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    coal: {
+      id: 'coal',
+      text: 'Franklin County used to be mostly farm country. Then the shaft mines came—Orient, Old Ben, Zeigler—and miners and their families came in by the hundreds. Now on a Saturday the Square is full of both.',
+      choices: [
+        { label: 'What’s the courthouse like inside?', nextId: 'court' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
+
 };
 
 const FALLBACK_NODE: DialogueNode = {

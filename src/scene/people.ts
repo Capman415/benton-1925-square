@@ -515,8 +515,10 @@ function addChestProps(chestAnchor: THREE.Group, app: CharacterAppearance, meta:
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
-    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.6), letterMat);
-    patch.position.set(0, 0.12, cz + 0.03);
+    // Smaller cream varsity "B" on the wearer's right breast. The chest anchor's +Z is
+    // the chest front; facing the student, −X is the wearer's right (viewer's left).
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.37), letterMat);
+    patch.position.set(-0.2, 0.2, cz + 0.035);
     chestAnchor.add(patch);
   }
 
@@ -841,6 +843,130 @@ function tintHumanMaterials(root: THREE.Object3D, app: CharacterAppearance): voi
   });
 }
 
+/**
+ * Benton High letterman sweater: the CC0 casual-sweater model is short-sleeved (bare
+ * forearms). For varsity students, split the bare-arm triangles (UpperArm / LowerArm /
+ * Wrist skin) out of the Skin primitive into a second skinned mesh that shares the same
+ * skeleton and wears the maroon knit sweater material, so the sleeves run to the wrists
+ * and follow every animation exactly. Hands stay skin.
+ */
+const SLEEVE_JOINT = /^(UpperArm|LowerArm|Wrist)\.?[LR]$/;
+
+function dominantJointName(mesh: THREE.SkinnedMesh, i: number): string {
+  const ji = mesh.geometry.attributes.skinIndex;
+  const jw = mesh.geometry.attributes.skinWeight;
+  if (!ji || !jw) return '';
+  let best = 0;
+  for (let k = 1; k < 4; k++) if (jw.getComponent(i, k) > jw.getComponent(i, best)) best = k;
+  const bone = mesh.skeleton.bones[ji.getComponent(i, best)];
+  return bone ? bone.name : '';
+}
+
+function addLettermanSleeves(root: THREE.Object3D, app: CharacterAppearance): void {
+  const meshes: THREE.SkinnedMesh[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (m.isSkinnedMesh) meshes.push(m);
+  });
+  const sweaterSrc = meshes
+    .flatMap((m) => (Array.isArray(m.material) ? m.material : [m.material]))
+    .find((m) => (m.name || '').trim() === 'LightBrown') as THREE.MeshStandardMaterial | undefined;
+  for (const mesh of meshes) {
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const skinIdx = mats.findIndex((m) => (m.name || '').trim() === 'Skin');
+    if (skinIdx < 0 || !mesh.geometry.index) continue;
+    mesh.geometry = mesh.geometry.clone();
+    const geo = mesh.geometry;
+    const index = geo.index!;
+    const groups = geo.groups.length
+      ? geo.groups
+      : [{ start: 0, count: index.count, materialIndex: 0 }];
+    const skinTris: number[] = [];
+    const sleeveTris: number[] = [];
+    const otherGroups: Array<{ start: number; count: number; materialIndex: number }> = [];
+    const rebuilt: number[] = [];
+    for (const g of groups) {
+      if ((g.materialIndex ?? 0) !== skinIdx) {
+        const start = rebuilt.length;
+        for (let i = g.start; i < g.start + g.count; i++) rebuilt.push(index.getX(i));
+        otherGroups.push({ start, count: g.count, materialIndex: g.materialIndex ?? 0 });
+        continue;
+      }
+      for (let i = g.start; i < g.start + g.count; i += 3) {
+        const a = index.getX(i);
+        const b = index.getX(i + 1);
+        const c = index.getX(i + 2);
+        const sleeve =
+          SLEEVE_JOINT.test(dominantJointName(mesh, a)) &&
+          SLEEVE_JOINT.test(dominantJointName(mesh, b)) &&
+          SLEEVE_JOINT.test(dominantJointName(mesh, c));
+        (sleeve ? sleeveTris : skinTris).push(a, b, c);
+      }
+    }
+    if (!sleeveTris.length) continue;
+    const skinStart = rebuilt.length;
+    rebuilt.push(...skinTris);
+    const sleeveStart = rebuilt.length;
+    rebuilt.push(...sleeveTris);
+    geo.setIndex(rebuilt);
+    geo.clearGroups();
+    for (const g of otherGroups) geo.addGroup(g.start, g.count, g.materialIndex);
+    geo.addGroup(skinStart, skinTris.length, skinIdx);
+    const sleeveMatIndex = mats.length;
+    geo.addGroup(sleeveStart, sleeveTris.length, sleeveMatIndex);
+    const sleeveMat = (sweaterSrc ?? (mats[skinIdx] as THREE.MeshStandardMaterial)).clone();
+    sleeveMat.name = 'LightBrown';
+    sleeveMat.color.setHex(app.coat);
+    sleeveMat.roughness = 0.9;
+    if (!sweaterSrc) applyFabricTexture(sleeveMat, 'knit');
+    mesh.material = [...mats, sleeveMat];
+
+    // Subtle cream knit cuffs at the wrists + cream ribbed collar trim.
+    addLettermanTrim(root);
+  }
+}
+
+function addLettermanTrim(root: THREE.Object3D): void {
+  const cream = new THREE.MeshStandardMaterial({ color: 0xefe4c8, roughness: 0.92 });
+  root.updateMatrixWorld(true);
+  for (const side of ['L', 'R'] as const) {
+    const wrist = root.getObjectByName(`Wrist${side}`) ?? root.getObjectByName(`Wrist.${side}`);
+    const lower = root.getObjectByName(`LowerArm${side}`) ?? root.getObjectByName(`LowerArm.${side}`);
+    if (!wrist || !lower) continue;
+    const wp = new THREE.Vector3();
+    const lp = new THREE.Vector3();
+    wrist.getWorldPosition(wp);
+    lower.getWorldPosition(lp);
+    const anchor = makeBoneAnchor(wrist, wp, root);
+    // cuff axis points back along the forearm
+    const dirWorld = lp.clone().sub(wp).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirWorld);
+    const parentQ = new THREE.Quaternion();
+    anchor.getWorldQuaternion(parentQ);
+    const aS = new THREE.Vector3();
+    anchor.getWorldScale(aS);
+    const k = 1 / Math.max(1e-6, aS.x);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.072 * k, 0.072 * k, 0.06 * k, 12), cream);
+    cuff.quaternion.copy(parentQ.invert().multiply(q));
+    cuff.position.copy(anchor.worldToLocal(wp.clone().add(dirWorld.clone().multiplyScalar(0.07))));
+    cuff.castShadow = true;
+    anchor.add(cuff);
+  }
+  const neck = root.getObjectByName('Neck');
+  if (neck) {
+    const np = new THREE.Vector3();
+    neck.getWorldPosition(np);
+    const anchor = makeBoneAnchor(neck, np, root);
+    const nS = new THREE.Vector3();
+    anchor.getWorldScale(nS);
+    const nk = 1 / Math.max(1e-6, nS.x);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.11 * nk, 0.018 * nk, 6, 18), cream);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.02 * nk;
+    anchor.add(collar);
+  }
+}
+
 function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): SkeletalRig {
   const group = new THREE.Group();
 
@@ -877,6 +1003,7 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
   void loadHumanModel(app.model).then((gltf) => {
     const clone = SkeletonUtils.clone(gltf.scene);
     tintHumanMaterials(clone, app);
+    if (app.varsityB) addLettermanSleeves(clone, app);
 
     // Set up AnimationMixer & find Idle + Walk clips
     const mixer = new THREE.AnimationMixer(clone);
@@ -1257,6 +1384,80 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         mustache: true,
         skinColor: 0xebd0bc,
         heightScale: 0.98,
+      };
+    case 'august_cavalli':
+      return {
+        model: 'male-sweater', // clean-shaven grocer, light shirt & light cap matching the archival photo
+        coat: 0xe4dcc8,
+        pants: 0xcfc6ae,
+        hat: 'cap',
+        hatColor: 0xe8e2d2,
+        hairColor: 0x3a2c22,
+        skinColor: 0xdcb08e,
+      };
+    case 'netta_cavalli':
+      return {
+        model: 'female-dress', // dark hair, long-sleeve patterned dress matching the archival photo
+        coat: 0xb9a58a,
+        hat: 'none',
+        hairColor: 0x241a14,
+        skinColor: 0xdcb08e,
+      };
+    case 'vise':
+      return {
+        model: 'male-business', // clean-shaven physician, dark suit, fedora
+        coat: 0x2e2a26,
+        tie: 0x1c1a18,
+        hat: 'fedora',
+        hatColor: 0x2a2622,
+        hairColor: 0x2a2018,
+        skinColor: 0xe6c3aa,
+      };
+    case 'seeber':
+      return {
+        model: 'male-business', // clean-shaven attorney, dark suit, fedora
+        coat: 0x33302c,
+        tie: 0x2a2220,
+        hat: 'fedora',
+        hatColor: 0x302a24,
+        hairColor: 0x2e241c,
+        skinColor: 0xe6c3aa,
+      };
+    case 'browning':
+      return {
+        model: 'male-business', // clean-shaven bookseller, bow tie & boater matching portrait
+        coat: 0x2c2a28,
+        tie: 0x1e1c1a,
+        hat: 'boater',
+        hairColor: 0x2a2018,
+        skinColor: 0xe6c3aa,
+      };
+    case 'woolworth_shopper':
+      return {
+        model: 'female-dress',
+        coat: 0x6e5a4a,
+        hat: 'cloche',
+        hatColor: 0x8a7058,
+        hairColor: 0x3a281c,
+        skinColor: 0xebd0bc,
+      };
+    case 'capitol_moviegoer':
+      return {
+        model: 'female-formal',
+        coat: 0x4a5248,
+        hat: 'cloche',
+        hatColor: 0x6a6250,
+        hairColor: 0x2e221a,
+        skinColor: 0xebd0bc,
+      };
+    case 'lawn_farmer':
+      return {
+        model: 'male-farmer', // clean-shaven farmer in work shirt & overalls
+        coat: 0x786852,
+        pants: 0x38424d,
+        hat: 'none',
+        hairColor: 0x6a6258,
+        skinColor: 0xdcb08e,
       };
     case 'birger':
       return {
