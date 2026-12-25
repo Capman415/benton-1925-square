@@ -431,21 +431,47 @@ function getVarsityLetterTexture(): THREE.CanvasTexture {
   const ctx = c.getContext('2d')!;
   ctx.clearRect(0, 0, 256, 256);
 
-  // Subtle maroon felt backing patch
-  ctx.fillStyle = '#5a0f19';
-  ctx.beginPath();
-  ctx.roundRect(24, 18, 208, 220, 24);
-  ctx.fill();
-
-  // Cream/gold chenille block "B" with gold border
+  // Classic 1920s chenille Letterman's "B" silhouette (no boxy rectangle):
+  // layered felt backing + subtle depth shadow + bold cream/white chenille face + maroon inner accent
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '900 184px Georgia, "Times New Roman", serif';
-  ctx.lineWidth = 14;
-  ctx.strokeStyle = '#d4aa4c';
+  ctx.lineJoin = 'round';
+  ctx.font = '900 206px Georgia, "Times New Roman", serif';
+
+  // Soft sewn-patch drop shadow for raised chenille depth
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 4, 8, 0.55)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetX = 3;
+  ctx.shadowOffsetY = 5;
+  ctx.lineWidth = 34;
+  ctx.strokeStyle = '#470a14';
   ctx.strokeText('B', 128, 134);
-  ctx.fillStyle = '#f6eed8';
+  ctx.restore();
+
+  // Outer cream/white felt piping edge
+  ctx.lineWidth = 22;
+  ctx.strokeStyle = '#ebe1c8';
+  ctx.strokeText('B', 128, 134);
+
+  // Thin maroon varsity trim outline separating outer border from chenille body
+  ctx.lineWidth = 11;
+  ctx.strokeStyle = '#63101d';
+  ctx.strokeText('B', 128, 134);
+
+  // Bold cream-white chenille letter body
+  ctx.fillStyle = '#f8f2e2';
   ctx.fillText('B', 128, 134);
+
+  // Subtle woven chenille highlight grain on letter strokes
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = 'rgba(255, 252, 240, 0.24)';
+  for (let y = 26; y < 236; y += 6) {
+    for (let x = 36; x < 220; x += 6) {
+      if ((x + y) % 12 === 0) ctx.fillRect(x, y, 2, 2);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -808,8 +834,10 @@ function addChestProps(chestAnchor: THREE.Group, app: CharacterAppearance, meta:
       polygonOffset: true,
       polygonOffsetFactor: -2,
     });
-    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.35), letterMat);
-    patch.position.set(-0.20, 0.22, cz + 0.045);
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.56), letterMat);
+    // Classic varsity right-chest placement (viewer's left), comfortably below the cream V-neck collar
+    patch.position.set(-0.26, -0.02, cz + 0.048);
+    patch.rotation.y = -0.10;
     chestAnchor.add(patch);
   }
 
@@ -2062,14 +2090,22 @@ function aimBoneTowardWorld(
  * Seated low enough for generous headroom under the cab roof, wearing a snug
  * low-profile 1920s flat cap (or bareheaded) — never a tall fedora crowding the ceiling.
  */
-export function buildRealisticDriver(style: RealisticDriverStyle): BuiltDriver {
+export function buildRealisticDriver(
+  style: RealisticDriverStyle,
+  bodyStyle: 'coupe' | 'touring' = 'touring',
+): BuiltDriver {
   const group = new THREE.Group();
   let mixer: THREE.AnimationMixer | null = null;
   let animAccum = 0;
 
+  const isTouring = bodyStyle === 'touring';
   // Steering wheel rim targets in Model T local space (+X forward, Z < 0 left-hand drive)
-  const wheelLeftLocal = new THREE.Vector3(-0.18, 4.34, -1.04);
-  const wheelRightLocal = new THREE.Vector3(-0.18, 4.34, -0.34);
+  const wheelLeftLocal = isTouring
+    ? new THREE.Vector3(-0.08, 4.72, -1.24)
+    : new THREE.Vector3(-0.04, 4.46, -1.22);
+  const wheelRightLocal = isTouring
+    ? new THREE.Vector3(-0.08, 4.72, -0.38)
+    : new THREE.Vector3(-0.04, 4.46, -0.44);
 
   let lUpper: THREE.Object3D | null = null;
   let lFore: THREE.Object3D | null = null;
@@ -2084,8 +2120,14 @@ export function buildRealisticDriver(style: RealisticDriverStyle): BuiltDriver {
     const lTarget = wheelLeftLocal.clone().applyMatrix4(group.matrixWorld);
     const rTarget = wheelRightLocal.clone().applyMatrix4(group.matrixWorld);
 
-    const lElbowTarget = new THREE.Vector3(-0.98, 3.86, -1.22).applyMatrix4(group.matrixWorld);
-    const rElbowTarget = new THREE.Vector3(-0.98, 3.86, -0.16).applyMatrix4(group.matrixWorld);
+    const lElbowTarget = (isTouring
+      ? new THREE.Vector3(-0.78, 4.18, -1.36)
+      : new THREE.Vector3(-0.82, 3.96, -1.32)
+    ).applyMatrix4(group.matrixWorld);
+    const rElbowTarget = (isTouring
+      ? new THREE.Vector3(-0.78, 4.18, -0.26)
+      : new THREE.Vector3(-0.82, 3.96, -0.32)
+    ).applyMatrix4(group.matrixWorld);
 
     aimBoneTowardWorld(lUpper, lFore, lElbowTarget);
     aimBoneTowardWorld(lFore, lHand, lTarget);
@@ -2125,7 +2167,11 @@ export function buildRealisticDriver(style: RealisticDriverStyle): BuiltDriver {
       const seatWrapper = new THREE.Group();
       seatWrapper.scale.setScalar(scale);
       seatWrapper.rotation.y = Math.PI / 2;
-      seatWrapper.position.set(-1.68, 1.00, -0.69);
+      seatWrapper.position.set(
+        isTouring ? -1.28 : -1.25,
+        isTouring ? 1.32 : 1.04,
+        isTouring ? -0.81 : -0.83,
+      );
       seatWrapper.add(clone);
       group.add(seatWrapper);
 

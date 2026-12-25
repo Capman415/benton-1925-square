@@ -24,7 +24,10 @@ All human NPCs (outdoor named characters, Courthouse interior characters, walkin
 ## Horse (CC0 1.0 Public Domain)
 - `horse.glb` — **Horse** by [Quaternius](https://quaternius.com/packs/ultimateanimatedanimals.html) (Ultimate Animated Animal Pack, via Poly Pizza: https://poly.pizza/m/qvTrSG9pZF). License: CC0 1.0 Universal.
 
-## Ford Model T Sedan (CC BY 3.0)
-- `model-t.glb` — **"Ford Model T"** by **Bruno Oliveira** (via Poly Pizza / Google Poly archive: https://poly.pizza/m/aJVM4rmsGIb).
-  - License: [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/).
-  - Modifications: Runtime material re-tinting to 1925 period Ford finishes (glossy black, Brewster green, dark maroon, polished brass radiator & headlights) and evening headlight glow.
+## 1925 Ford Model T Vehicles (CC BY 4.0)
+- `model-t-coupe.glb` — **"Old Ford Model T 1925"** by **maddevil57** (Sketchfab: https://sketchfab.com/3d-models/old-ford-model-t-1925-c96b97ba24344dd8a0688c9ca756f21c).
+  - License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+  - Modifications: Normalized to 1925 Ford Model T Coupe scale, pivoted 4 artillery wheels for rotation, refurbished weathered basecolor/roughness maps to clean 1925 Ford Japan Black / Brewster Green / Dark Maroon enamel, added flush evening headlamp lenses, compressed with meshopt + WebP.
+- `model-t-touring.glb` — **"Ford Model T by Rob Mikelsons"** by **Libau Media (robinmikart)** (Sketchfab: https://sketchfab.com/3d-models/ford-model-t-by-rob-mikelsons-9a98f2b8b71246b7bdd903e187bee20f).
+  - License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+  - Modifications: Oriented +X forward, normalized to 1925 Ford Model T Touring scale, pivoted 4 wooden artillery wheels for rotation, separated headlamp lenses & windshield glass, compressed with meshopt + WebP.

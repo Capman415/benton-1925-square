@@ -1,19 +1,30 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
 import { LAYOUT } from '../data/layout';
 import { buildRealisticDriver, type RealisticDriverStyle } from './people';
 
 const gltfLoader = new GLTFLoader();
-let modelTCache: Promise<GLTF> | null = null;
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+let modelTCoupeCache: Promise<GLTF> | null = null;
+let modelTTouringCache: Promise<GLTF> | null = null;
 let horseCache: Promise<GLTF> | null = null;
 
-function loadModelT(): Promise<GLTF> {
-  if (!modelTCache) {
-    modelTCache = gltfLoader.loadAsync(assetUrl('models/model-t.glb'));
+export type FordBodyStyle = 'coupe' | 'touring';
+
+function loadModelT(style: FordBodyStyle): Promise<GLTF> {
+  if (style === 'touring') {
+    if (!modelTTouringCache) {
+      modelTTouringCache = gltfLoader.loadAsync(assetUrl('models/model-t-touring.glb'));
+    }
+    return modelTTouringCache;
   }
-  return modelTCache;
+  if (!modelTCoupeCache) {
+    modelTCoupeCache = gltfLoader.loadAsync(assetUrl('models/model-t-coupe.glb'));
+  }
+  return modelTCoupeCache;
 }
 
 function loadHorse(): Promise<GLTF> {
@@ -542,12 +553,18 @@ function buildModelTGlb(
   bodyColor: number,
   withPointLight = false,
   driverStyle?: RealisticDriverStyle,
+  bodyStyle: FordBodyStyle = 'coupe',
 ): BuiltVehicle {
   const group = new THREE.Group();
   const wheels: THREE.Object3D[] = [];
   const headlightMats: THREE.MeshStandardMaterial[] = [];
   const tailLampMats: THREE.MeshStandardMaterial[] = [];
   const headlightBeams: THREE.Mesh[] = [];
+
+  const isTouring = bodyStyle === 'touring';
+  const headX = isTouring ? 4.76 : 4.56;
+  const headY = isTouring ? 2.85 : 2.88;
+  const headZ = isTouring ? 1.34 : 1.60;
 
   // Subtle warm evening headlight glow cones (+X is forward)
   const beamMat = new THREE.MeshBasicMaterial({
@@ -558,12 +575,30 @@ function buildModelTGlb(
     side: THREE.DoubleSide,
   });
   for (const sz of [-1, 1]) {
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.45, 7.5, 12, 1, true), beamMat);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.38, 7.4, 12, 1, true), beamMat);
     beam.rotation.z = Math.PI / 2;
-    beam.position.set(8.6, 2.35, sz * 1.45);
+    beam.position.set(headX + 3.7, headY - 0.12, sz * headZ);
     beam.visible = false;
     group.add(beam);
     headlightBeams.push(beam);
+  }
+
+  // For the Coupe (single PBR atlas), add flush warm-glass round headlamp lenses aligned to its headlamps
+  if (!isTouring) {
+    const lensMat = new THREE.MeshStandardMaterial({
+      color: 0xfff0c8,
+      emissive: 0xffcf70,
+      emissiveIntensity: 0.05,
+      roughness: 0.18,
+      metalness: 0.1,
+    });
+    headlightMats.push(lensMat);
+    for (const sz of [-1, 1]) {
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.08, 16), lensMat);
+      lens.rotation.z = Math.PI / 2;
+      lens.position.set(headX, headY, sz * headZ);
+      group.add(lens);
+    }
   }
 
   // Rear red tail lamp (-X)
@@ -574,14 +609,14 @@ function buildModelTGlb(
     roughness: 0.25,
   });
   tailLampMats.push(tailMat);
-  const tailLamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), tailMat);
-  tailLamp.position.set(-5.7, 2.1, -1.65);
+  const tailLamp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), tailMat);
+  tailLamp.position.set(isTouring ? -5.35 : -5.18, 2.15, -1.48);
   group.add(tailLamp);
 
   let headlightLight: THREE.PointLight | undefined;
   if (withPointLight) {
     headlightLight = new THREE.PointLight(0xffd27a, 0, 32, 1.5);
-    headlightLight.position.set(7.4, 2.5, 0);
+    headlightLight.position.set(headX + 2.6, headY, 0);
     group.add(headlightLight);
   }
 
@@ -595,11 +630,17 @@ function buildModelTGlb(
     lastHeadEmissive: 0.05,
   };
 
-  void loadModelT().then((gltf) => {
+  void loadModelT(bodyStyle).then((gltf) => {
     const clone = gltf.scene.clone(true);
 
-    // Repaint model-t.glb materials to authentic 1925 Ford finishes (black / Brewster green / maroon + brass)
+    // Subtle period 1925 Ford enamel tinting (Japan Black, Brewster Green, Dark Maroon)
+    const isGreen = bodyColor === 0x17291f;
+    const isMaroon = bodyColor === 0x331518;
+
     clone.traverse((obj) => {
+      if (obj.name && obj.name.startsWith('wheel_')) {
+        wheels.push(obj);
+      }
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = true;
@@ -608,54 +649,29 @@ function buildModelTGlb(
       const remap = (origMat: THREE.Material): THREE.Material => {
         const m = origMat.clone() as THREE.MeshStandardMaterial;
         const n = (m.name || '').trim();
-        if (n === 'mat16') {
-          // Body & cabin -> glossy 1925 Ford enamel
-          m.color.setHex(bodyColor);
-          m.roughness = 0.28;
-          m.metalness = 0.26;
-        } else if (n === 'mat17') {
-          // Radiator grille & dark body trim
-          m.color.setHex(0x16181a);
-          m.roughness = 0.42;
-          m.metalness = 0.55;
-        } else if (n === 'mat18') {
-          // Polished brass radiator shell & bezel
-          m.color.setHex(0xd6a444);
-          m.roughness = 0.26;
-          m.metalness = 0.74;
-        } else if (n === 'mat19') {
-          // Varnished wooden wheel spokes & trim
-          m.color.setHex(0x7a4e26);
-          m.roughness = 0.6;
-          m.metalness = 0.14;
-        } else if (n === 'mat20') {
-          // Dark leather interior seats
-          m.color.setHex(0x2e1e16);
-          m.roughness = 0.78;
-        } else if (n === 'mat23') {
-          // Black rubber tires & fenders
-          m.color.setHex(0x141416);
-          m.roughness = 0.88;
-          m.metalness = 0.05;
-        } else if (n === 'mat12') {
-          // Headlight lenses (wired to Evening glow)
-          m.color.setHex(0xfff0c8);
-          m.emissive = new THREE.Color(0xffcf70);
-          m.emissiveIntensity = built.lastHeadEmissive ?? 0.05;
-          m.roughness = 0.2;
-          headlightMats.push(m);
-        } else if (n === 'mat25') {
-          // Windshield & cabin glass (clear enough to see seated driver inside moving cars)
-          m.color.setHex(0xd2e2e6);
-          m.transparent = true;
-          m.opacity = driverStyle ? 0.28 : 0.36;
-          m.roughness = 0.12;
-          m.metalness = 0.22;
-        } else if (n === 'mat15' || n === 'mat22') {
-          // Brushed steel/nickel hardware
-          m.color.setHex(0x787e84);
-          m.roughness = 0.35;
-          m.metalness = 0.72;
+        if (isTouring) {
+          if (n === 'body_true') {
+            m.color.setHex(isGreen ? 0x355c44 : isMaroon ? 0x6e2830 : 0x26282e);
+            m.roughness = 0.28;
+            m.metalness = 0.28;
+          } else if (n === 'headlight_lens') {
+            m.color.setHex(0xfff0c8);
+            m.emissive = new THREE.Color(0xffcf70);
+            m.emissiveIntensity = built.lastHeadEmissive ?? 0.05;
+            m.roughness = 0.18;
+            headlightMats.push(m);
+          } else if (n === 'windshield_glass') {
+            m.color.setHex(0xd2e2e6);
+            m.transparent = true;
+            m.opacity = driverStyle ? 0.20 : 0.30;
+            m.roughness = 0.10;
+            m.metalness = 0.22;
+          }
+        } else {
+          // 1925 Ford Model T Coupe PBR atlas (already refurbished to sleek Japan Black enamel)
+          if (isGreen) m.color.setHex(0xd6f0de);
+          else if (isMaroon) m.color.setHex(0xf2d0d6);
+          else m.color.setHex(0xffffff);
         }
         return m;
       };
@@ -665,17 +681,14 @@ function buildModelTGlb(
         : remap(mesh.material);
     });
 
-    // Scale to accurate 1925 Ford Model T Sedan dimensions (~11.3 ft long, ~6.5 ft tall, ~5.2 ft wide)
-    clone.scale.set(8.9, 7.6, 9.8);
-    clone.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(clone);
-    clone.position.y = -box.min.y;
+    // Both GLBs are pre-grounded at exact vertex minY = 0; add +0.02 ft so tires kiss the brick cleanly
+    clone.position.y = 0.02;
     group.add(clone);
   });
 
   // Seated 1925 driver ONLY in moving Model Ts (parked cars remain empty)
   if (driverStyle) {
-    const driver = buildRealisticDriver(driverStyle);
+    const driver = buildRealisticDriver(driverStyle, bodyStyle);
     group.add(driver.group);
     built.driverUpdate = driver.update;
   }
@@ -991,7 +1004,7 @@ export function buildVehicles(): VehicleSystem {
   for (const s of parkedSpecs) {
     const v = s.kind === 'truck'
       ? build1920sCar('truck', s.color, false)
-      : buildModelTGlb(s.color, false);
+      : buildModelTGlb(s.color, false, undefined, s.kind === 'touring' ? 'touring' : 'coupe');
     v.group.position.set(s.x, 0, s.z);
     v.group.rotation.y = s.yaw;
     group.add(v.group);
@@ -1022,12 +1035,12 @@ export function buildVehicles(): VehicleSystem {
       driver: { model: 'suit-02', hat: 'none', hatColor: 0x2c2824 },
     },
     {
-      frac: 0.76, kind: 'coupe', color: 0x331518, speed: 13.0,
+      frac: 0.76, kind: 'touring', color: 0x331518, speed: 13.0,
       driver: { model: 'suit-03', hat: 'cap', hatColor: 0x3a322a },
     },
   ];
   for (const c of cruisingSpecs) {
-    const v = buildModelTGlb(c.color, true, c.driver);
+    const v = buildModelTGlb(c.color, true, c.driver, c.kind === 'touring' ? 'touring' : 'coupe');
     const startS = c.frac * loopLength;
     const pose = sampleLoop(loop, loopLength, startS);
     v.group.position.set(pose.x, 0, pose.z);
@@ -1048,7 +1061,7 @@ export function buildVehicles(): VehicleSystem {
 export function buildBirgerTouringCar(): BuiltVehicle {
   const sWalkN = LAYOUT.southFront - LAYOUT.sidewalk; // 156.3
   const sCarZ = sWalkN - 3.2; // 153.1
-  const v = buildModelTGlb(0x0d0e12, true);
+  const v = buildModelTGlb(0x0d0e12, true, undefined, 'touring');
   v.group.position.set(-45.5, 0, sCarZ);
   v.group.rotation.y = 0; // parked flush facing East along the South curb
   return v;
