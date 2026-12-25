@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
 import { LAYOUT } from '../data/layout';
+import { buildRealisticDriver, type RealisticDriverStyle } from './people';
 
 const gltfLoader = new GLTFLoader();
 let modelTCache: Promise<GLTF> | null = null;
@@ -32,6 +33,7 @@ export interface BuiltVehicle {
   headlightBeams?: THREE.Mesh[];
   headlightLight?: THREE.PointLight;
   lastHeadEmissive?: number;
+  driverUpdate?: (dt: number) => void;
 }
 
 export interface CruisingCar {
@@ -536,7 +538,11 @@ function build1920sCar(kind: VehicleKind, bodyColor: number, withPointLight = fa
 }
 
 
-function buildModelTGlb(bodyColor: number, withPointLight = false): BuiltVehicle {
+function buildModelTGlb(
+  bodyColor: number,
+  withPointLight = false,
+  driverStyle?: RealisticDriverStyle,
+): BuiltVehicle {
   const group = new THREE.Group();
   const wheels: THREE.Object3D[] = [];
   const headlightMats: THREE.MeshStandardMaterial[] = [];
@@ -639,12 +645,12 @@ function buildModelTGlb(bodyColor: number, withPointLight = false): BuiltVehicle
           m.roughness = 0.2;
           headlightMats.push(m);
         } else if (n === 'mat25') {
-          // Windshield & cabin glass
-          m.color.setHex(0xc8d8dc);
+          // Windshield & cabin glass (clear enough to see seated driver inside moving cars)
+          m.color.setHex(0xd2e2e6);
           m.transparent = true;
-          m.opacity = 0.42;
+          m.opacity = driverStyle ? 0.28 : 0.36;
           m.roughness = 0.12;
-          m.metalness = 0.25;
+          m.metalness = 0.22;
         } else if (n === 'mat15' || n === 'mat22') {
           // Brushed steel/nickel hardware
           m.color.setHex(0x787e84);
@@ -666,6 +672,13 @@ function buildModelTGlb(bodyColor: number, withPointLight = false): BuiltVehicle
     clone.position.y = -box.min.y;
     group.add(clone);
   });
+
+  // Seated 1925 driver ONLY in moving Model Ts (parked cars remain empty)
+  if (driverStyle) {
+    const driver = buildRealisticDriver(driverStyle);
+    group.add(driver.group);
+    built.driverUpdate = driver.update;
+  }
 
   return built;
 }
@@ -991,15 +1004,30 @@ export function buildVehicles(): VehicleSystem {
   horseCart.group.rotation.y = 0; // facing East along the South Side curb
   group.add(horseCart.group);
 
-  // ---- 3 Gently Cruising 1925 Model Ts ----
+  // ---- 3 Gently Cruising 1925 Model Ts (each with a realistic seated period driver) ----
   const { loop, loopLength } = buildSquareRoadLoop();
-  const cruisingSpecs: Array<{ frac: number; kind: VehicleKind; color: number; speed: number }> = [
-    { frac: 0.08, kind: 'touring', color: 0x141518, speed: 12.5 },
-    { frac: 0.42, kind: 'sedan', color: 0x17291f, speed: 11.8 },
-    { frac: 0.76, kind: 'coupe', color: 0x331518, speed: 13.0 },
+  const cruisingSpecs: Array<{
+    frac: number;
+    kind: VehicleKind;
+    color: number;
+    speed: number;
+    driver: RealisticDriverStyle;
+  }> = [
+    {
+      frac: 0.08, kind: 'touring', color: 0x141518, speed: 12.5,
+      driver: { model: 'realistic-suit-01', hat: 'cap', hatColor: 0x463a2e },
+    },
+    {
+      frac: 0.42, kind: 'sedan', color: 0x17291f, speed: 11.8,
+      driver: { model: 'realistic-suit-03', hat: 'fedora', hatColor: 0x2c2824 },
+    },
+    {
+      frac: 0.76, kind: 'coupe', color: 0x331518, speed: 13.0,
+      driver: { model: 'realistic-suit-01', hat: 'fedora', hatColor: 0x3c342c },
+    },
   ];
   for (const c of cruisingSpecs) {
-    const v = buildModelTGlb(c.color, true);
+    const v = buildModelTGlb(c.color, true, c.driver);
     const startS = c.frac * loopLength;
     const pose = sampleLoop(loop, loopLength, startS);
     v.group.position.set(pose.x, 0, pose.z);
@@ -1115,5 +1143,6 @@ export function updateVehicles(
     for (const w of car.vehicle.wheels) {
       w.rotation.z -= dAngle;
     }
+    car.vehicle.driverUpdate?.(dt);
   }
 }

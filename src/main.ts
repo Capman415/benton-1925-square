@@ -727,6 +727,8 @@ declare global {
       jumpInteriorPos: (x: number, y: number, z: number, yaw: number, pitch?: number) => void;
       highlightState: () => { hover: string | null; selected: string | null };
       getPedestrianPos: (index: number) => { x: number; z: number; yaw: number; visible: boolean; isStudent: boolean; displayName: string } | null;
+      getCruisingCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
+      getParkedCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
       soundStatus: () => Record<string, unknown>;
     };
   }
@@ -802,6 +804,18 @@ window.__benton = {
       isStudent: p.isStudent,
       displayName: p.displayName,
     };
+  },
+  getCruisingCarPos: (index) => {
+    const c = world.vehicles.cruising[index];
+    if (!c) return null;
+    const g = c.vehicle.group;
+    return { x: g.position.x, z: g.position.z, yaw: g.rotation.y };
+  },
+  getParkedCarPos: (index) => {
+    const v = world.vehicles.parked[index];
+    if (!v) return null;
+    const g = v.group;
+    return { x: g.position.x, z: g.position.z, yaw: g.rotation.y };
   },
   soundStatus: () => soundscape.status(),
 };

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
 import type { HatStyle, NpcSpec } from '../data/npcs';
@@ -11,13 +12,16 @@ export type HumanModelKey =
   | 'male-farmer'
   | 'male-sweater'
   | 'female-dress'
-  | 'female-formal';
+  | 'female-formal'
+  | 'realistic-suit-01'
+  | 'realistic-suit-03';
 
 interface ModelMeta {
   path: string;
   targetHeight: number; // feet
   hasBuiltInHat?: boolean;
   is62Joint: boolean;
+  isRocketbox?: boolean;
   headRadius: number; // approx head radius in world feet
   headCenterYOffset: number; // from Head bone up to head center (world feet)
   faceZ: number; // forward distance from Head bone to face front (world feet)
@@ -87,6 +91,28 @@ const MODEL_META: Record<HumanModelKey, ModelMeta> = {
     chestZ: 0.37,
     chestYOffset: 0.1,
   },
+  'realistic-suit-01': {
+    path: 'models/human-realistic-suit-01.glb',
+    targetHeight: 5.88,
+    is62Joint: false,
+    isRocketbox: true,
+    headRadius: 0.37,
+    headCenterYOffset: 0.44,
+    faceZ: 0.355,
+    chestZ: 0.40,
+    chestYOffset: 0.15,
+  },
+  'realistic-suit-03': {
+    path: 'models/human-realistic-suit-03.glb',
+    targetHeight: 5.90,
+    is62Joint: false,
+    isRocketbox: true,
+    headRadius: 0.37,
+    headCenterYOffset: 0.44,
+    faceZ: 0.355,
+    chestZ: 0.40,
+    chestYOffset: 0.15,
+  },
 };
 
 // 1925 Benton, IL historical European-American skin tones (fair to sun-weathered farmer/miner)
@@ -99,7 +125,9 @@ const BENTON_1925_SKIN_TONES = [
 ];
 
 const gltfLoader = new GLTFLoader();
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 const modelCache = new Map<HumanModelKey, Promise<GLTF>>();
+let rocketboxMaleAnimsCache: Promise<GLTF> | null = null;
 
 function loadHumanModel(key: HumanModelKey): Promise<GLTF> {
   let p = modelCache.get(key);
@@ -108,6 +136,93 @@ function loadHumanModel(key: HumanModelKey): Promise<GLTF> {
     modelCache.set(key, p);
   }
   return p;
+}
+
+function loadRocketboxMaleAnims(): Promise<GLTF> {
+  if (!rocketboxMaleAnimsCache) {
+    rocketboxMaleAnimsCache = gltfLoader.loadAsync(assetUrl('models/rocketbox-anims-male.glb'));
+  }
+  return rocketboxMaleAnimsCache;
+}
+
+const ROCKETBOX_MALE_REF_PELVIS_Y = 0.8952;
+
+function findRocketboxBone(root: THREE.Object3D, suffix: string): THREE.Object3D | null {
+  return (
+    root.getObjectByName('Bip01_' + suffix.replace(/ /g, '_')) ??
+    root.getObjectByName('Bip01 ' + suffix) ??
+    root.getObjectByName(suffix) ??
+    null
+  );
+}
+
+/**
+ * Prepare a shared Rocketbox animation clip for a specific avatar:
+ * - Scales pelvis Y translation to match the avatar's rest pelvis height (keeps feet planted).
+ * - Optionally strips X/Z horizontal root motion so locomotion clips play in place.
+ * - Optionally strips arm tracks so seated drivers can hold the steering wheel cleanly.
+ */
+function prepareRocketboxClip(
+  srcClip: THREE.AnimationClip,
+  avatarRestPelvisY: number,
+  stripXZ: boolean,
+  stripArms = false,
+): THREE.AnimationClip {
+  const pelvisScale = avatarRestPelvisY > 0.2 ? avatarRestPelvisY / ROCKETBOX_MALE_REF_PELVIS_Y : 1;
+  const tracks: THREE.KeyframeTrack[] = [];
+  for (const t of srcClip.tracks) {
+    if (stripArms && /(Clavicle|UpperArm|Forearm|Hand|Finger)/i.test(t.name)) {
+      continue;
+    }
+    const cloned = t.clone();
+    if (/Pelvis.position$/i.test(cloned.name)) {
+      const vals = cloned.values;
+      for (let i = 0; i < vals.length; i += 3) {
+        if (stripXZ) {
+          vals[i] = 0;
+          vals[i + 2] = 0;
+        }
+        vals[i + 1] *= pelvisScale;
+      }
+    }
+    tracks.push(cloned);
+  }
+  return new THREE.AnimationClip(srcClip.name, srcClip.duration, tracks);
+}
+
+/**
+ * Tune Rocketbox PBR materials for realistic 1925 tailored wool & natural skin/hair.
+ */
+function polishRealisticMaterials(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const remap = (orig: THREE.Material): THREE.Material => {
+      const m = orig.clone() as THREE.MeshStandardMaterial;
+      const n = (m.name || '').toLowerCase();
+      if (n.includes('opacity') || n.includes('hair')) {
+        m.transparent = false;
+        m.alphaTest = 0.35;
+        m.depthWrite = true;
+        m.side = THREE.DoubleSide;
+        m.roughness = Math.max(m.roughness ?? 0.85, 0.85);
+        m.metalness = 0.0;
+      } else if (n.includes('head')) {
+        m.roughness = Math.max(m.roughness ?? 0.6, 0.58);
+        m.metalness = 0.0;
+      } else {
+        // Tailored 1925 worsted wool suit: rich matte fabric finish
+        m.roughness = Math.max(m.roughness ?? 0.82, 0.80);
+        m.metalness = Math.min(m.metalness ?? 0.04, 0.04);
+      }
+      return m;
+    };
+    mesh.material = Array.isArray(mesh.material)
+      ? mesh.material.map(remap)
+      : remap(mesh.material);
+  });
 }
 
 let varsityLetterTex: THREE.CanvasTexture | null = null;
@@ -146,12 +261,15 @@ export interface SkeletalRig {
   mixer: THREE.AnimationMixer | null;
   idleAction: THREE.AnimationAction | null;
   walkAction: THREE.AnimationAction | null;
+  talkAction?: THREE.AnimationAction | null;
   isWalking: boolean;
+  isTalking?: boolean;
   ready: boolean;
   /** Seconds of animation time accumulated while skeletal updates are throttled. */
   animAccum: number;
   /** Walk flag / speed requested by the latest (possibly skipped) update. */
   pendingWalking: boolean;
+  pendingTalking?: boolean;
   pendingSpeed: number;
   /** Per-character phase so throttled crowd updates spread across frames. */
   throttlePhase: number;
@@ -990,35 +1108,73 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
     mixer: null,
     idleAction: null,
     walkAction: null,
+    talkAction: null,
     isWalking: false,
+    isTalking: false,
     ready: false,
     animAccum: 0,
     pendingWalking: false,
+    pendingTalking: false,
     pendingSpeed: 1,
     throttlePhase: Math.random(),
   };
 
   const meta = MODEL_META[app.model];
 
-  void loadHumanModel(app.model).then((gltf) => {
-    const clone = SkeletonUtils.clone(gltf.scene);
-    tintHumanMaterials(clone, app);
-    if (app.varsityB) addLettermanSleeves(clone, app);
+  const loadPromise = meta.isRocketbox
+    ? Promise.all([loadHumanModel(app.model), loadRocketboxMaleAnims()])
+    : loadHumanModel(app.model).then((g) => [g, null] as const);
 
-    // Set up AnimationMixer & find Idle + Walk clips
+  void loadPromise.then(([gltf, animGltf]) => {
+    const clone = SkeletonUtils.clone(gltf.scene);
+    if (meta.isRocketbox) {
+      polishRealisticMaterials(clone);
+    } else {
+      tintHumanMaterials(clone, app);
+      if (app.varsityB) addLettermanSleeves(clone, app);
+    }
+
+    // Measure rest pelvis height before applying Rocketbox clips
+    clone.updateMatrixWorld(true);
+    let restPelvisY = ROCKETBOX_MALE_REF_PELVIS_Y;
+    if (meta.isRocketbox) {
+      const pelvisBone = findRocketboxBone(clone, 'Pelvis');
+      if (pelvisBone) {
+        const pv = new THREE.Vector3();
+        pelvisBone.getWorldPosition(pv);
+        if (pv.y > 0.2) restPelvisY = pv.y;
+      }
+    }
+
+    // Set up AnimationMixer & find Idle + Walk + Talk clips
     const mixer = new THREE.AnimationMixer(clone);
-    const clips = gltf.animations;
-    const idleClip =
-      clips.find((c) => /idle_neutral/i.test(c.name)) ??
-      clips.find((c) => /\|(man_|female_)?idle$/i.test(c.name)) ??
-      clips.find((c) => /idle/i.test(c.name)) ??
-      clips[0];
-    const walkClip =
-      clips.find((c) => /\|(man_|female_)?walk$/i.test(c.name)) ??
-      clips.find((c) => /walk/i.test(c.name));
+    let idleClip: THREE.AnimationClip | undefined;
+    let walkClip: THREE.AnimationClip | undefined;
+    let talkClip: THREE.AnimationClip | undefined;
+
+    if (meta.isRocketbox && animGltf) {
+      const rbClips = animGltf.animations;
+      const rawIdle = rbClips.find((c) => c.name === 'idle') ?? rbClips.find((c) => /idle/i.test(c.name));
+      const rawWalk = rbClips.find((c) => c.name === 'walk') ?? rbClips.find((c) => /stroll/i.test(c.name));
+      const rawTalk = rbClips.find((c) => c.name === 'talk');
+      if (rawIdle) idleClip = prepareRocketboxClip(rawIdle, restPelvisY, false);
+      if (rawWalk) walkClip = prepareRocketboxClip(rawWalk, restPelvisY, true);
+      if (rawTalk) talkClip = prepareRocketboxClip(rawTalk, restPelvisY, false);
+    } else {
+      const clips = gltf.animations;
+      idleClip =
+        clips.find((c) => /idle_neutral/i.test(c.name)) ??
+        clips.find((c) => /\|(man_|female_)?idle$/i.test(c.name)) ??
+        clips.find((c) => /idle/i.test(c.name)) ??
+        clips[0];
+      walkClip =
+        clips.find((c) => /\|(man_|female_)?walk$/i.test(c.name)) ??
+        clips.find((c) => /walk/i.test(c.name));
+    }
 
     const idleAction = idleClip ? mixer.clipAction(idleClip) : null;
     const walkAction = walkClip ? mixer.clipAction(walkClip) : null;
+    const talkAction = talkClip ? mixer.clipAction(talkClip) : null;
 
     if (idleAction) {
       idleAction.play();
@@ -1054,15 +1210,26 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
 
     // Attach 1925 facial detail & hats to Head bone, and badges/aprons/"B" letter to Chest/Torso
     wrapper.updateMatrixWorld(true);
-    const headBone = clone.getObjectByName('Head');
+    const headBone = meta.isRocketbox
+      ? findRocketboxBone(clone, 'Head')
+      : clone.getObjectByName('Head');
     if (headBone) {
       const headWorldPos = new THREE.Vector3();
       headBone.getWorldPosition(headWorldPos);
       const headCenter = headWorldPos.clone();
       headCenter.y += meta.headCenterYOffset * (app.heightScale ?? 1);
       const headAnchor = makeBoneAnchor(headBone, headCenter, group);
-      const headTopLocalY = Math.max(0.08, Math.min(meta.headRadius * 1.15, targetH - headCenter.y));
-      addFaceDetails(headAnchor, app, meta);
+      const headTopLocalY = meta.isRocketbox
+        ? 0.16
+        : Math.max(0.08, Math.min(meta.headRadius * 1.15, targetH - headCenter.y));
+      if (!meta.isRocketbox) {
+        addFaceDetails(headAnchor, app, meta);
+      } else if (app.glasses) {
+        const glassAnchor = new THREE.Group();
+        glassAnchor.position.y = -0.14;
+        headAnchor.add(glassAnchor);
+        addFaceDetails(glassAnchor, { ...app, mustache: false, beard: false }, meta);
+      }
       addPeriodHat(headAnchor, app, meta, headTopLocalY);
     }
 
@@ -1087,6 +1254,7 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
     rig.mixer = mixer;
     rig.idleAction = idleAction;
     rig.walkAction = walkAction;
+    rig.talkAction = talkAction;
     rig.ready = true;
   });
 
@@ -1098,20 +1266,29 @@ function updateSkeletalRig(
   dt: number,
   walking: boolean,
   walkSpeedFactor = 1.0,
+  talking = false,
 ): void {
+  const wantTalk = !walking && talking && !!rig.talkAction;
   if (!rig.mixer) {
     rig.isWalking = walking;
+    rig.isTalking = wantTalk;
     return;
   }
 
-  if (walking !== rig.isWalking) {
+  const prevState = rig.isWalking ? 'walk' : rig.isTalking ? 'talk' : 'idle';
+  const nextState = walking ? 'walk' : wantTalk ? 'talk' : 'idle';
+
+  if (nextState !== prevState) {
     rig.isWalking = walking;
-    const from = walking ? rig.idleAction : rig.walkAction;
-    const to = walking ? rig.walkAction : rig.idleAction;
+    rig.isTalking = wantTalk;
+    const actionFor = (st: 'walk' | 'talk' | 'idle') =>
+      st === 'walk' ? rig.walkAction : st === 'talk' ? rig.talkAction ?? rig.idleAction : rig.idleAction;
+    const from = actionFor(prevState);
+    const to = actionFor(nextState);
     if (to) {
       to.reset().setEffectiveWeight(1).play();
       if (from && from !== to) {
-        from.crossFadeTo(to, 0.25, false);
+        from.crossFadeTo(to, 0.32, false);
       }
     }
   }
@@ -1179,9 +1356,11 @@ export function tickSkeletalRig(
   z: number,
   walkSpeedFactor = 1.0,
   forceFull = false,
+  talking = false,
 ): void {
   rig.animAccum += dt;
   rig.pendingWalking = walking;
+  rig.pendingTalking = talking;
   rig.pendingSpeed = walkSpeedFactor;
   if (!forceFull) {
     const interval = animIntervalFor(x, y, z);
@@ -1189,13 +1368,14 @@ export function tickSkeletalRig(
       // Phase offset spreads updates of many throttled characters over different frames.
       if (rig.animAccum < interval) {
         rig.isWalking = walking; // remember desired state until the mixer is ready
+        rig.isTalking = !walking && talking;
         if (rig.mixer) return;
       }
     }
   }
   const step = rig.animAccum;
   rig.animAccum = 0;
-  updateSkeletalRig(rig, step, rig.pendingWalking, rig.pendingSpeed);
+  updateSkeletalRig(rig, step, rig.pendingWalking, rig.pendingSpeed, rig.pendingTalking ?? false);
 }
 
 function lerpYaw(current: number, target: number, alpha: number): number {
@@ -1245,7 +1425,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'clerk':
       return {
-        model: 'male-business',
+        model: 'realistic-suit-01', // Realistic 1925 prototype (Microsoft Rocketbox MIT)
         coat: 0x2a2826,
         tie: 0x1c1a18,
         hat: 'none', // bareheaded with wire-rim spectacles matching portrait
@@ -1669,7 +1849,7 @@ export function updateNpc(
     npc.group.rotation.y = npc.yaw;
     npc.vx = 0;
     npc.vz = 0;
-    tickSkeletalRig(npc.rig, dt, false, npc.x, npc.group.position.y, npc.z, 1.0, isTalking || distToPlayer < 8.5);
+    tickSkeletalRig(npc.rig, dt, false, npc.x, npc.group.position.y, npc.z, 1.0, isTalking || distToPlayer < 8.5, isTalking);
     return;
   }
 
@@ -1760,6 +1940,20 @@ export function buildCrowd(): CrowdSystem {
     path: ReadonlyArray<readonly [number, number]>;
     app: CharacterAppearance;
   }> = [
+    // ---- REALISTIC 1925 PROTOTYPE WALKING GENTLEMAN (Courthouse South Lawn Walk) ----
+    {
+      schedule: 'both', y: 0.42, speed: 3.35,
+      path: [[-18, 138], [68, 138], [-68, 138], [-18, 138]],
+      app: {
+        model: 'realistic-suit-03',
+        coat: 0x3a3832,
+        hat: 'fedora',
+        hatColor: 0x2c2824,
+        hairColor: 0x3a2c20,
+        skinColor: skin(1),
+      },
+    },
+
     // ---- ALL-DAY STROLLERS ('both', 8 pedestrians: 4 women, 2 Benton High "B" students, 2 men) ----
     {
       schedule: 'both', y: 0.5, speed: 3.5,
@@ -2094,4 +2288,174 @@ export function updateCrowd(
     p.rig.group.rotation.y = p.yaw;
     tickSkeletalRig(p.rig, dt, effSpeed > 0.4, p.x, p.y, p.z, effSpeed / 3.4);
   }
+}
+
+
+// ============================================================================
+// Realistic Seated 1925 Driver for MOVING Ford Model Ts (parked cars stay empty)
+// ============================================================================
+export interface RealisticDriverStyle {
+  model: 'realistic-suit-01' | 'realistic-suit-03';
+  hat: 'fedora' | 'cap';
+  hatColor: number;
+}
+
+export interface BuiltDriver {
+  group: THREE.Group;
+  update: (dt: number) => void;
+}
+
+/**
+ * Aim a bone's primary child axis toward a world-space target position.
+ * Works cleanly on 3ds Max Biped bones regardless of their local axis convention.
+ */
+function aimBoneTowardWorld(
+  bone: THREE.Object3D,
+  childBone: THREE.Object3D,
+  targetWorld: THREE.Vector3,
+): void {
+  bone.updateMatrixWorld(true);
+  const bonePos = new THREE.Vector3();
+  const childPos = new THREE.Vector3();
+  bone.getWorldPosition(bonePos);
+  childBone.getWorldPosition(childPos);
+
+  const curDir = childPos.sub(bonePos).normalize();
+  const wantDir = targetWorld.clone().sub(bonePos).normalize();
+  if (curDir.lengthSq() < 1e-6 || wantDir.lengthSq() < 1e-6) return;
+
+  const deltaWorld = new THREE.Quaternion().setFromUnitVectors(curDir, wantDir);
+  const parentWorldQ = new THREE.Quaternion();
+  if (bone.parent) {
+    bone.parent.getWorldQuaternion(parentWorldQ);
+  }
+  const curWorldQ = new THREE.Quaternion();
+  bone.getWorldQuaternion(curWorldQ);
+  const nextWorldQ = deltaWorld.multiply(curWorldQ);
+  bone.quaternion.copy(parentWorldQ.invert().multiply(nextWorldQ));
+  bone.updateMatrixWorld(true);
+}
+
+/**
+ * Build a realistic period-dressed seated driver inside a MOVING 1925 Model T.
+ * Uses the cached Rocketbox suit model & sit_chair_idle clip (with arm tracks stripped)
+ * so torso/head have subtle natural breathing while both hands grip the steering wheel.
+ */
+export function buildRealisticDriver(style: RealisticDriverStyle): BuiltDriver {
+  const group = new THREE.Group();
+  let mixer: THREE.AnimationMixer | null = null;
+  let animAccum = 0;
+
+  // Steering wheel rim targets in Model T local space (+X forward, Z < 0 left-hand drive)
+  // Matches model-t.glb mat19 steering wheel at (X=-0.12, Y=4.30, Z=-0.69)
+  const wheelLeftLocal = new THREE.Vector3(-0.18, 4.38, -1.06);
+  const wheelRightLocal = new THREE.Vector3(-0.18, 4.38, -0.32);
+
+  let lUpper: THREE.Object3D | null = null;
+  let lFore: THREE.Object3D | null = null;
+  let lHand: THREE.Object3D | null = null;
+  let rUpper: THREE.Object3D | null = null;
+  let rFore: THREE.Object3D | null = null;
+  let rHand: THREE.Object3D | null = null;
+
+  const poseHandsOnWheel = () => {
+    if (!lUpper || !lFore || !lHand || !rUpper || !rFore || !rHand) return;
+    group.updateMatrixWorld(true);
+    const lTarget = wheelLeftLocal.clone().applyMatrix4(group.matrixWorld);
+    const rTarget = wheelRightLocal.clone().applyMatrix4(group.matrixWorld);
+
+    // Mid-elbow bend targets slightly outward & down for a natural driving grip
+    const lElbowTarget = new THREE.Vector3(-0.98, 4.02, -1.24).applyMatrix4(group.matrixWorld);
+    const rElbowTarget = new THREE.Vector3(-0.98, 4.02, -0.14).applyMatrix4(group.matrixWorld);
+
+    aimBoneTowardWorld(lUpper, lFore, lElbowTarget);
+    aimBoneTowardWorld(lFore, lHand, lTarget);
+    aimBoneTowardWorld(rUpper, rFore, rElbowTarget);
+    aimBoneTowardWorld(rFore, rHand, rTarget);
+  };
+
+  const meta = MODEL_META[style.model];
+  void Promise.all([loadHumanModel(style.model), loadRocketboxMaleAnims()]).then(
+    ([gltf, animGltf]) => {
+      const clone = SkeletonUtils.clone(gltf.scene);
+      polishRealisticMaterials(clone);
+
+      clone.updateMatrixWorld(true);
+      let restPelvisY = ROCKETBOX_MALE_REF_PELVIS_Y;
+      const pelvisBone = findRocketboxBone(clone, 'Pelvis');
+      if (pelvisBone) {
+        const pv = new THREE.Vector3();
+        pelvisBone.getWorldPosition(pv);
+        if (pv.y > 0.2) restPelvisY = pv.y;
+      }
+
+      const m = new THREE.AnimationMixer(clone);
+      const rawSit =
+        animGltf.animations.find((c) => c.name === 'sit_chair_idle') ??
+        animGltf.animations.find((c) => c.name === 'idle');
+      if (rawSit) {
+        const sitClip = prepareRocketboxClip(rawSit, restPelvisY, false, true);
+        const action = m.clipAction(sitClip);
+        action.play();
+        action.time = Math.random() * sitClip.duration;
+        m.update(0.01);
+      }
+
+      // Scale character to realistic ~5.65 ft (1.72 m -> 3.28 ft/m) seated inside Model T cabin
+      const scale = 3.18;
+      const seatWrapper = new THREE.Group();
+      seatWrapper.scale.setScalar(scale);
+      // Face +X (Model T forward) and sit on left-hand driver seat (Z = -0.69)
+      // In sit_chair_idle, pelvis is at y ~0.59 m -> 1.88 ft; lifting by 1.38 puts head at ~5.55 ft (center of window!)
+      seatWrapper.rotation.y = Math.PI / 2;
+      seatWrapper.position.set(-1.68, 1.24, -0.69);
+      seatWrapper.add(clone);
+      group.add(seatWrapper);
+
+      // Attach period 1925 cap or fedora to driver's head
+      seatWrapper.updateMatrixWorld(true);
+      const headBone = findRocketboxBone(clone, 'Head');
+      if (headBone) {
+        const headPos = new THREE.Vector3();
+        headBone.getWorldPosition(headPos);
+        const headCenter = headPos.clone();
+        headCenter.y += meta.headCenterYOffset * 0.96;
+        const headAnchor = makeBoneAnchor(headBone, headCenter, group);
+        addPeriodHat(
+          headAnchor,
+          {
+            model: style.model,
+            coat: 0x2c2a26,
+            hat: style.hat,
+            hatColor: style.hatColor,
+            skinColor: 0xe6c3aa,
+          },
+          meta,
+          0.17,
+        );
+      }
+
+      lUpper = findRocketboxBone(clone, 'L UpperArm');
+      lFore = findRocketboxBone(clone, 'L Forearm');
+      lHand = findRocketboxBone(clone, 'L Hand');
+      rUpper = findRocketboxBone(clone, 'R UpperArm');
+      rFore = findRocketboxBone(clone, 'R Forearm');
+      rHand = findRocketboxBone(clone, 'R Hand');
+
+      poseHandsOnWheel();
+      mixer = m;
+    },
+  );
+
+  return {
+    group,
+    update(dt: number) {
+      if (!mixer) return;
+      animAccum += dt;
+      if (animAccum < 1 / 20) return; // gentle 20 Hz update for mobile Safari efficiency
+      mixer.update(animAccum * 0.55);
+      animAccum = 0;
+      poseHandsOnWheel();
+    },
+  };
 }
