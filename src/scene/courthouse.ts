@@ -252,12 +252,14 @@ function addEntrance(
   recess.position.set(0, 6.0, 0.56);
   recess.userData.buildingId = 'courthouse';
   recess.userData.courthouseDoor = true;
+  recess.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
   eg.add(recess);
 
   for (const dx of [-1.75, 1.75]) {
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.3), glassMat);
     pane.position.set(dx, 6.7, 0.88);
     pane.userData.courthouseDoor = true;
+    pane.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
     eg.add(pane);
   }
 

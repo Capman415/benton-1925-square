@@ -738,31 +738,10 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     gutter(lE + CW, lE + CW + GW, a, b);
   }
 
-  // entrance walks across the lawn + diagonal corner walks (verified in 1912 Prospects p. 32)
+  // straight 90-degree entrance walks across the lawn (1912 Prospects: perimeter walk + straight entry walks, no diagonal corner walks)
   const pathMat = walk;
   slab(group, pathMat, -4, 4, lN, lS, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
   slab(group, pathMat, lW, lE, 4, 12, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
-  const diagCorners: Array<[number, number, number, number]> = [
-    [lW + LW * 0.5, lN + LW * 0.5, -28, -32],
-    [lE - LW * 0.5, lN + LW * 0.5, 28, -32],
-    [lW + LW * 0.5, lS - LW * 0.5, -28, 32],
-    [lE - LW * 0.5, lS - LW * 0.5, 28, 32],
-  ];
-  for (const [x0, z0, x1, z1] of diagCorners) {
-    const dx = x1 - x0;
-    const dz = z1 - z0;
-    const len = Math.hypot(dx, dz);
-    const dw = 5.0;
-    const dh = LAWN_WALK_TOP - LAWN_Y + 0.015;
-    const geo = new THREE.BoxGeometry(dw, dh, len);
-    boxWorldUV(geo, dw, dh, len, SIDEWALK_TILE_FT);
-    const diag = new THREE.Mesh(geo, pathMat);
-    diag.position.set((x0 + x1) / 2, LAWN_Y + dh / 2 - 0.005, (z0 + z1) / 2);
-    diag.rotation.y = Math.atan2(dx, dz);
-    diag.receiveShadow = true;
-    group.add(diag);
-  }
-
   const trees: Array<[number, number, number]> = [
     [-70, -70, 1.1], [70, -68, 1.05], [-78, 70, 1.15], [74, 78, 1.0],
     [-40, -90, 0.95], [42, -88, 1.0], [-48, 100, 1.1], [50, 108, 0.92],

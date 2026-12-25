@@ -774,6 +774,7 @@ export class CourthouseInterior {
     g.position.set(0, 0, z);
     if (facingNorth) g.rotation.y = Math.PI;
     g.userData.exitCourthouse = true;
+    g.userData.exitSide = z < 0 ? 'north' : 'south';
 
     // Door surround jambs & transom bar (height 9.05 so semicircular fanlight sits cleanly above)
     const frame = this.addBox(g, m.darkWalnut, 8.6, 9.05, 0.6, 0, 4.525, 0);

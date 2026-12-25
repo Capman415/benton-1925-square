@@ -262,17 +262,41 @@ function updateHover(now: number): void {
   }
   if (locked) hud.setCrosshair(true, hoverBuildingId !== null);
 }
-let savedExterior = { x: 0, z: 58, yaw: Math.PI, pitch: -0.02 };
+
+type CourthouseSide = 'north' | 'south';
+
+// Exterior door planes sit at z = ±46; the entrance steps reach about 5 ft out from there.
+const NORTH_DOOR_Z = -46;
+const SOUTH_DOOR_Z = 46;
+// Just beyond the bottom step, on the straight entry walk.
+const OUTSIDE_STEPS_Z = 57;
+// Inside the corresponding vestibule, on the 1st-floor N–S hall.
+const INSIDE_VESTIBULE_Z = 36.5;
+
+/** Which exterior Courthouse door the player is nearest to (south when tied / far away). */
+function nearestExteriorSide(): CourthouseSide {
+  const dNorth = Math.hypot(player.x, player.z - NORTH_DOOR_Z);
+  const dSouth = Math.hypot(player.x, player.z - SOUTH_DOOR_Z);
+  return dNorth < dSouth ? 'north' : 'south';
+}
+
+/** Which interior exit door the player is nearest to (south when tied). */
+function nearestInteriorExitSide(): CourthouseSide {
+  return player.z < 0 ? 'north' : 'south';
+}
 
 function jumpInteriorView(viewId: InteriorViewId): void {
   const v = INTERIOR_VIEWS.find((iv) => iv.id === viewId) ?? INTERIOR_VIEWS[0];
   player.jumpTo3D(v.x, v.y, v.z, v.yaw, v.pitch);
 }
 
-function enterCourthouse(viewId: InteriorViewId = 'hallway'): void {
-  if (!inInterior) {
-    savedExterior = { x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch };
-  }
+/**
+ * Enter the Courthouse through the given exterior door, spawning inside the matching
+ * vestibule facing inward down the 1st-floor N–S hall:
+ *  - north door -> inside north end, facing south (+Z)
+ *  - south door -> inside south end, facing north (−Z)
+ */
+function enterCourthouse(viewId: InteriorViewId = 'hallway', side?: CourthouseSide): void {
   inInterior = true;
   camera.near = 0.35;
   camera.far = 350;
@@ -281,10 +305,22 @@ function enterCourthouse(viewId: InteriorViewId = 'hallway'): void {
   hud.closeInspect();
   player.moveResolver = (x, y, z, nx, nz) => interior.resolveMove(x, y, z, nx, nz);
   hud.setInteriorMode(true);
-  jumpInteriorView(viewId);
+  if (viewId !== 'hallway') {
+    jumpInteriorView(viewId);
+  } else if (side === 'north') {
+    player.jumpTo3D(0, 0, -INSIDE_VESTIBULE_Z, 0, -0.02);
+  } else {
+    jumpInteriorView('hallway');
+  }
 }
 
-function exitCourthouse(): void {
+/**
+ * Leave the Courthouse through the given exit, spawning outside the matching steps
+ * and facing away from the building down Main Street:
+ *  - north exit -> outside north steps, facing north down North Main
+ *  - south exit -> outside south steps, facing south down South Main
+ */
+function exitCourthouse(side: CourthouseSide = nearestInteriorExitSide()): void {
   if (!inInterior) return;
   inInterior = false;
   camera.near = 0.25;
@@ -294,14 +330,29 @@ function exitCourthouse(): void {
   hud.closeInspect();
   player.moveResolver = null;
   hud.setInteriorMode(false);
-  player.jumpTo3D(savedExterior.x, 0, savedExterior.z, savedExterior.yaw, savedExterior.pitch);
+  if (side === 'north') player.jumpTo3D(0, 0, -OUTSIDE_STEPS_Z, Math.PI, -0.02);
+  else player.jumpTo3D(0, 0, OUTSIDE_STEPS_Z, 0, -0.02);
   hud.setModeLabel(false);
 }
 
-function nearCourthouseEntrance(): boolean {
-  const nearSouth = Math.abs(player.x) < 15 && player.z > 43 && player.z < 62;
-  const nearNorth = Math.abs(player.x) < 15 && player.z < -43 && player.z > -62;
-  return nearSouth || nearNorth;
+/** Drop out of the interior without moving the player (callers reposition afterwards). */
+function leaveInterior(): void {
+  if (!inInterior) return;
+  inInterior = false;
+  camera.near = 0.25;
+  camera.far = 4200;
+  camera.updateProjectionMatrix();
+  hud.closeDialogue();
+  hud.closeInspect();
+  player.moveResolver = null;
+  hud.setInteriorMode(false);
+}
+
+function nearCourthouseEntrance(): CourthouseSide | null {
+  if (Math.abs(player.x) >= 15) return null;
+  if (player.z > 43 && player.z < 62) return 'south';
+  if (player.z < -43 && player.z > -62) return 'north';
+  return null;
 }
 
 function nearInteriorExit(): boolean {
@@ -309,7 +360,8 @@ function nearInteriorExit(): boolean {
 }
 
 hud.onLandmark = (id) => {
-  if (inInterior) exitCourthouse();
+  if (inInterior) leaveInterior();
+
   const mark = LANDMARKS.find((l) => l.id === id);
   if (!mark) return;
   player.jumpTo(mark.x, mark.z, mark.yaw);
@@ -317,13 +369,13 @@ hud.onLandmark = (id) => {
 };
 
 hud.onInteriorView = (id) => {
-  if (!inInterior) enterCourthouse(id);
+  if (!inInterior) enterCourthouse(id, nearestExteriorSide());
   else jumpInteriorView(id);
 };
 
 hud.onToggleInterior = () => {
-  if (inInterior) exitCourthouse();
-  else enterCourthouse('hallway');
+  if (inInterior) exitCourthouse(nearestInteriorExitSide());
+  else enterCourthouse('hallway', nearestExteriorSide());
 };
 
 hud.onOpenCourthouseNotes = () => {
@@ -458,15 +510,16 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') {
     if (inInterior) {
       if (nearInteriorExit()) {
-        exitCourthouse();
+        exitCourthouse(player.z < 0 ? 'north' : 'south');
         return;
       }
       const nearIntNpc = findNearestInteriorNpc(14);
       if (nearIntNpc) openNpcChat(nearIntNpc.spec);
       return;
     }
-    if (nearCourthouseEntrance()) {
-      enterCourthouse('hallway');
+    const entranceSide = nearCourthouseEntrance();
+    if (entranceSide) {
+      enterCourthouse('hallway', entranceSide);
       return;
     }
     const nearNpc = findNearestNpc(16);
@@ -517,7 +570,13 @@ canvas.addEventListener('pointerup', (e) => {
       let obj: THREE.Object3D | null = hit.object;
       while (obj) {
         if (obj.userData.exitCourthouse) {
-          exitCourthouse();
+          let side: CourthouseSide | undefined;
+          let probe: THREE.Object3D | null = obj;
+          while (probe && !side) {
+            if (probe.userData.exitSide) side = probe.userData.exitSide as CourthouseSide;
+            probe = probe.parent;
+          }
+          exitCourthouse(side ?? nearestInteriorExitSide());
           return;
         }
         if (obj.userData.npcId) {
@@ -537,7 +596,8 @@ canvas.addEventListener('pointerup', (e) => {
     let obj: THREE.Object3D | null = hit.object;
     while (obj) {
       if (obj.userData.courthouseDoor) {
-        enterCourthouse('hallway');
+        const side = (obj.userData.courthouseDoorSide as CourthouseSide | undefined) ?? nearestExteriorSide();
+        enterCourthouse('hallway', side);
         return;
       }
       if (obj.userData.npcId) {
@@ -680,12 +740,12 @@ window.__benton = {
   },
   jump: (id) => hud.onLandmark(id),
   overview: () => {
-    if (inInterior) exitCourthouse();
+    if (inInterior) leaveInterior();
     player.setMode('orbit');
     hud.setModeLabel(true);
   },
   jumpPos: (x, z, yaw, pitch) => {
-    if (inInterior) exitCourthouse();
+    if (inInterior) leaveInterior();
     player.jumpTo(x, z, yaw);
     if (typeof pitch === 'number') player.jumpTo3D(x, 0, z, yaw, pitch);
     hud.setModeLabel(false);
@@ -727,7 +787,7 @@ window.__benton = {
     return found ? found.group.visible : null;
   },
   jumpInteriorPos: (x, y, z, yaw, pitch = -0.04) => {
-    if (!inInterior) enterCourthouse('hallway');
+    if (!inInterior) enterCourthouse('hallway', 'south');
     player.jumpTo3D(x, y, z, yaw, pitch);
   },
   highlightState: () => ({ hover: highlight.hover, selected: highlight.selected }),
