@@ -298,10 +298,14 @@ export class Hud {
     btn.setAttribute('aria-label', label);
   }
 
+  /** Icon-only evidence button: keep the magnifying-glass SVG, fixed "Evidence" tooltip, and reflect the toggled state. */
   setEvidenceLabel(on: boolean): void {
     const btn = document.getElementById('btn-evidence');
-    if (btn) btn.textContent = on ? 'Evidence on' : 'Evidence';
-    btn?.classList.toggle('active', on);
+    if (!btn) return;
+    btn.title = 'Evidence';
+    btn.setAttribute('aria-label', 'Evidence');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('active', on);
   }
 
   /** Icon-only sound button: swap the muted/unmuted SVG and refresh the hover/screen-reader label. */

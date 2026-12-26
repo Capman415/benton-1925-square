@@ -95,6 +95,40 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 .hud-sound[data-sound="off"] .sound-off,
 .hud-sound[data-sound="on"] .sound-on { display: block; }
 
+/* Evidence icon button: same minimalist frosted translucent-white glass as the time-of-day and sound buttons. */
+.hud-btn.hud-evidence {
+  display: inline-grid; place-items: center;
+  width: 2.35rem; height: 2.35rem; padding: 0; align-self: center; flex: 0 0 auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.hud-btn.hud-evidence:hover, .hud-btn.hud-evidence:focus-visible {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.hud-btn.hud-evidence:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+/* Toggled on (evidence overlay visible): brighter frosted glass with a soft white ring. */
+.hud-btn.hud-evidence.active,
+.hud-btn.hud-evidence[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.38);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22), 0 1px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.hud-btn.hud-evidence.active:hover, .hud-btn.hud-evidence[aria-pressed="true"]:hover {
+  background: rgba(255, 255, 255, 0.46);
+}
+.hud-evidence .evidence-icon {
+  display: block; width: 22px; height: 22px;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+
 .landmarks {
   position: fixed; left: 0.8rem; top: 4.6rem; z-index: 5;
   display: flex; flex-direction: column; gap: 0.35rem; max-width: 240px;
