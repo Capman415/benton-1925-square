@@ -19,20 +19,20 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   sheriff: {
     root: {
       id: 'root',
-      text: 'Afternoon. Step on into the Sheriff’s Office—Robert S. Watkins, Franklin County Sheriff. Sixty-four years old, born March first, 1861. I handle warrants and desk business in here by day, and step out onto the courthouse lawn at dusk when Charlie Birger’s touring car rolls around the Square. What brings you by?',
+      text: 'Afternoon. Step on into the Sheriff’s Office—Henry Dorris, Franklin County Sheriff. I handle warrants and desk business in here by day. Come dusk you may see Robert S. Watkins, who was sheriff back in 1917 and 1918, out on the courthouse lawn. What brings you by?',
       choices: [
         { label: 'How is law and order in 1925?', nextId: 'prohibition' },
         { label: 'Hear anything about Charlie Birger?', nextId: 'birger' },
-        { label: 'You’ve worn a badge a long time, Sheriff?', nextId: 'background' },
+        { label: 'Who keeps the peace around the courthouse?', nextId: 'background' },
         { label: 'What are these new Square traffic rules?', nextId: 'traffic' },
       ],
     },
     root_dusk: {
       id: 'root_dusk',
-      text: 'Evening. Stand easy, friend—I’m out here on the courthouse lawn for a reason. See that black touring car idling by the south curb across the Square? That’s Charlie Birger and two of his boys up from the Williamson line. I mean for him to know Franklin County has eyes wide open.',
+      text: 'Evening. Robert S. Watkins—I wore the sheriff’s badge back in 1917 and 1918. Henry Dorris is our sheriff now, and I still like to keep an eye on this lawn. See that black touring car idling by the south curb across the Square? That’s Charlie Birger and two of his boys, up from his Shady Rest roadhouse over in Williamson County. I mean for him to know Franklin County has eyes wide open.',
       choices: [
         { label: 'What’s Charlie Birger doing in Benton tonight?', nextId: 'birger_dusk' },
-        { label: 'You’ve dealt with rough men before, Sheriff?', nextId: 'background' },
+        { label: 'You wore the badge yourself once?', nextId: 'background_dusk' },
         { label: 'How is law and order holding up in 1925?', nextId: 'prohibition' },
       ],
     },
@@ -41,17 +41,26 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Just showing the flag and grinning like a medicine-show man. Back in March, Judge Hartwell down in Marion turned him loose from a year’s liquor sentence after he paid his fine. Now he’s got that Shady Rest roadhouse wide open and a handshake with the Shelton boys. Trouble from Williamson County never stays across the county line for long.',
       choices: [
         { label: 'Have you got a warrant on him tonight?', nextId: 'jail' },
-        { label: 'Tell me about your years wearing a badge', nextId: 'background' },
+        { label: 'Tell me about your years wearing a badge', nextId: 'background_dusk' },
         { label: 'Back to other topics', nextId: 'root_dusk' },
       ],
     },
     background: {
       id: 'background',
-      text: 'Long enough to read a man’s intentions from across a public square. I served eight years as constable over in Cave Township, then five years as Night Deputy Warden down at the Southern Illinois Penitentiary at Chester. You learn patience walking cell blocks after dark.',
+      text: 'The sheriff’s office is right here on the east side of the first-floor hall, and my deputies stay busy between Saturday crowds, traffic on the Square, and Prohibition liquor cases. Robert S. Watkins, sheriff back in 1917 and 1918, still comes around the courthouse lawn of an evening.',
       choices: [
         { label: 'What about Charlie Birger?', nextId: 'birger' },
         { label: 'How is Prohibition around Benton?', nextId: 'prohibition' },
         { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    background_dusk: {
+      id: 'background_dusk',
+      text: 'I did. Before I was sheriff I served eight years as constable over in Cave Township, and five years as Night Deputy Warden down at the Southern Illinois Penitentiary at Chester. You learn to read a man’s intentions from across a public square. Henry Dorris has the office now, and I’m glad to lend an old lawman’s eye.',
+      choices: [
+        { label: 'What about Charlie Birger?', nextId: 'birger_dusk' },
+        { label: 'How is Prohibition around Benton?', nextId: 'prohibition' },
+        { label: 'Back to other topics', nextId: 'root_dusk' },
       ],
     },
     prohibition: {
@@ -60,7 +69,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       choices: [
         { label: 'What about the County Jail & court cases?', nextId: 'jail' },
         { label: 'Ask about Charlie Birger', nextId: 'birger' },
-        { label: 'Something else, Sheriff', nextId: 'root' },
+        { label: 'Something else', nextId: 'root' },
       ],
     },
     birger: {
@@ -227,7 +236,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     square: {
       id: 'square',
-      text: 'Sheriff Watkins keeps watch right across the steps, Mayor Lampley is often over on the north walk, and the attorneys have offices upstairs in First National Bank and the Ward Building.',
+      text: 'Sheriff Henry Dorris keeps the Sheriff’s Office inside, Mayor Lampley is often over on the north walk, and the attorneys have offices upstairs in First National Bank and the Ward Building.',
       choices: [
         { label: 'Ask about something else', nextId: 'root' },
       ],
@@ -478,11 +487,11 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   birger: {
     root: {
       id: 'root',
-      text: 'Evening, old boy—how you doin’? Nice night to take the air on Benton’s Square, ain’t it? Just pulled the touring car up to stretch our legs and say hello to a few friends. Don’t mind the Sheriff over yonder on the courthouse grass—Watkins is a good old boy just earnin’ his keep.',
+      text: 'Evening, old boy—how you doin’? Nice night to take the air on Benton’s Square, ain’t it? Just pulled the touring car up to stretch our legs and say hello to a few friends. Don’t mind old Watkins over yonder on the courthouse grass—he was sheriff here back in ’17 and ’18, and he still likes to keep an eye on things.',
       choices: [
         { label: 'Heard you just got out of county jail, Charlie?', nextId: 'jail' },
         { label: 'How’s business down at Shady Rest?', nextId: 'shady_rest' },
-        { label: 'Sheriff Watkins is watching you pretty close.', nextId: 'watkins' },
+        { label: 'Watkins is watching you pretty close.', nextId: 'watkins' },
       ],
     },
     jail: {
@@ -490,7 +499,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Ha—news travels fast up Route 37, friend. That Klan raider S. Glenn Young got me hauled up before federal court in Danville late last year—twenty-five hundred dollar fine and a stretch in the Vermilion County lockup. I paid my freight and walked right back out the front door. Believe me, old boy, I’ve seen all the county jails I ever care to see.',
       choices: [
         { label: 'And S. Glenn Young isn’t raiding anymore?', nextId: 'shady_rest' },
-        { label: 'What do you make of Sheriff Watkins over there?', nextId: 'watkins' },
+        { label: 'What do you make of Watkins over there?', nextId: 'watkins' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
@@ -499,13 +508,13 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Wide open and jumping every night, friend! Built Shady Rest out of good Illinois logs last year just west of the Saline line—barbecue, music, and a dry throat never goes home thirsty. Now that Young and Ora Thomas settled their score down in Herrin back in January, Carl Shelton and his brothers and I shook hands to keep Southern Illinois smooth and peaceful.',
       choices: [
         { label: 'Sounds like you feel pretty untouchable in 1925.', nextId: 'jail' },
-        { label: 'Think Sheriff Watkins agrees?', nextId: 'watkins' },
+        { label: 'Think Watkins agrees?', nextId: 'watkins' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
     watkins: {
       id: 'watkins',
-      text: 'Let him watch—a man likes a good audience, and folks say I favor Tom Mix in the picture shows anyway. Always treat a county lawman polite, old boy. Benton’s a fine little town to pass through at dusk, and long as a fellow minds his manners, nobody’s got a thing to fret about.',
+      text: 'Let him watch—a man likes a good audience, and folks say I favor Tom Mix in the picture shows anyway. Always treat a county lawman polite, old boy—and Sheriff Dorris keeps his office right inside that courthouse. Benton’s a fine little town to pass through at dusk, and long as a fellow minds his manners, nobody’s got a thing to fret about.',
       choices: [
         { label: 'Tell me about getting out of lockup', nextId: 'jail' },
         { label: 'Tell me about Shady Rest & the Sheltons', nextId: 'shady_rest' },
@@ -516,11 +525,11 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   rea: {
     root: {
       id: 'root',
-      text: 'Good day to you. S. C. D. Rea—real estate and insurance, right here at 301 North Side Square. I had the honor of serving as mayor of Benton from 1915 to 1919. What can I tell you about our Square?',
+      text: 'Good day to you. S. C. D. Rea—real estate and insurance, right here at 301 North Side Square. What can I tell you about our Square?',
       choices: [
         { label: 'How did coal change Benton?', nextId: 'coal' },
         { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
-        { label: 'What was it like being mayor?', nextId: 'mayor' },
+        { label: 'Are you active in the Masons?', nextId: 'lodge' },
         { label: 'What does your realty office handle?', nextId: 'realty' },
         { label: 'What do the old lot records say?', nextId: 'lots' },
       ],
@@ -539,13 +548,13 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Look around the Square. Back in 1912 the county’s own booster book bragged that the Square was almost solidly surrounded by modern business blocks—the Ward Building, the Browning building, the Jackson Block, the Mitchell Block, the Swofford building. Most of them had gone up within just a few years, and the six-story First National Bank Building came after that, in 1919. Benton built itself in brick.',
       choices: [
         { label: 'How did coal change Benton?', nextId: 'coal' },
-        { label: 'What was it like being mayor?', nextId: 'mayor' },
+        { label: 'Are you active in the Masons?', nextId: 'lodge' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
-    mayor: {
-      id: 'mayor',
-      text: 'I served as mayor from 1915 to 1919, following Sidney Epsy and before Mayor Skinner. Those were busy years—the county growing with the mines, and the Great War in the middle of it. The courthouse lawn out there is where the whole county comes to do its business, and the Square is the heart of it.',
+    lodge: {
+      id: 'lodge',
+      text: 'I am. I’m a Mason, and I’ve served as Grand Representative from Benton. During the Great War I worked on civic and war committees alongside Judge W. H. Hart and G. C. Buntin. The courthouse lawn out there is where the whole county comes to do its business, and the Square is the heart of it.',
       choices: [
         { label: 'How did coal change Benton?', nextId: 'coal' },
         { label: 'What does your realty office handle?', nextId: 'realty' },
@@ -707,11 +716,12 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   walker: {
     root: {
       id: 'root',
-      text: 'Step right up! J. V. Walker, of J. V. Walker & Sons, South Side Square—Phone 374. Quality clothes for men and younger men. Come in and let us fit you out.',
+      text: 'Step right up! I’m a clerk here at J. V. Walker & Sons, South Side Square—Phone 374. Quality clothes for men and younger men. Come in and let us fit you out.',
       choices: [
         { label: 'What are men wearing in 1925?', nextId: 'fashion' },
         { label: 'How are Saturdays on the South Side?', nextId: 'saturday' },
         { label: 'Where was your store before?', nextId: 'history' },
+        { label: 'Who was J. V. Walker?', nextId: 'founder' },
       ],
     },
     fashion: {
@@ -736,6 +746,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Back in 1922 we were in the Ward Building, just a few doors east of here. Now we’re here on the South Side Square, right next to the Ward Building, with the hall up on the third floor above us.',
       choices: [
         { label: 'How are Saturdays on the South Side?', nextId: 'saturday' },
+        { label: 'Who was J. V. Walker?', nextId: 'founder' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    founder: {
+      id: 'founder',
+      text: 'J. V. Walker started the firm over in Carterville, in Williamson County, back in 1884, and trained his sons Fred, Carl, and Jo in the clothing trade. He passed away in October 1913, and his eldest son, Fred, took over the business. The Benton store came later—Mr. Brown from the Carterville store was sent up to open it.',
+      choices: [
+        { label: 'What are men wearing in 1925?', nextId: 'fashion' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
@@ -828,7 +847,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   county_clerk: {
     root: {
       id: 'root',
-      text: 'Good day—welcome to the Franklin County Clerk’s Office. We keep the official land deeds, coal-mineral leases, marriage licenses, and county tax rolls right behind this counter and inside our fireproof west vaults.',
+      text: 'Good day—welcome to the Franklin County Clerk’s Office. County Clerk Fred Bagley heads this office, and we keep the official land deeds, coal-mineral leases, marriage licenses, and county tax rolls right behind this counter and inside our fireproof west vaults.',
       choices: [
         { label: 'What’s stored inside those iron-door vaults?', nextId: 'vaults' },
         { label: 'How busy is the Clerk’s office in 1925?', nextId: 'busy' },
@@ -863,7 +882,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   circuit_clerk: {
     root: {
       id: 'root',
-      text: 'Circuit Clerk’s Office—we maintain the Second Judicial Circuit court dockets, civil filings, probate orders, and jury venires for Franklin County. Upstairs is the grand Court Room.',
+      text: 'Circuit Clerk’s Office—Circuit Clerk Mary Y. Runnels heads this office. We maintain the Second Judicial Circuit court dockets, civil filings, probate orders, and jury venires for Franklin County. Upstairs is the grand Court Room.',
       choices: [
         { label: 'What cases are on the 1925 docket?', nextId: 'docket' },
         { label: 'How do I get up to the Court Room?', nextId: 'stairs' },
@@ -898,7 +917,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   court_judge: {
     root: {
       id: 'root',
-      text: 'Good day, counselor—or visitor. You’re standing in the Franklin County Circuit Court Room, the heart of the Second Judicial Circuit here in Benton since September of 1875.',
+      text: 'Good day, counselor—or visitor. I’m Charles H. Miller of Benton, one of the circuit judges of the Second Judicial Circuit. You’re standing in the Franklin County Circuit Court Room, the heart of the Second Judicial Circuit here in Benton since September of 1875.',
       choices: [
         { label: 'Tell me about this courtroom', nextId: 'courtroom' },
         { label: 'What are the wing rooms off to the sides?', nextId: 'wings' },
@@ -936,20 +955,20 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Step quietly past the walnut bar if court is about to convene—I’m the Court Bailiff. Visitors are welcome to take in the grand Court Room while we’re between calls on the docket.',
       choices: [
         { label: 'Where do the jurors and attorneys sit?', nextId: 'layout' },
-        { label: 'Is Sheriff Watkins in the building today?', nextId: 'sheriff' },
+        { label: 'Is Sheriff Dorris in the building today?', nextId: 'sheriff' },
       ],
     },
     layout: {
       id: 'layout',
       text: 'Counsel for both sides sit at the two oak tables right inside the rail, the witness takes the box to the Judge’s left, and the twelve jurors sit in the tiered box along the west wall. Folks from around the county watch from the pews behind me.',
       choices: [
-        { label: 'Where is Sheriff Watkins?', nextId: 'sheriff' },
+        { label: 'Where is Sheriff Dorris?', nextId: 'sheriff' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
     sheriff: {
       id: 'sheriff',
-      text: 'During the daytime Sheriff Watkins works downstairs in the First Floor Sheriff’s Office on the east side of the hall. Come dusk—especially when Charlie Birger’s black touring car shows up on the Square—the Sheriff heads right outside onto the courthouse lawn to keep watch.',
+      text: 'During the daytime Sheriff Henry Dorris works downstairs in the First Floor Sheriff’s Office on the east side of the hall. Come dusk—especially when Charlie Birger’s black touring car shows up on the Square—you may see Robert S. Watkins, sheriff back in 1917 and 1918, out on the courthouse lawn.',
       choices: [
         { label: 'Back to other topics', nextId: 'root' },
       ],

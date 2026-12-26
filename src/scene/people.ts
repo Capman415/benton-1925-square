@@ -1190,7 +1190,7 @@ function addChestProps(chestAnchor: THREE.Group, app: CharacterAppearance, meta:
     chestAnchor.add(patch);
   }
 
-  // Sheriff Watkins / Bailiff 5-point brass star badge
+  // Sheriff Dorris / Bailiff 5-point brass star badge
   if (app.badge) {
     const goldMat = new THREE.MeshStandardMaterial({
       color: 0xe6c15a,
@@ -1576,7 +1576,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         hatColor: 0x22201e,
         sheriffHat: true,
         mustache: { style: 'trimmed', color: 0x9e9a94 },
-        badge: true,
+        badge: spec.badge !== false,
         heightScale: 1.03,
       };
     case 'mayor':

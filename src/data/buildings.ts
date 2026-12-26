@@ -314,6 +314,10 @@ export const BUILDINGS: BuildingSpec[] = [
       "Railroads: the first locomotive to reach Benton, the “General Gibson,” arrived September 23, 1879 (Aiken pp. 118–119).",
       "World War I: the local draft board moved to Judge Thomas J. Myers’s law office on the north side of the Square. With 13,936 registrants, about one-third foreign-born, it was the fifth-largest draft board in Illinois (Baird & Frier, 1920, p. 55).",
       "May 30, 1920: on Decoration Day, Pvt. Walter Z. Baker of the U.S. Marines lay in state in the courthouse yard. At 2:15 p.m., 250 uniformed veterans and the Benton Concert Band formed the procession on the Public Square (Baird & Frier, 1920, pp. 228–229).",
+      "1925 county officers (1925–1926 Illinois Blue Book, pp. 583 & 676): County Judge Sidney M. Ward · County Clerk Fred Bagley · Circuit Clerk Mary Y. Runnels — Franklin County’s 1925 Circuit Clerk was a woman · State’s Attorney Roy C. Martin · Sheriff Henry Dorris · Treasurer Ona M. Kirk · Superintendent of Schools Elmer B. Swofford · Coroner Joe Hill · Superintendent of Highways W. E. Moore · Master in Chancery William D. Seeber · Benton City Court Judge W. Joe Hill · Circuit Judge Charles H. Miller (Benton), one of the three judges of the Second Judicial Circuit.",
+      "Sheriff: the 1925–1926 Illinois Blue Book (p. 583) lists Henry Dorris as Franklin County Sheriff. Robert S. Watkins served as sheriff earlier, in 1917–1918.",
+      "March 18, 1925 Tri-State Tornado relief: the Illinois National Guard dispatched troops from Carbondale and Benton, and an Illinois Central special train left East St. Louis late on March 18 carrying 17 physicians, with a second train readied with doctors, supplies, and food.",
+      "Coal (44th Annual Coal Report of Illinois, fiscal year ending June 30, 1925, pp. 263–264): Franklin County produced 13,082,622 tons, with 15,007 employees averaging 160 days worked. Benton-addressed operating shipping mines: Franklin Co. Mining Co. (569 employees, 153 days, 434,272 tons); Chicago, Wilmington & Franklin Coal Co. B-1 (509 employees, 44 days, 118,223 tons); U.S. Fuel Co. Middlefork (701 employees, 2 days, 4,808 tons).",
     ],
     noteBullets: [
       "Primary source: 1941 WPA Inventory of the County Archives of Illinois, No. 28: Franklin County (pp. 78–90), with measured floor plans (Basement, First Floor, Second Floor, Attic/Mezzanine) and dimension tables confirming “no material changes were ever made to this building” across 65 years—matching 1925.",
@@ -899,6 +903,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1925–26: J. V. Walker & Sons — men’s clothing, South Side Square, Phone 374.",
       "Earlier location: Walker was in the Ward Building in 1922.",
+      "Founder: J. Vince Walker (1858–1913) opened his Carterville clothing store in 1884 and directed the business until his death in October 1913; his eldest son, Fred Walker, then became head of the firm. When a Benton store opened, Mr. Brown of the Carterville store was sent to Benton (Marion Illinois History Preservation, “J.V. Walker and Sons”).",
     ],
     after1925: [
       "The final J. V. Walker & Sons stores, in Benton, Marion, and Herrin, were liquidated and closed on January 20, 1979 (Marion Daily Republican, Jan. 11, 1979).",

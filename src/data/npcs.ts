@@ -27,7 +27,7 @@ export interface NpcSpec {
   portraitKind?: 'archival' | 'portrait' | 'illustrated';
   /** Only visible during Golden Hour / 1925 Evening (hidden in bright daylight). */
   duskOnly?: boolean;
-  /** Alternate stationary post during Golden Hour / 1925 Evening (e.g., Sheriff Watkins on the Courthouse lawn). */
+  /** Alternate stationary post during Golden Hour / 1925 Evening (e.g., former Sheriff Robert S. Watkins on the Courthouse lawn at dusk). */
   duskPos?: { x: number; z: number; y?: number; yaw: number };
 }
 
@@ -36,8 +36,8 @@ export const NPCS: NpcSpec[] = [
     id: 'sheriff',
     portrait: 'portraits/sheriff.webp',
     portraitKind: 'portrait',
-    name: 'Sheriff Robert S. Watkins',
-    role: 'Franklin County Sheriff · Age 64',
+    name: 'Robert S. Watkins',
+    role: 'Former Franklin County Sheriff (1917–1918) · Courthouse Lawn at Dusk',
     x: -2.6,
     z: 54.5,
     y: 0.42,
@@ -48,7 +48,7 @@ export const NPCS: NpcSpec[] = [
     hat: 'fedora',
     hatColor: 0x22201e,
     dress: false,
-    badge: true,
+    badge: false, // former sheriff (1917–1918): no active 1925 star badge
     hairColor: 0xd0d0cc,
     mustache: true,
     patrol: [
@@ -233,7 +233,7 @@ export const NPCS: NpcSpec[] = [
     portrait: 'portraits/rea.webp',
     portraitKind: 'archival',
     name: 'S. C. D. Rea',
-    role: 'S. C. D. Rea Realty · 301 North Side Square · Mayor 1915–1919',
+    role: 'S. C. D. Rea Realty · Real Estate & Insurance · 301 North Side Square',
     x: -36.2,
     z: -148.6,
     y: 0.5,
@@ -292,7 +292,7 @@ export const NPCS: NpcSpec[] = [
     id: 'walker',
     portrait: 'portraits/walker.webp',
     portraitKind: 'illustrated',
-    name: 'J. V. Walker',
+    name: 'J. V. Walker & Sons Clerk',
     role: 'J. V. Walker & Sons · Men’s Clothing, South Side',
     x: 42.5,
     z: 163.0,
@@ -338,7 +338,7 @@ export const NPCS: NpcSpec[] = [
   {
     id: 'birger',
     name: 'Charlie Birger',
-    role: 'Shady Rest Roadhouse · Dusk Visitor',
+    role: 'Shady Rest Roadhouse, Williamson County · Rare Passing Visitor at Dusk',
     x: -44,
     z: 158.0,
     y: 0.5,
@@ -496,8 +496,8 @@ export const INTERIOR_NPCS: NpcSpec[] = [
     id: 'sheriff',
     portrait: 'portraits/sheriff.webp',
     portraitKind: 'portrait',
-    name: 'Sheriff Robert S. Watkins',
-    role: 'Franklin County Sheriff · First Floor Office (Daylight)',
+    name: 'Sheriff Henry Dorris',
+    role: 'Franklin County Sheriff · First Floor Sheriff’s Office (Daylight)',
     x: 21.0,
     z: 15.2,
     y: 0,
@@ -516,7 +516,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
     portrait: 'portraits/clerk.webp',
     portraitKind: 'portrait',
     name: 'Deputy County Clerk',
-    role: 'County Clerk’s Office · First Floor West',
+    role: 'County Clerk Fred Bagley’s Office · First Floor West',
     x: -15.6,
     z: -20.8,
     y: 0,
@@ -533,7 +533,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
     portrait: 'portraits/clerk.webp',
     portraitKind: 'portrait',
     name: 'Deputy Circuit Clerk',
-    role: 'Circuit Clerk’s Office · First Floor East',
+    role: 'Circuit Clerk Mary Y. Runnels’s Office · First Floor East',
     x: 15.6,
     z: -20.8,
     y: 0,
@@ -549,7 +549,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
     id: 'court_judge',
     portrait: 'portraits/doctor.webp',
     portraitKind: 'portrait',
-    name: 'Circuit Judge',
+    name: 'Circuit Judge Charles H. Miller',
     role: 'Second Judicial Circuit · Grand Court Room',
     x: -4.2,
     z: -24.4,

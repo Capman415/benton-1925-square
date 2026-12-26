@@ -33,7 +33,7 @@ export const TOWNSFOLK_REMARKS: readonly string[] = [
   "Watch your step crossing the brick—there are so many Model T Fords circling the square today a body can hardly hear himself think.",
   "Used to be nothing but buggies hitched around the courthouse, and now you can't find ten feet of curb without a sputtering tin lizzie.",
   "A fellow in a brand-new black Model T nearly clipped a farm wagon by the saddlery—folks drive too fast around these corners!",
-  "Saturday traffic around the Public Square is getting downright wild; Sheriff Watkins has his hands full keeping the Fords in line.",
+  "Saturday traffic around the Public Square is getting downright wild; Sheriff Dorris has his hands full keeping the Fords in line.",
 
   // Benton High Maroons vs. West Frankfort
   "Mark my words, the Benton High Maroons are going to run West Frankfort right off the field this fall.",
@@ -75,6 +75,18 @@ export const TOWNSFOLK_REMARKS: readonly string[] = [
   // 1925 Square events
   "Remember Woolworth’s grand opening over at 504 West Side Square back on Saturday, April 25th? Orchestra music, and balloons for every child.",
   "Back on March 5th a calliope truck rolled onto the Square and gave a concert—you never heard such a racket of steam whistles, and the kids loved it.",
+
+  // Documented everyday 1925 Benton residents (Gemini & Muse people-events reports, Dec. 25, 2026)
+  "Mike and Goldie Malkovich came over from Yugoslavia, and they’ve made their home right here in Benton with their little ones.",
+  "Did you hear about Stanley Gifford? Somebody stole his car back on March 5th while he was at the Township High School basketball game.",
+  "Walter Anderson came over from Scotland back in 1912. He works at Orient No. 1 and in the mine rescue station, and he teaches first aid to the high school classes.",
+  "Miss Edna Lovan taught the first grade at Lincoln School last year. The little ones think the world of her.",
+  "Tom and Laura Bastas run a restaurant here in town. Tom came over from Greece as a young fellow, and the two of them have kept it going since they married.",
+  "Old Curg Pemberton, the teamster, passed away this July at seventy-eight. He hauled freight around Benton for more than fifty years, and before that he drove the stage between Eldorado and Pinckneyville.",
+
+  // March 18, 1925 Tri-State Tornado relief & coal
+  "After the tornado in March, the National Guard sent troops from Benton and Carbondale, and the Illinois Central ran a special train down from East St. Louis with seventeen doctors aboard.",
+  "When Union Hospital over in West Frankfort filled up after the tornado, they brought overflow patients to Moore Hospital up on the sixth floor of the bank building.",
 ];
 
 export const STUDENT_REMARKS: readonly string[] = [
@@ -88,6 +100,7 @@ export const STUDENT_REMARKS: readonly string[] = [
   "Benton Township High School pride—maroon and white forever! You coming out to cheer against West Frankfort?",
   "Our Scarab yearbook staff is chasing ads from every store on the Square again this year.",
   "I still have the balloon I got at Woolworth’s grand opening on West Side Square last April—orchestra and all!",
+  "Lillie B. Ing graduated with our class this spring—Benton Township High, class of 1925!",
 ];
 
 // Non-repeating shuffle-bag cursors so consecutive chats feel fresh

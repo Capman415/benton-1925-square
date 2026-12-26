@@ -550,7 +550,7 @@ export class CourthouseInterior {
     }
   }
 
-  /** Sync interior NPC schedule: Sheriff Robert S. Watkins is in his office by day, outdoors on the lawn at dusk/night. */
+  /** Sync interior NPC schedule: Sheriff Henry Dorris (1925 sheriff) is in his office by day; former Sheriff Robert S. Watkins stands on the lawn at dusk/night. */
   setTime(tod: TimeOfDay): void {
     this.tod = tod;
     const isDay = tod === 'day';
@@ -1411,7 +1411,7 @@ export class CourthouseInterior {
     this.addChair(g, -17.5, 0, 23.8, Math.PI);
     this.addVaultShelf(g, -17.5, 0, 12.2, 12.0, 0);
 
-    // Sheriff's Office (Sheriff Robert S. Watkins, 1925): desk, wanted board, file cabinet
+    // Sheriff's Office (Sheriff Henry Dorris, 1925): desk, wanted board, file cabinet
     this.addDesk(g, 19.5, 0, 18.0, -Math.PI / 2);
     this.addChair(g, 21.8, 0, 18.0, -Math.PI / 2);
     this.addChair(g, 15.6, 0, 18.0, Math.PI / 2);
@@ -1482,7 +1482,7 @@ export class CourthouseInterior {
     this.addFilingCabinet(g, -10.0, 0, 29.6, Math.PI);
     this.addWastebasket(g, -12.6, 0, 22.8);
 
-    // Sheriff's Office decor (Sheriff Robert S. Watkins)
+    // Sheriff's Office decor (Sheriff Henry Dorris, 1925)
     this.addOpenLedger(g, 19.5, 2.66, 17.6, -Math.PI / 2);
     this.addBankersLamp(g, 19.5, 2.66, 19.6);
     this.addTypewriter(g, 21.0, 2.66, 28.0, Math.PI);
