@@ -843,10 +843,23 @@
         "court",
         "charles",
         "miller",
-        "woman"
+        "woman",
+        "surveyor",
+        "geoffrey",
+        "smith",
+        "glick",
+        "adviser",
+        "agricultural",
+        "eagleton",
+        "kern",
+        "recorder",
+        "almanac",
+        "jos",
+        "mitchell",
+        "lampley"
       ],
-      "summary": "The 1925–1926 Illinois Blue Book lists Franklin County’s officers: County Judge Sidney M. Ward, County Clerk Fred Bagley, Circuit Clerk Mary Y. Runnels (Franklin County’s 1925 Circuit Clerk was a woman), State’s Attorney Roy C. Martin, Sheriff Henry Dorris, Treasurer Ona M. Kirk, Superintendent of Schools Elmer B. Swofford, Coroner Joe Hill, Superintendent of Highways W. E. Moore, and Master in Chancery William D. Seeber. It also lists Benton City Court Judge W. Joe Hill and Circuit Judge Charles H. Miller of Benton, one of the three judges of the Second Judicial Circuit.",
-      "source": "1925–1926 Illinois Blue Book, pp. 583 & 676"
+      "summary": "The 1925–1926 Illinois Blue Book (p. 583) lists Franklin County’s officers: County Judge Sidney M. Ward, County Clerk Fred Bagley, Circuit Clerk Mary Y. Runnels (Franklin County’s 1925 Circuit Clerk was a woman), Treasurer Ona M. Kirk, Sheriff Henry Dorris, State’s Attorney Roy C. Martin, Superintendent of Schools Elmer B. Swofford, Coroner Joe Hill, Surveyor Geoffrey Smith, County Superintendent of Highways W. E. Moore, Master in Chancery William D. Seeber, and County Agricultural Adviser E. E. Glick. Franklin County lay in the Second Judicial Circuit; the Blue Book (p. 676) lists its three circuit judges as J. C. Eagleton of Robinson, Charles H. Miller of Benton, and Julius C. Kern of Carmi. The Chicago Daily News Almanac for 1926 (pp. 825–826) independently lists the same county judge, county clerk, circuit clerk and recorder, treasurer, sheriff, state’s attorney, and superintendent of schools.",
+      "source": "1925–1926 Illinois Blue Book, pp. 583 & 676; Chicago Daily News Almanac and Year-Book for 1926, pp. 825–826"
     },
     {
       "id": "circuit-clerk-mary-runnels",
@@ -859,10 +872,19 @@
         "runnels",
         "woman",
         "who",
-        "office"
+        "office",
+        "recorder",
+        "biography",
+        "ewing",
+        "young",
+        "widow",
+        "elected",
+        "1924",
+        "democrat",
+        "children"
       ],
-      "summary": "Mary Y. Runnels was Franklin County’s Circuit Clerk in 1925 — the county’s Circuit Clerk that year was a woman. Her office was on the east side of the courthouse’s first floor, beside the Circuit Clerk’s vaults.",
-      "source": "1925–1926 Illinois Blue Book, p. 583; 1941 WPA Inventory of the County Archives of Illinois, No. 28: Franklin County, pp. 78–90"
+      "summary": "Mary Y. Runnels was Franklin County’s Circuit Clerk and Recorder in 1925 — the county’s Circuit Clerk that year was a woman. Her office was on the east side of the courthouse’s first floor, beside the Circuit Clerk’s vaults. Her 1927 biography records that she was born in 1880 near Ewing, the daughter of George Young and Martha Seargeant; attended the Ewing schools and Ewing College; taught school; and served two years as a deputy clerk. She married William E. Runnels on December 23, 1906, and was widowed on December 3, 1918, with five children. She was elected Circuit Clerk in 1924 as a Democrat, by more than 1,000 votes, and was re-elected in 1928. The 1941 WPA county archives inventory records her term beginning in November 1924.",
+      "source": "1925–1926 Illinois Blue Book, p. 583; Chicago Daily News Almanac and Year-Book for 1926, p. 825; George Washington Smith, History of Illinois and Her People, Vol. 6 (1927), p. 175; 1941 WPA Inventory of the County Archives of Illinois, No. 28: Franklin County, pp. 78–90"
     },
     {
       "id": "sheriff-henry-dorris",
@@ -890,10 +912,13 @@
         "lampley",
         "city",
         "commission",
-        "government"
+        "government",
+        "city clerk",
+        "mitchell",
+        "jos"
       ],
-      "summary": "George N. Lampley was Mayor of Benton in 1925, serving 1923–1927 under the commission form of government. The Illinois Blue Book for 1923–1924 lists him as mayor alongside City Clerk J. E. Mitchell.",
-      "source": "Illinois Blue Book, 1923–1924, p. 535; The Political Graveyard (Benton, IL)"
+      "summary": "George N. Lampley was Mayor of Benton in 1925, serving 1923–1927 under the commission form of government. The 1925–1926 Illinois Blue Book (p. 607) lists Benton (1920 population 7,201) with Mayor George N. Lampley and City Clerk Jos. E. Mitchell, governed by a council. The Illinois Blue Book for 1923–1924 also lists him as mayor alongside City Clerk J. E. Mitchell.",
+      "source": "1925–1926 Illinois Blue Book, p. 607; Illinois Blue Book, 1923–1924, p. 535; The Political Graveyard (Benton, IL)"
     },
     {
       "id": "courthouse-succession",
@@ -1543,8 +1568,8 @@
         "distinct",
         "jl"
       ],
-      "summary": "502 Public Square is Browning-Threewitt Undertaking Co., whose partners included G. E. Browning and Threewitt. It is a different business from J. L. Browning’s Book Store in the Browning Building on the west side (placed at 505).",
-      "source": "1925–26 Scarab; June 1925 Benton Evening News"
+      "summary": "502 Public Square is Browning-Threewitt Undertaking Co., whose partners included G. E. Browning and Threewitt. It is a different business from J. L. Browning’s Book Store in the Browning Building on the west side (placed at 505). In W. H. Hoffmann’s 1921 Benton city directory (p. 108), J. L. Browning (Emma) is listed as proprietor of the Browning Book Store at “604 N Public Square,” with his home at 216 W. Webster av.; the same 1921 directory lists the Browning Bldg. as 601–606 W. Public Square. These are 1921 directory addresses, and the directory’s own “N” wording is kept as printed.",
+      "source": "1925–26 Scarab; June 1925 Benton Evening News; W. H. Hoffmann’s City Directory of Benton, Illinois, 1921, p. 108"
     },
     {
       "id": "christys-mrs-christy",
@@ -1668,6 +1693,216 @@
       "summary": "This north-up aerial photograph of the Public Square and downtown Benton was taken on July 6, 1938, for the Illinois State Geological Survey’s Illinois Historical Aerial Photographs (ILHAP) collection, frame BGM-1-99, scanned at 750 dpi. It is 1938 aerial reference evidence, not a 1925 photograph: it was made 13 years after 1925, so it is used only to check roof footprints, building masses, alleys, and the East Main corridor around the Square. The courthouse roof and the blocks ringing the Square are visible from above, along with the alleys behind the storefront rows. A wider downtown crop of the same frame shows the surrounding streets and blocks. It does not show 1925 storefront signs or occupants.",
       "source": "July 6, 1938 ISGS ILHAP aerial photograph, frame BGM-1-99 (750 dpi), north-up crops — 1938 reference, not 1925",
       "image": "archival/benton-square-aerial-1938.webp"
+    },
+    {
+      "id": "benton-city-officers-1925",
+      "title": "Benton city officers, 1925–1926 — Mayor George N. Lampley and City Clerk Jos. E. Mitchell",
+      "era": "1925",
+      "keywords": [
+        "mayor",
+        "lampley",
+        "city",
+        "clerk",
+        "mitchell",
+        "jos",
+        "officers",
+        "officials",
+        "city hall",
+        "7201",
+        "population"
+      ],
+      "summary": "The 1925–1926 Illinois Blue Book’s table of incorporated cities (p. 607) lists Benton, Franklin County, with a 1920 population of 7,201, Mayor George N. Lampley, City Clerk Jos. E. Mitchell, and a council form of government.",
+      "source": "1925–1926 Illinois Blue Book, p. 607"
+    },
+    {
+      "id": "directory-1921-square-addresses",
+      "title": "1921 Benton City Directory — Numbered Public Square Addresses",
+      "era": "pre-1925",
+      "keywords": [
+        "1921",
+        "directory",
+        "hoffmann",
+        "address",
+        "addresses",
+        "numbered",
+        "301",
+        "1108",
+        "1101",
+        "604",
+        "browning",
+        "campbell",
+        "first national",
+        "benton state",
+        "webster",
+        "hudson",
+        "groverman"
+      ],
+      "summary": "W. H. Hoffmann’s City Directory of Benton, Illinois, 1921, gives numbered Square addresses as of 1921 (not necessarily 1925): First National Bank, 301 N. Public Square (W. W. McFall, president; Geo. A. Powers, cashier), p. 119; Benton State Bank, 1108 E. Public Square (Robt. R. Ward, president; Carl Burkhart, cashier), p. 106; W. E. Campbell (Eugenie), hardware, stoves and furniture, 1101 Public Square, home 709 S. Main, p. 110; J. L. Browning (Emma), proprietor of the Browning Book Store, “604 N Public Square,” home 216 W. Webster av., p. 108. The same 1921 directory lists the Hudson Hotel, Walter C. Groverman, proprietor, at 1207 E. Public Square (p. 128), and Burkhart Shoe Store, Jean Burkhart, proprietor, at 1203 E. Public Square (p. 109). These 1921 addresses are dated evidence and are not treated as confirmed 1925 occupants.",
+      "source": "W. H. Hoffmann’s City Directory of Benton, Illinois, 1921, pp. 106, 108, 109, 110, 119 & 128"
+    },
+    {
+      "id": "benton-theatres-seating-1926",
+      "title": "Capitol and Star Theatres — Seating and Management (Film Year Book 1926)",
+      "era": "1925",
+      "keywords": [
+        "capitol",
+        "star",
+        "theatre",
+        "theater",
+        "seats",
+        "seating",
+        "1200",
+        "600",
+        "keigley",
+        "keig",
+        "reid",
+        "yemm",
+        "hayes",
+        "film",
+        "year",
+        "book"
+      ],
+      "summary": "The Film Daily Film Year Book 1926 (p. 503) lists Benton’s Capitol Theatre with 1,200 seats and the Star Theatre with 600 seats. The 1925 and 1926 Film Year Books list both houses under the Reid, Yemm & Hayes circuit. The 1925 Scarab (p. 133) advertises Reid, Yemm and Hayes Theatres, with the Capitol offering “Pictures, Vaudeville and Road Attractions” and the Star “Pictures Only,” and prints “Will Keigley, Mgr. (‘Just “Keig”’)” beneath the Star listing.",
+      "source": "Film Daily Film Year Book 1926, p. 503; Film Daily Film Year Book 1925, p. 536; 1925 Scarab, p. 133"
+    },
+    {
+      "id": "benton-dentists-1925",
+      "title": "Benton’s Dentists in Polk’s Dental Register, 1925",
+      "era": "1925",
+      "keywords": [
+        "dentist",
+        "dentists",
+        "dental",
+        "polk",
+        "brand",
+        "lester",
+        "elmer",
+        "campbell",
+        "dudley",
+        "mckee",
+        "pickard",
+        "stilley"
+      ],
+      "summary": "Polk’s Dental Register and Directory of the United States and Canada, 1925 (p. 246), lists six dentists under “BENTON, Franklin, 7,201”: Lester W. Brand, Elmer H. Campbell, Scott Everett Dudley, Wm. A. McKee, Jesse Lewis Pickard, and Chas. Norvin Stilley. The register gives no office addresses for them.",
+      "source": "Polk’s Dental Register and Directory of the United States and Canada, 1925, p. 246"
+    },
+    {
+      "id": "rollie-neunlist-bonded-attorney-1924",
+      "title": "Rollie E. Neunlist — Benton’s Bonded Attorney (Rand McNally, January 1924)",
+      "era": "pre-1925",
+      "keywords": [
+        "rollie",
+        "neunlist",
+        "attorney",
+        "lawyer",
+        "bonded",
+        "rand",
+        "mcnally",
+        "1924"
+      ],
+      "summary": "The Rand McNally list of bonded attorneys, January 1924 (p. 1910), names Rollie E. Neunlist as the bonded attorney for Benton, Franklin County. The list names one bonded attorney per town and gives no office address, so it does not place him in any Square building.",
+      "source": "Rand McNally Bankers Directory, January 1924, List of Bonded Attorneys, p. 1910"
+    },
+    {
+      "id": "mercantile-bank-closing-1927",
+      "title": "Mercantile Bank & Trust Co. — Closed September 30, 1927",
+      "era": "after-1925",
+      "keywords": [
+        "mercantile",
+        "bank",
+        "trust",
+        "closed",
+        "closing",
+        "1927",
+        "ohle",
+        "duncan",
+        "stegmeyer",
+        "woolard",
+        "pulverman",
+        "trobaugh",
+        "attorney"
+      ],
+      "summary": "Illinois Supreme Court and Appellate Court opinions record that the Mercantile Bank & Trust Co. of Benton was closed on September 30, 1927, by the Auditor of Public Accounts, with J. L. Ohle as receiver; it held $82,528.12 in state school funds connected with County Superintendent of Schools Elmer B. Swofford (The People v. Ohle, 345 Ill. 405, 1931). Duppe v. Duncan (277 Ill. App. 41, 1934) names director A. M. Duncan and tenants Stegmeyer-Woolard Drug Company — a corporation associated with G. S. Stegmeyer and F. W. (Ford) Woolard — and identifies attorneys Moses Pulverman and Frank E. Trobaugh.",
+      "source": "The People v. Ohle, 345 Ill. 405 (1931); Duppe v. Duncan, 277 Ill. App. 41 (1934); Robinson v. Bailey, 361 Ill. 458 (1935)"
+    },
+    {
+      "id": "corporations-1920-square",
+      "title": "1920 Illinois Corporation List — Public Square Addresses",
+      "era": "pre-1925",
+      "keywords": [
+        "1920",
+        "corporation",
+        "corporations",
+        "certified",
+        "list",
+        "center",
+        "dry",
+        "goods",
+        "501",
+        "crown",
+        "coal",
+        "fair",
+        "mining",
+        "burkitt",
+        "kimmel",
+        "abstract",
+        "swofford"
+      ],
+      "summary": "The Illinois Secretary of State’s Certified List of Domestic and Foreign Corporations for 1920 prints these Benton addresses: Center Dry Goods Company, 501 W. Side Square (p. 147); Crown Coal Mining Company, 101 Public Square (p. 230); Franklin County Fair, 601 Public Sq. (p. 344); Franklin County Mining Co., 1107 E. Square (p. 344); Benton Big Muddy Coal Company, Swofford Bldg., Public Sq. (p. 95); and Burkitt-Kimmel Abstract Co., Public Square (p. 126). These are 1920 corporation-list addresses, not confirmed 1925 occupants; for example, Center Dry Goods’ 1925 side and number were not printed in the verified 1925 record.",
+      "source": "Illinois Secretary of State, Certified List of Domestic and Foreign Corporations, 1920, pp. 95, 126, 147, 230 & 344"
+    },
+    {
+      "id": "corporations-1928-square",
+      "title": "1928 Illinois Corporation List — Public Square Addresses",
+      "era": "after-1925",
+      "keywords": [
+        "1928",
+        "corporation",
+        "corporations",
+        "certified",
+        "list",
+        "stegmeyer",
+        "woolard",
+        "1102",
+        "title",
+        "1204",
+        "seebers",
+        "906",
+        "cloak",
+        "suit",
+        "604",
+        "1108",
+        "brand"
+      ],
+      "summary": "The Illinois Secretary of State’s Certified List of Domestic and Foreign Corporations for 1928 prints these Benton addresses: Stegemeyer-Woolard Drug Company (spelling as printed), 1102 Public Sq. (p. 1426); Franklin County Title Company, 1204 Public Sq., president Marion M. Hart (p. 564); Seebers Stores, Incorporated, 906 S. E. Cor. Public Square (p. 1347); and Benton State Building Corporation, 1108 E. Sq., president Robt. R. Ward and secretary Carl Burkhart (p. 155). On p. 155, “604 W. Side Sq., Benton” is printed as the address of L. W. Brand, secretary, beside Benton’s Cloak and Suit Company, whose own printed address is 227 N. Genessee St., Waukegan. These are 1928 addresses, not confirmed 1925 occupants.",
+      "source": "Illinois Secretary of State, Certified List of Domestic and Foreign Corporations, 1928, pp. 155, 564, 1347 & 1426"
+    },
+    {
+      "id": "sanborn-1894-1915-continuity",
+      "title": "Earlier Sanborn Maps (1894, 1900, 1910, 1915) — Square Continuity",
+      "era": "pre-1925",
+      "keywords": [
+        "sanborn",
+        "1894",
+        "1900",
+        "1910",
+        "1915",
+        "jackson",
+        "saddlery",
+        "hudson",
+        "hotel",
+        "mccreery",
+        "capitol",
+        "elks",
+        "post office",
+        "masonic",
+        "opera",
+        "ioof",
+        "odd fellows",
+        "hall"
+      ],
+      "summary": "Benton’s earlier Sanborn fire insurance maps — April 1894, July 1900, June 1910, and November 1915 — trace the Square before 1925. A. D. Jackson’s saddlery on the southwest block and the Hudson House/Hotel on the east side appear in every edition from 1894 through 1925. In June 1910 the three-story Hotel McCreery stood on the south side east of S. Main; by November 1915 that site held a moving-pictures house, the forerunner of the Capitol Theatre. In 1894 and 1900 the I.O.O.F. Hall was upstairs on the north side, and the south side held a Masonic Hall (3rd floor) and an Opera Hall (2nd floor); by 1910–1915 the Opera House was on the northwest block facing N. Main, and the 1915 map labels a Public Hall and lodge rooms on the south side. The November 1915 map shows the Post Office on N. Main with the Elks lodge. These map labels describe their own years, not 1925 occupants.",
+      "source": "Sanborn Fire Insurance Maps of Benton, Illinois: April 1894, July 1900, June 1910, and November 1915 (Library of Congress)"
     }
   ]
 }

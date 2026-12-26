@@ -33,7 +33,7 @@ export interface NpcSpec {
   /** Vintage dialogue portrait under public/portraits/. */
   portrait?: string;
   /** 'archival' = real historical photograph; 'portrait' = illustrated 1925-style portrait (not a photo of the person). */
-  portraitKind?: 'archival' | 'portrait' | 'illustrated';
+  portraitKind?: 'archival' | 'portrait' | 'illustrated' | 'likeness';
   /** Only visible during Golden Hour / 1925 Evening (hidden in bright daylight). */
   duskOnly?: boolean;
   /** Alternate stationary post during Golden Hour / 1925 Evening. */
@@ -585,11 +585,11 @@ export const INTERIOR_NPCS: NpcSpec[] = [
   },
   {
     id: 'circuit_clerk',
-    gender: 'male',
-    portrait: 'portraits/clerk.webp',
-    portraitKind: 'portrait',
-    name: 'Deputy Circuit Clerk',
-    role: 'Circuit Clerk Mary Y. Runnels’s Office · First Floor East',
+    gender: 'female',
+    portrait: 'portraits/mary-runnels.webp',
+    portraitKind: 'likeness',
+    name: 'Mary Y. Runnels',
+    role: 'Circuit Clerk · 1925',
     x: 15.6,
     z: -20.8,
     y: 0,

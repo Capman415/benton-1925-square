@@ -1904,12 +1904,12 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         glasses: true,
       };
     case 'circuit_clerk':
+      // Circuit Clerk Mary Y. Runnels (born 1880): mid-40s woman in a dark tailored 1925 suit, neat upswept hair.
       return {
-        model: 'waistcoat-04',
-        coat: 0x363430,
-        tintStrength: 0.25,
+        model: 'woman-suit-03',
+        coat: 0x2b2a30,
+        tintStrength: 0.55,
         hat: 'none',
-        glasses: true,
       };
     case 'court_judge':
       return {

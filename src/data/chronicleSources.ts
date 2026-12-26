@@ -84,6 +84,14 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
     patterns: [/America’s Deadliest Twister/],
   },
 
+  {
+    id: 'smith-illinois-1927',
+    category: 'Books & County Histories',
+    citation: 'George Washington Smith, History of Illinois and Her People, Vol. 6 (1927), p. 175 — biography of Circuit Clerk Mary Y. Runnels',
+    links: [{ label: 'p. 175 (Internet Archive)', url: 'https://archive.org/details/historyofillinoi06smit/page/175/mode/1up' }],
+    patterns: [/History of Illinois and Her People/],
+  },
+
   // ---- Newspapers & Periodicals ----
   {
     id: 'benton-evening-news-1925',
@@ -142,6 +150,17 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
     patterns: [/Southern Illinoisan/],
   },
 
+  {
+    id: 'chicago-daily-news-almanac-1926',
+    category: 'Newspapers & Periodicals',
+    citation: 'Chicago Daily News Almanac and Year-Book for 1926, “Illinois County Officers,” pp. 825–826',
+    links: [
+      { label: 'p. 825 (Internet Archive)', url: 'https://archive.org/details/chicagodailynews0000jame/page/825/mode/1up' },
+      { label: 'p. 826 (Internet Archive)', url: 'https://archive.org/details/chicagodailynews0000jame/page/826/mode/1up' },
+    ],
+    patterns: [/Chicago Daily News Almanac/],
+  },
+
   // ---- Sanborn Maps & Official State Records ----
   {
     id: 'sanborn-1925',
@@ -155,13 +174,18 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
     category: 'Sanborn Maps & Official State Records',
     citation: 'Sanborn Fire Insurance Map of Benton, Illinois, June 1910 (Illinois Digital Archives)',
     links: [{ label: 'Illinois Digital Archives', url: 'https://digital.library.illinois.edu/items/bf7062a0-c451-0133-1d17-0050569601ca-c' }],
-    patterns: [/June 1910 Sanborn/],
+    patterns: [/June 1910 Sanborn/, /June 1910/],
   },
   {
     id: 'blue-book-1925',
     category: 'Sanborn Maps & Official State Records',
-    citation: 'Illinois Blue Book, 1925–1926 (Illinois Secretary of State)',
-    links: [{ label: 'HathiTrust catalog', url: 'https://catalog.hathitrust.org/Record/000051485' }],
+    citation: 'Illinois Blue Book, 1925–1926 (Illinois Secretary of State), pp. 583, 607 & 676',
+    links: [
+      { label: 'HathiTrust catalog', url: 'https://catalog.hathitrust.org/Record/000051485' },
+      { label: 'p. 583, Franklin County officers', url: 'https://www.idaillinois.org/digital/collection/bb/id/6138/' },
+      { label: 'p. 607, Benton city officers', url: 'https://www.idaillinois.org/digital/collection/bb/id/6163/' },
+      { label: 'p. 676, Second Circuit judges', url: 'https://www.idaillinois.org/digital/collection/bb/id/6236/' },
+    ],
     patterns: [/1925–1926 Illinois Blue Book/],
   },
   {
@@ -214,6 +238,88 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
     links: [],
     note: 'Project research records; the underlying Sanborn map, Scarab yearbooks, and Benton Evening News are linked in this directory.',
     patterns: [/Benton Public Square (building record|courthouse record|neighbor records)/],
+  },
+
+  {
+    id: 'directory-1921-benton',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'W. H. Hoffmann’s City Directory of Benton, Illinois, 1921 (AHGP page scans) — 1921 addresses, not 1925',
+    links: [
+      { label: '1921 directory index', url: 'https://ahgp.org/il/franklin/bcd1921.html' },
+      { label: 'p. 106, Benton State Bank', url: 'https://ahgp.org/il/franklin/bcd1921-106.JPG' },
+      { label: 'p. 108, J. L. Browning', url: 'https://ahgp.org/il/franklin/bcd1921-108.JPG' },
+      { label: 'p. 110, W. E. Campbell', url: 'https://ahgp.org/il/franklin/bcd1921-110.JPG' },
+      { label: 'p. 119, First National Bank', url: 'https://ahgp.org/il/franklin/bcd1921-119.JPG' },
+      { label: 'p. 128, Hudson Hotel', url: 'https://ahgp.org/il/franklin/bcd1921-128.JPG' },
+    ],
+    patterns: [/City Directory of Benton, Illinois, 1921/],
+  },
+  {
+    id: 'corporations-1920',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Illinois Secretary of State, Certified List of Domestic and Foreign Corporations, 1920 — 1920 addresses, not 1925',
+    links: [
+      { label: 'p. 147, Center Dry Goods', url: 'https://archive.org/details/certifiedlistdo00unkngoog/page/147/mode/1up' },
+      { label: 'p. 344, Franklin County Fair & Mining Co.', url: 'https://archive.org/details/certifiedlistdo00unkngoog/page/344/mode/1up' },
+    ],
+    patterns: [/Certified List of Domestic and Foreign Corporations, 1920/],
+  },
+  {
+    id: 'corporations-1928',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Illinois Secretary of State, Certified List of Domestic and Foreign Corporations, 1928 — 1928 addresses, not 1925',
+    links: [
+      { label: 'p. 155 (page image)', url: 'https://archive.org/download/certifiedlistofd1928unse/page/n158.jpg' },
+      { label: 'p. 564, Franklin County Title Co.', url: 'https://archive.org/details/certifiedlistofd1928unse/page/564/mode/1up' },
+      { label: 'p. 1347, Seebers Stores', url: 'https://archive.org/details/certifiedlistofd1928unse/page/1347/mode/1up' },
+      { label: 'p. 1426, Stegemeyer-Woolard Drug Co.', url: 'https://archive.org/details/certifiedlistofd1928unse/page/1426/mode/1up' },
+    ],
+    patterns: [/Certified List of Domestic and Foreign Corporations, 1928/],
+  },
+  {
+    id: 'polks-dental-1925',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Polk’s Dental Register and Directory of the United States and Canada, 1925, p. 246',
+    links: [{ label: 'p. 246 (Internet Archive)', url: 'https://archive.org/details/polksdentalregis00polk/page/246/mode/1up' }],
+    patterns: [/Polk’s Dental Register/],
+  },
+  {
+    id: 'rand-mcnally-attorneys-1924',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Rand McNally Bankers Directory, January 1924, List of Bonded Attorneys, p. 1910',
+    links: [{ label: 'FRASER, January 1924 attorneys list', url: 'https://fraser.stlouisfed.org/title/rand-mcnally-bankers-directory-105/january-1924-598585/content/fulltext/rmbd_192401_11_randmcnallylistofbondedattorneys' }],
+    patterns: [/Rand McNally Bankers Directory, January 1924/],
+  },
+  {
+    id: 'film-year-book',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Film Daily Film Year Book, 1925 (p. 536) and 1926 (p. 503) — Benton theatre listings',
+    links: [
+      { label: '1926, p. 503 (Internet Archive)', url: 'https://archive.org/details/filmdailyyearboo00wids_0/page/503/mode/1up' },
+      { label: '1925, p. 536 (Internet Archive)', url: 'https://archive.org/details/filmdailyyearboo00wids/page/536/mode/1up' },
+    ],
+    patterns: [/Film Daily Film Year Book/],
+  },
+  {
+    id: 'sanborn-1894',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Sanborn Fire Insurance Map of Benton, Illinois, April 1894 (Library of Congress)',
+    links: [{ label: 'Library of Congress', url: 'https://www.loc.gov/item/sanborn01733_001/' }],
+    patterns: [/April 1894/],
+  },
+  {
+    id: 'sanborn-1900',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Sanborn Fire Insurance Map of Benton, Illinois, July 1900 (Library of Congress)',
+    links: [{ label: 'Library of Congress', url: 'https://www.loc.gov/item/sanborn01733_002/' }],
+    patterns: [/July 1900/],
+  },
+  {
+    id: 'sanborn-1915',
+    category: 'Sanborn Maps & Official State Records',
+    citation: 'Sanborn Fire Insurance Map of Benton, Illinois, November 1915 (Library of Congress)',
+    links: [{ label: 'Library of Congress', url: 'https://www.loc.gov/item/sanborn01733_004/' }],
+    patterns: [/November 1915/],
   },
 
   // ---- Postcards, Yearbooks & Photographs ----
@@ -283,8 +389,9 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
     links: [
       { label: 'Duppe v. Duncan (Caselaw Access Project)', url: 'https://static.case.law/ill-app/277/case-pdfs/0041-01.pdf' },
       { label: 'Robinson v. Bailey (Justia)', url: 'https://law.justia.com/cases/illinois/supreme-court/1935/361-ill-458.html' },
+      { label: 'The People v. Ohle (Justia)', url: 'https://law.justia.com/cases/illinois/supreme-court/1931/345-ill-405.html' },
     ],
-    patterns: [/Duppe v\. Duncan/, /Robinson v\. Bailey/],
+    patterns: [/Duppe v\. Duncan/, /Robinson v\. Bailey/, /People v\. Ohle/],
   },
   {
     id: 'american-legion-post-280',

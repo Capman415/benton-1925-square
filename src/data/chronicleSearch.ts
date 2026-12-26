@@ -7,6 +7,7 @@
  */
 import chronicleData from './benton-chronicle.json';
 import { isSourcesQuery } from './chronicleSources';
+import { buildBrowse, detectBrowseView, BROWSE_SUGGESTIONS, type BrowseGroup, type BrowseView } from './chronicleBrowse';
 
 export type ChronicleEra = 'pre-1925' | '1925' | 'after-1925';
 
@@ -25,14 +26,19 @@ export interface ChronicleResult {
   matched: boolean;
   answer: string;
   entries: ChronicleEntry[];
-  /** 'sources' when the visitor asked for the full archival source directory. */
-  kind?: 'sources';
+  /** 'sources' for the archival source directory; 'browse' for a full directory or timeline view. */
+  kind?: 'sources' | 'browse';
+  browseView?: BrowseView;
+  browseTitle?: string;
+  groups?: BrowseGroup[];
+  /** Closest verified topics offered with the honest fallback. */
+  suggestions?: string[];
 }
 
 export const CHRONICLE_ENTRIES: ChronicleEntry[] = (chronicleData as { entries: ChronicleEntry[] }).entries;
 
 export const CHRONICLE_FALLBACK =
-  "I don't have a verified record on that yet—as we digitize more Benton history, I'll learn it!";
+  'We don’t have a verified record on that in the vaults yet. As more Benton records are gathered, I’ll be glad to share them. Meanwhile, here are some records we do have:';
 
 const STOP_WORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'of', 'to', 'in', 'on', 'at', 'for', 'by', 'with', 'from', 'as', 'is', 'was',
@@ -126,6 +132,19 @@ function prefixMatch(a: string, set: Set<string>): boolean {
 const AFTER_HINTS = /\b(after|later|became|become|eventually|now|today|closed|demolished|whatever happened|what happened)\b/i;
 const BEFORE_HINTS = /\b(before|earlier|previous|prior|pre-?1912|old)\b/i;
 
+
+/** Suggest the closest verified topics for an unrecorded question. */
+function closestSuggestions(question: string): string[] {
+  const n = question.toLowerCase();
+  const picks: string[] = [];
+  if (/\b(who|person|people|family|lived|born|died)\b/.test(n)) picks.push('Citizens & Families');
+  if (/\b(store|shop|business|building|square)\b/.test(n)) picks.push('Square Stores');
+  if (/\b(officer|official|sheriff|judge|clerk|mayor)\b/.test(n)) picks.push('1925 County Officers');
+  if (/\b(when|year|decade|event|history|\d{4})\b/.test(n)) picks.push('Benton Timeline (1841–2020s)');
+  for (const s of BROWSE_SUGGESTIONS) if (!picks.includes(s)) picks.push(s);
+  return picks.slice(0, 5);
+}
+
 /**
  * Search the Living Benton Chronicle. Returns the best verified entries and a
  * storyteller answer with source citations, or the polite fallback when nothing matches.
@@ -140,8 +159,21 @@ export function queryChronicle(question: string): ChronicleResult {
       entries: [],
     };
   }
+  const browse = detectBrowseView(q);
+  if (browse) {
+    const view = buildBrowse(browse, q);
+    return {
+      matched: view.groups.length > 0,
+      kind: 'browse',
+      browseView: view.view,
+      browseTitle: view.title,
+      answer: view.intro,
+      entries: [],
+      groups: view.groups,
+    };
+  }
   const qTokens = tokens(q);
-  if (qTokens.length === 0) return { matched: false, answer: CHRONICLE_FALLBACK, entries: [] };
+  if (qTokens.length === 0) return { matched: false, answer: CHRONICLE_FALLBACK, entries: [], suggestions: BROWSE_SUGGESTIONS };
 
   const expanded = new Map<string, number>();
   for (const t of qTokens) expanded.set(t, 1);
@@ -179,7 +211,10 @@ export function queryChronicle(question: string): ChronicleResult {
     .filter((s) => s.directHits > 0 && s.score >= 2.6)
     .sort((a, b) => b.score - a.score);
 
-  if (scored.length === 0) return { matched: false, answer: CHRONICLE_FALLBACK, entries: [] };
+  // A match that rests only on the town name "Lincoln" (Lincoln School, Abraham Lincoln film) is not a record of the person asked about.
+  const asksLincolnPerson = /\babraham lincoln\b|\bpresident lincoln\b/.test(q.toLowerCase());
+  const lincolnOnly = asksLincolnPerson && scored.every((sc) => !/abraham lincoln/i.test(sc.ix.entry.title));
+  if (scored.length === 0 || lincolnOnly) return { matched: false, answer: CHRONICLE_FALLBACK, entries: [], suggestions: closestSuggestions(q) };
 
   const best = scored[0].score;
   const picked = scored.filter((s) => s.score >= best * 0.62).slice(0, 3).map((s) => s.ix.entry);

@@ -17,6 +17,22 @@ export interface InteriorViewpoint {
   pitch: number;
 }
 
+/**
+ * Keep floating NPC name banners inside the screen on narrow / portrait viewports.
+ * The banner sprite is 6.8 ft wide in world units; on a phone held upright the horizontal
+ * field of view is much narrower, so the banner is scaled down (never up) to fit ~90% of the width.
+ */
+function fitLabelToViewport(label: THREE.Sprite, distance: number): void {
+  const aspect = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerWidth / window.innerHeight : 1.6;
+  const vFov = (68 * Math.PI) / 180; // matches the main camera's vertical field of view
+  const visibleWidth = 2 * Math.max(1, distance) * Math.tan(vFov / 2) * aspect;
+  const maxWidth = visibleWidth * 0.9;
+  const baseW = 6.8;
+  const baseH = 1.7;
+  const k = Math.min(1, maxWidth / baseW);
+  label.scale.set(baseW * k, baseH * k, 1);
+}
+
 export const INTERIOR_EYE_H = 5.6;
 
 export const INTERIOR_VIEWS: InteriorViewpoint[] = [
@@ -578,6 +594,7 @@ export class CourthouseInterior {
         npc.group.rotation.y = npc.yaw;
       }
       npc.label.visible = near && d < 16;
+      if (npc.label.visible) fitLabelToViewport(npc.label, Math.hypot(d, INTERIOR_EYE_H - (ny + 7.2)));
       tickSkeletalRig(npc.rig, dt, false, npc.x, ny, npc.z);
     }
   }

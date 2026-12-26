@@ -882,16 +882,33 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   circuit_clerk: {
     root: {
       id: 'root',
-      text: 'Circuit Clerk’s Office—Circuit Clerk Mary Y. Runnels heads this office. We maintain the Second Judicial Circuit court dockets, civil filings, probate orders, and jury venires for Franklin County. Upstairs is the grand Court Room.',
+      text: 'Good day, and welcome to the Circuit Clerk’s Office. I’m Mary Y. Runnels, Franklin County’s Circuit Clerk and Recorder. The voters elected me in 1924 as a Democrat, by more than a thousand votes. I keep the Second Judicial Circuit’s court dockets, civil filings, and decrees right here on the east side of the first floor.',
+      choices: [
+        { label: 'Tell me about your path to this office', nextId: 'story' },
+        { label: 'What cases are on the 1925 docket?', nextId: 'docket' },
+        { label: 'What’s kept in your east vaults?', nextId: 'vaults' },
+        { label: 'How do I get up to the Court Room?', nextId: 'stairs' },
+      ],
+    },
+    story: {
+      id: 'story',
+      text: 'I was born in 1880, out near Ewing, the daughter of George Young and Martha Seargeant. I went to the Ewing schools and Ewing College, taught school, and served two years as a deputy clerk. I married William E. Runnels on December 23, 1906. He passed away on December 3, 1918, and left me with our five children. In 1924 the people of Franklin County elected me Circuit Clerk, and I’ve kept these records ever since.',
       choices: [
         { label: 'What cases are on the 1925 docket?', nextId: 'docket' },
-        { label: 'How do I get up to the Court Room?', nextId: 'stairs' },
-        { label: 'What’s in your east vaults?', nextId: 'vaults' },
+        { label: 'Back to other topics', nextId: 'root' },
       ],
     },
     docket: {
       id: 'docket',
-      text: 'A steady mix of civil property disputes, coal-company right-of-way filings, and Prohibition liquor cases. When Circuit Court is in session, attorneys from First National Bank and the Ward Building keep this counter crowded all morning.',
+      text: 'The Second Judicial Circuit docket keeps us busy: civil property disputes, coal-company right-of-way filings, and Prohibition liquor cases. When Circuit Court is in session upstairs before Judge Charles H. Miller, attorneys from the First National Bank Building and the Ward Building keep this counter crowded all morning.',
+      choices: [
+        { label: 'What’s kept in your east vaults?', nextId: 'vaults' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    vaults: {
+      id: 'vaults',
+      text: 'Our South and East Vaults hold bound judgment dockets, court decrees, and estate files. The East Vault sits inside the projecting east wing of the courthouse, with a fourteen-foot ceiling and thick brick walls to keep every docket dry and fireproof. Across the hall, in the County Clerk’s vaults — the Records Room — you’ll find The Town Chronicler, who can tell you the stories behind Benton’s old records.',
       choices: [
         { label: 'How do I reach the Court Room?', nextId: 'stairs' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -899,16 +916,9 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     stairs: {
       id: 'stairs',
-      text: 'Head back out to the south end of the central hall—either of the twin cast-iron spiral staircases takes you straight up to the second-floor landing and the double doors of the Circuit Court Room.',
+      text: 'Head back out to the south end of the central hall. Either of the twin cast-iron spiral staircases takes you straight up to the second-floor landing and the double doors of the Circuit Court Room, where the Second Judicial Circuit holds court.',
       choices: [
-        { label: 'What’s on the 1925 docket?', nextId: 'docket' },
-        { label: 'Back to other topics', nextId: 'root' },
-      ],
-    },
-    vaults: {
-      id: 'vaults',
-      text: 'Our South and East Vaults hold bound judgment dockets, court decrees, and estate files. The East Vault sits inside the projecting east wing of the courthouse—fourteen-foot ceiling and thick brick walls to keep every docket dry and fireproof.',
-      choices: [
+        { label: 'Tell me about your path to this office', nextId: 'story' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },

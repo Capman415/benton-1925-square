@@ -6,7 +6,8 @@ import { archivalPhotos, evidenceLabel, type ArchivalPhoto, type BuildingSpec } 
 import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from '../scene/atmosphere';
-import { queryChronicle, type ChronicleResult } from '../data/chronicleSearch';
+import { queryChronicle, type ChronicleEntry, type ChronicleResult } from '../data/chronicleSearch';
+import { chronicleEntryById } from '../data/chronicleBrowse';
 import {
   CHRONICLE_SOURCES,
   SOURCE_CATEGORIES,
@@ -35,6 +36,29 @@ function citationLinksHtml(citation: string): string {
   }
   if (links.length === 0) return '';
   return `<p class="chronicler-links"><span class="chronicler-links-label">View online:</span> ${links.map(sourceLinkHtml).join(' <span class="chronicler-sep">·</span> ')}</p>`;
+}
+
+
+/** Grouped directory or chronological timeline returned by a browse query. */
+function browseHtml(result: ChronicleResult): string {
+  const groups = (result.groups ?? [])
+    .map((g) => {
+      const items = g.items
+        .map((item) => {
+          const refs = item.refs.map((id) => chronicleEntryById(id)).filter((e): e is ChronicleEntry => Boolean(e));
+          const sources = [...new Set(refs.map((e) => e.source))];
+          const when = item.when ? `<span class="chronicler-when">${escapeHtml(item.when)}</span> ` : '';
+          const detail = item.detail ? `<p>${escapeHtml(item.detail)}</p>` : '';
+          const src = sources.length
+            ? `<p class="chronicler-source"><strong>Source:</strong> ${sources.map(escapeHtml).join('; ')}</p>${sources.map(citationLinksHtml).join('')}`
+            : '';
+          return `<li class="chronicler-browse-item">${when}<strong>${escapeHtml(item.name)}</strong>${detail}${src}</li>`;
+        })
+        .join('');
+      return `<section class="chronicler-browse-group"><h3>${escapeHtml(g.title)} <span class="chronicler-count">${g.items.length}</span></h3><ul>${items}</ul></section>`;
+    })
+    .join('');
+  return `<h3 class="chronicler-browse-title">${escapeHtml(result.browseTitle ?? '')}</h3><p class="chronicler-text">${escapeHtml(result.answer)}</p><div class="chronicler-browse">${groups}</div>`;
 }
 
 function directorySourceHtml(src: ChronicleSource): string {
@@ -439,9 +463,9 @@ export class Hud {
       const portraitHtml = npc.portrait
         ? `<figure class="portrait-card">
             <div class="portrait-frame">
-              <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="${npc.portraitKind === 'archival' ? 'Archival photograph of' : 'Illustrated 1925-style portrait of'} ${npc.name}" width="256" height="320" decoding="async" />
+              <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="${npc.portraitKind === 'archival' ? 'Archival photograph of' : npc.portraitKind === 'likeness' ? '1925 period likeness of' : 'Illustrated 1925-style portrait of'} ${npc.name}" width="256" height="320" decoding="async" />
             </div>
-            <figcaption class="portrait-tag">${npc.portraitKind === 'archival' ? 'Archival Photo' : '1925 Portrait'}</figcaption>
+            <figcaption class="portrait-tag">${npc.portraitKind === 'archival' ? 'Archival Photo' : npc.portraitKind === 'likeness' ? '1925 Period Likeness' : '1925 Portrait'}</figcaption>
           </figure>`
         : '';
       this.dialogueEl.innerHTML = `
@@ -502,14 +526,21 @@ export class Hud {
   /** The Town Chronicler Q&A drawer: local, zero-API search over the Living Benton Chronicle. */
   openChronicler(npc: NpcSpec): void {
     this.closeInspect();
-    const chips = [
-      'Who was Circuit Clerk in 1925?',
-      'What happened to the Malkovich family?',
-      'Whatever happened to the Capitol Theatre?',
-      'Tell me about the 1925 tornado',
-      'What stood here before the 1912 Courthouse?',
+    const browseChips = [
+      'Citizens & Families',
+      'Square Stores',
+      '1925 County Officers',
+      'Benton Timeline (1841–2020s)',
       'Show all sources',
     ];
+    const storyChips = [
+      'Who was Circuit Clerk Mary Y. Runnels?',
+      'Tell me about the 1925 tornado',
+      'Whatever happened to the Capitol Theatre?',
+      'Tell me about the 1875 Courthouse',
+    ];
+    const chipHtml = (c: string, browse: boolean) =>
+      `<button type="button" class="chronicler-chip${browse ? ' chronicler-chip-browse' : ''}${c === 'Show all sources' ? ' chronicler-chip-sources' : ''}" data-question="${c.replace(/"/g, '&quot;')}">${c}</button>`;
     const portraitHtml = npc.portrait
       ? `<figure class="portrait-card">
             <div class="portrait-frame">
@@ -528,8 +559,11 @@ export class Hud {
         </div>
         <button type="button" class="drawer-close" data-close="dialogue">Close</button>
       </div>
-      <div class="chronicler-chips" aria-label="Starter questions">
-        ${chips.map((c) => `<button type="button" class="chronicler-chip${c === 'Show all sources' ? ' chronicler-chip-sources' : ''}" data-question="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
+      <div class="chronicler-chips" aria-label="Browse the vaults">
+        ${browseChips.map((c) => chipHtml(c, true)).join('')}
+      </div>
+      <div class="chronicler-chips chronicler-chips-stories" aria-label="Favorite stories">
+        ${storyChips.map((c) => chipHtml(c, false)).join('')}
       </div>
       <form class="chronicler-form" autocomplete="off">
         <input type="text" class="chronicler-input" name="question" maxlength="200" placeholder="Ask The Town Chronicler a question…" aria-label="Ask The Town Chronicler a question" />
@@ -560,8 +594,13 @@ export class Hud {
       let body: string;
       if (result.kind === 'sources') {
         body = `<p class="chronicler-text">${escapeHtml(result.answer)}</p>${sourceDirectoryHtml()}`;
+      } else if (result.kind === 'browse' && result.groups) {
+        body = browseHtml(result);
       } else if (!result.matched) {
-        body = `<p class="chronicler-text">${escapeHtml(result.answer)}</p>`;
+        const sugg = (result.suggestions ?? [])
+          .map((c) => `<button type="button" class="chronicler-chip chronicler-chip-browse" data-question="${c.replace(/"/g, '&quot;')}">${escapeHtml(c)}</button>`)
+          .join('');
+        body = `<p class="chronicler-text">${escapeHtml(result.answer)}</p>${sugg ? `<div class="chronicler-chips chronicler-suggestions">${sugg}</div>` : ''}`;
       } else {
         const cards = result.entries
           .map((e) => {
