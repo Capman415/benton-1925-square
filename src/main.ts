@@ -8,6 +8,7 @@ import {
 } from './scene/courthouseInterior';
 import { PlayerRig } from './controls/player';
 import { Hud } from './ui/hud';
+import { ARCHIVAL_STATIONS, type ArchivalStationId } from './scene/archivalStations';
 import { LANDMARKS } from './data/landmarks';
 import { buildingById } from './data/buildings';
 import { INTERIOR_NPCS, NPCS, type NpcSpec } from './data/npcs';
@@ -242,11 +243,18 @@ function updateHover(now: number): void {
       const hits = hoverRaycaster.intersectObjects(interior.pickables, true);
       let interiorKind: CursorKind = null;
       let interiorNpcId: string | null = null;
+      let interiorStation: ArchivalStationId | null = null;
       for (const hit of hits) {
         if (!isEffectivelyVisible(hit.object)) continue;
         let obj: THREE.Object3D | null = hit.object;
         let found = false;
         while (obj) {
+          if (obj.userData.archivalStation) {
+            interiorKind = 'inspect';
+            interiorStation = obj.userData.archivalStation as ArchivalStationId;
+            found = true;
+            break;
+          }
           if (obj.userData.familyLineages) {
             interiorKind = 'inspect';
             found = true;
@@ -273,7 +281,7 @@ function updateHover(now: number): void {
       const interiorNpc = interiorNpcId ? INTERIOR_NPCS.find((n) => n.id === interiorNpcId) : undefined;
       hud.setHoverPill(
         interiorKind === 'inspect'
-          ? `Benton Family Lineages — ${coarseInterior ? 'Tap' : 'Click'} to view`
+          ? `${interiorStation ? ARCHIVAL_STATIONS[interiorStation].title : 'Benton Family Lineages'} — ${coarseInterior ? 'Tap' : 'Click'} to view`
           : interiorKind === 'door'
           ? `Exit to Public Square — ${coarseInterior ? 'Tap' : 'Click'} the doors`
           : interiorKind === 'talk' && interiorNpc
@@ -396,6 +404,8 @@ function exitCourthouse(side: CourthouseSide = nearestInteriorExitSide()): void 
   if (!inInterior) return;
   inInterior = false;
   hud.familyLineages.close();
+  hud.archivalStations.photos.close();
+  hud.archivalStations.records.close();
   clearHover();
   camera.near = 0.25;
   camera.far = 4200;
@@ -414,6 +424,8 @@ function leaveInterior(): void {
   if (!inInterior) return;
   inInterior = false;
   hud.familyLineages.close();
+  hud.archivalStations.photos.close();
+  hud.archivalStations.records.close();
   clearHover();
   camera.near = 0.25;
   camera.far = 4200;
@@ -593,6 +605,12 @@ function findNearestPedestrian(maxDist: number): Pedestrian | null {
 }
 
 window.addEventListener('keydown', (e) => {
+  for (const station of Object.values(hud.archivalStations)) {
+    if (station.isOpen) {
+      if (e.code === 'Escape') station.escape();
+      return;
+    }
+  }
   if (hud.familyLineages.isOpen) {
     if (e.code === 'Escape') hud.familyLineages.close();
     return;
@@ -664,6 +682,16 @@ canvas.addEventListener('pointerup', (e) => {
       if (!isEffectivelyVisible(hit.object)) continue;
       let obj: THREE.Object3D | null = hit.object;
       while (obj) {
+        if (obj.userData.archivalStation) {
+          player.exitLock();
+          clearHover();
+          hud.closeDialogue();
+          hud.closeInspect();
+          hud.toggleHelp(false);
+          hud.toggleSettings(false);
+          hud.archivalStations[obj.userData.archivalStation as ArchivalStationId].open();
+          return;
+        }
         if (obj.userData.familyLineages) {
           player.exitLock();
           clearHover();
@@ -835,6 +863,7 @@ declare global {
       getCruisingCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
       getParkedCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
       soundStatus: () => Record<string, unknown>;
+      archivalStationsScreen: () => Record<string, { x: number; y: number; left: number; right: number; top: number; bottom: number; visible: boolean } | null>;
       familyChartScreen: () => { x: number; y: number; corners: { x: number; y: number }[]; visible: boolean } | null;
     };
   }
@@ -939,6 +968,51 @@ window.__benton = {
       corners: [project(-3.3, 2.475), project(3.3, 2.475), project(3.3, -2.475), project(-3.3, -2.475)],
       visible: inInterior && isEffectivelyVisible(face),
     };
+  },
+  archivalStationsScreen: () => {
+    const out: Record<string, { x: number; y: number; left: number; right: number; top: number; bottom: number; visible: boolean } | null> = {};
+    camera.updateMatrixWorld(true);
+    for (const id of ['photos', 'records', 'chronicler']) {
+      let obj: THREE.Object3D | undefined;
+      if (id === 'chronicler') {
+        interior.scene.traverse((o) => {
+          if (!obj && o.userData.npcId === 'town_chronicler') obj = o;
+        });
+      } else {
+        obj = interior.scene.getObjectByName('archival-station-' + id);
+      }
+      if (!obj) {
+        out[id] = null;
+        continue;
+      }
+      obj.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      obj.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh && !(o as THREE.Sprite).isSprite && isEffectivelyVisible(o)) {
+          mesh.geometry.computeBoundingBox();
+          if (mesh.geometry.boundingBox) box.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
+        }
+      });
+      const pts: THREE.Vector3[] = [];
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+        pts.push(new THREE.Vector3(x, y, z).project(camera));
+      }
+      const xs = pts.map((p) => (p.x + 1) / 2 * window.innerWidth);
+      const ys = pts.map((p) => (1 - p.y) / 2 * window.innerHeight);
+      const c = new THREE.Vector3();
+      const plaque = obj.getObjectByName('archival-station-' + id + '-plaque');
+      if (plaque) plaque.getWorldPosition(c);
+      else box.getCenter(c);
+      c.project(camera);
+      out[id] = {
+        x: (c.x + 1) / 2 * window.innerWidth,
+        y: (1 - c.y) / 2 * window.innerHeight,
+        left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys),
+        visible: inInterior && isEffectivelyVisible(obj),
+      };
+    }
+    return out;
   },
   soundStatus: () => soundscape.status(),
 };

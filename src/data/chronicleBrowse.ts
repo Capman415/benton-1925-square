@@ -116,7 +116,7 @@ const CITIZENS: BrowseGroup[] = [
       { name: 'Wm. A. McKee', detail: 'Dentist (Polk’s Dental Register, 1925, p. 246).', refs: ['benton-dentists-1925'] },
       { name: 'Jesse Lewis Pickard', detail: 'Dentist, First National Bank Building Suite 417 (1925); Polk’s Dental Register, 1925.', refs: ['benton-dentists-1925', 'first-national-bank-upstairs-directory'] },
       { name: 'Chas. Norvin Stilley', detail: 'Dentist, First National Bank Building Suite 508 (1925); Polk’s Dental Register, 1925.', refs: ['benton-dentists-1925', 'first-national-bank-upstairs-directory'] },
-      { name: 'W. P. Seeber', detail: 'Attorney, First National Bank Building Suite 203 (1925).', refs: ['first-national-bank-upstairs-directory'] },
+      { name: 'W. P. Seeber', detail: 'Attorney, First National Bank Building Suite 203 (1925). Married Elfie May Harrison on May 22, 1899. The official record of William Peyton Seeber’s death on Feb. 14, 1926, in Chicago is the likely match.', refs: ['first-national-bank-upstairs-directory', 'records-seeber-family'] },
       { name: 'Logan', detail: 'Attorney, First National Bank Building Suite 210 (1925).', refs: ['first-national-bank-upstairs-directory'] },
       { name: 'The Hickmans', detail: 'Attorneys, First National Bank Building Suites 403/404 (1925).', refs: ['first-national-bank-upstairs-directory'] },
       { name: 'Pulverman & Cantrell', detail: 'Attorneys, First National Bank Building Suite 605 (1925).', refs: ['first-national-bank-upstairs-directory'] },
@@ -148,7 +148,7 @@ const CITIZENS: BrowseGroup[] = [
       { name: "Swofford family", detail: "John C. Swofford bought the Benton House site in 1879; the site began with Abraham Rea’s log grocery.", refs: ["lineage-swofford-site"] },
       { name: "Rea family", detail: "Camden and Missouri (Lewis) Rea’s son S. C. D. Rea founded his agency in 1911; it continues today.", refs: ["lineage-rea"] },
       { name: "Ward family", detail: "Abel and Polly Ann Ward → John Ward → William R. Ward → Robert R. Ward.", refs: ["lineage-ward-robert"] },
-      { name: "Browning family", detail: "Levi Browning and Tabitha Layman were the parents of J. L. and T. S. Browning.", refs: ["lineage-browning"] },
+      { name: "Browning family", detail: "Levi Browning and Tabitha Layman married on Oct. 26, 1856, and were the parents of J. L. and T. S. Browning.", refs: ["lineage-browning"] },
       { name: "Campbell family", detail: "W. E. Campbell and Eugenie Lewis; later, Donald Rex Browning married Nancy Campbell and operated Campbell’s Furniture.", refs: ["lineage-campbell"] },
       { name: "Jackson family", detail: "Charles A. Jackson married Daisy Webster (1893) and Carrie Layman (1901).", refs: ["lineage-jackson"] },
       { name: "Moore families", detail: "Dr. John B. Moore II of Moore Hospital, and the separate line of Carroll Moore.", refs: ["lineage-moore"] },
@@ -160,6 +160,7 @@ const CITIZENS: BrowseGroup[] = [
       { name: "Cavalli family", detail: "August and Netta Cavalli; their son Col. George August Cavalli was an Air Force veteran.", refs: ["lineage-cavalli"] },
       { name: "Malkovich / Choisser family", detail: "Joe Anne (Choisser) Malkovich and her family worked for the Benton Evening News.", refs: ["lineage-malkovich"] },
       { name: "Ewing, Aiken, and Cantrell families", detail: "Founding and early Benton families.", refs: ["lineage-founding-families"] },
+      { name: "Seeber family", detail: "William D. Seeber and Florence I. Pope were the parents of W. P. Seeber, who married Elfie May Harrison in 1899.", refs: ["records-seeber-family"] },
     ],
   },
 ];
@@ -183,7 +184,7 @@ const STORES: BrowseGroup[] = [
     title: 'North Side',
     items: [
       storeItem('square-n307'), storeItem('square-n305'), storeItem('square-n303'), storeItem('square-n302'),
-      storeItem('square-n301', '1921 directory: First National Bank, 301 N. Public Square (1921 address).'),
+      storeItem('square-n301', '1921 directory: Rea Brothers Realty Co. and Citizens Building and Loan Assn., 301 N. Public Square (1921 address).'),
       storeItem('square-bank'),
       storeItem('square-n203', '“On the Square Next to First National Bank”; the 203 placement is a Sanborn adjacency inference.'),
       storeItem('square-n202'), storeItem('square-n201'), storeItem('square-n101'), storeItem('square-n105'), storeItem('square-n107'),
@@ -229,7 +230,7 @@ const STORES: BrowseGroup[] = [
   {
     title: 'Dated Directory & Corporation-List Addresses (Not 1925)',
     items: [
-      { name: '1921 Benton city directory', detail: 'First National Bank 301 N. Public Square; Benton State Bank 1108 E. Public Square; W. E. Campbell 1101 Public Square; Browning Book Store “604 N Public Square”; Hudson Hotel 1207 E. Public Square.', refs: ['directory-1921-square-addresses'] },
+      { name: '1921 Benton city directory', detail: 'First National Bank (street number illegible); Benton State Bank 1108 E. Public Square; W. E. Campbell 1101 Public Square; Browning Book Store “604 N Public Square”; Hudson Hotel 1207 E. Public Square.', refs: ['directory-1921-square-addresses'] },
       { name: '1920 corporation list', detail: 'Center Dry Goods Company 501 W. Side Square; Crown Coal Mining Company 101 Public Square; Franklin County Fair 601 Public Sq.; Franklin County Mining Co. 1107 E. Square.', refs: ['corporations-1920-square'] },
       { name: '1928 corporation list', detail: 'Stegemeyer-Woolard Drug Company 1102 Public Sq.; Franklin County Title Company 1204 Public Sq.; Seebers Stores 906 S. E. Cor. Public Square; Benton State Building Corporation 1108 E. Sq.', refs: ['corporations-1928-square'] },
     ],
@@ -278,6 +279,11 @@ interface TimelineEvent extends BrowseItem {
 }
 
 const TIMELINE: TimelineEvent[] = [
+  { year: 1838, when: 'Aug. 29–Sept. 1, 1838', name: 'Founding land purchases in Section 18', detail: 'John Ewing and Walter Akin were each recorded buying two 43.18-acre partial tracts; Abraham Rea bought 80 acres in the same section.', refs: ['records-land-1838'] },
+  { year: 1856, when: 'Oct. 26, 1856', name: 'Levi Browning and Tabitha Layman marry', detail: 'Franklin County marriage index, Vol. 3, p. 39.', refs: ['records-marriage-browning'] },
+  { year: 1875, when: 'January–February 1875', name: 'Benton reorganizes as a village', detail: 'Benton voters considered village reorganization in the Jan. 27, 1875 election.', refs: ['records-municipal-1875-1915'] },
+  { year: 1915, when: 'Apr. 16, 1915', name: 'Benton adopts commission government', detail: 'The vote was 343 in favor and 174 against.', refs: ['records-municipal-1875-1915'] },
+  { year: 1927, when: '1927–1928', name: 'Blue Book lists Benton’s newspapers', detail: 'The Illinois Blue Book listed Benton’s evening News and weekly Standard.', refs: ['records-newspapers-1927'] },
   { year: 1839, when: 'October 28, 1839', name: 'First town-lot sale', detail: 'At the first sale, 33 lots brought $2,620.62; John Ewing and Walter S. Akin donated the town-site land.', refs: ['square-founding'] },
   { year: 1841, when: '1841', name: 'First courthouse on the Square', detail: 'A small frame courthouse and clerk’s office was put up in the spring of 1841; court opened April 19, 1841.', refs: ['courthouse-succession'] },
   { year: 1845, when: '1845', name: 'First brick courthouse', detail: 'The 1845 brick courthouse was Benton’s first brick building.', refs: ['courthouse-succession'] },
@@ -292,7 +298,7 @@ const TIMELINE: TimelineEvent[] = [
   { year: 1915, when: 'November 1915', name: 'November 1915 Sanborn map', detail: 'A moving-pictures house stands where Hotel McCreery stood in 1910; Elks lodge over the Post Office on N. Main.', refs: ['sanborn-1894-1915-continuity'] },
   { year: 1918, when: '1917–1918', name: 'World War I draft board on the Square', detail: 'The local draft board moved to Judge Thomas J. Myers’s law office on the north side of the Square.', refs: ['wwi-draft-board'] },
   { year: 1920, when: '1920', name: '1920 corporation list & Decoration Day', detail: 'The 1920 corporation list gives Square addresses such as Center Dry Goods Company, 501 W. Side Square. Decoration Day 1920 on the Public Square.', refs: ['corporations-1920-square', 'decoration-day-1920'] },
-  { year: 1921, when: '1921', name: '1921 Benton city directory', detail: 'Numbered 1921 addresses: First National Bank 301 N. Public Square, Benton State Bank 1108 E. Public Square, W. E. Campbell 1101, Browning Book Store “604 N Public Square.”', refs: ['directory-1921-square-addresses'] },
+  { year: 1921, when: '1921', name: '1921 Benton city directory', detail: 'Numbered 1921 addresses: First National Bank (street number illegible), Benton State Bank 1108 E. Public Square, W. E. Campbell 1101, Browning Book Store “604 N Public Square.”', refs: ['directory-1921-square-addresses'] },
   { year: 1924, when: 'January 1924', name: 'Rand McNally bonded attorney', detail: 'Rollie E. Neunlist listed as Benton’s bonded attorney (January 1924).', refs: ['rollie-neunlist-bonded-attorney-1924'] },
   { year: 1924, when: 'August 15, 1924', name: 'Benton Public Library opens', detail: 'Opened upstairs in Rooms 27–29 of the Ward Building, with librarian Miss Helen S. Dickson.', refs: ['helen-dickson-librarian'] },
   { year: 1924, when: 'November 1924', name: 'Mary Y. Runnels elected Circuit Clerk', detail: 'Elected in 1924 as a Democrat by more than 1,000 votes; term began November 1924.', refs: ['circuit-clerk-mary-runnels'] },
@@ -336,7 +342,7 @@ export function buildTimeline(question: string): BrowseResult {
   // The chip label itself names the full span, so its "2020s" must not filter the timeline.
   const n = norm(question).replace(/\bbenton timeline 1841 2020s\b/, 'timeline');
   let events = TIMELINE.slice().sort((a, b) => a.year - b.year);
-  let scope = 'from 1839 through the 2020s';
+  let scope = 'from 1838 through the 2020s';
   const decade = n.match(/\b(18[0-9]|19[0-9]|20[0-2])0s\b/);
   if (/\b1800s\b|\bnineteenth century\b|\b19th century\b/.test(n)) {
     events = events.filter((e) => e.year >= 1800 && e.year <= 1899);

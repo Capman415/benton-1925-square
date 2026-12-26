@@ -5,6 +5,7 @@ import type { TimeOfDay } from './atmosphere';
 import { signTexture } from './textures';
 import { assetUrl } from '../assetUrl';
 import { buildFamilyLineageChart } from './familyLineageChart';
+import { ARCHIVAL_STATIONS, buildArchivalStation } from './archivalStations';
 
 export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
 
@@ -1434,6 +1435,11 @@ export class CourthouseInterior {
     lineageChart.rotation.y = Math.PI;
     g.add(lineageChart);
     this.pickables.push(lineageChart);
+    for (const stationId of ['photos', 'records'] as const) {
+      const station = buildArchivalStation(stationId, m);
+      g.add(station);
+      this.pickables.push(station);
+    }
     this.addBox(g, m.oakDesk, 6.2, 0.24, 3.2, -17.2, 2.6, 0);
     for (const dx of [-2.6, 2.6]) for (const dz of [-1.2, 1.2]) this.addBox(g, m.walnut, 0.22, 2.5, 0.22, -17.2 + dx, 1.25, dz);
     this.addVaultShelf(g, -39.4, 0, 0, 16.0, Math.PI / 2);
@@ -2063,6 +2069,18 @@ export class CourthouseInterior {
   ): { x: number; y: number; z: number } {
     const tryPos = (tx: number, tz: number): { ok: boolean; y: number } => {
       // ---- 1) FIRST FLOOR (y < 4.5) ----
+      if (y < 4.5) {
+        for (const station of Object.values(ARCHIVAL_STATIONS)) {
+          const dx = tx - station.x;
+          const dz = tz - station.z;
+          const c = Math.cos(station.rotation);
+          const s = Math.sin(station.rotation);
+          // Inverse of the station's rotation about Y.
+          const lx = c * dx - s * dz;
+          const lz = s * dx + c * dz;
+          if (Math.abs(lx) < 2.05 && Math.abs(lz) < 1.35) return { ok: false, y: 0 };
+        }
+      }
       if (y < 4.5) {
         // Central N-S Hallway (x: -6.1..6.1, z: -43.5..43.5)
         if (tx >= -6.1 && tx <= 6.1 && tz >= -43.5 && tz <= 43.5) {

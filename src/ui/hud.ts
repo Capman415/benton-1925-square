@@ -1,5 +1,6 @@
 import { assetUrl } from '../assetUrl';
 import { FamilyLineagesModal } from './familyLineages';
+import { ArchivalStationModal } from './archivalStations';
 import { BUILDINGS } from '../data/buildings';
 import { LANDMARKS } from '../data/landmarks';
 import { INTERIOR_VIEWS, type InteriorViewId } from '../scene/courthouseInterior';
@@ -217,6 +218,10 @@ export class Hud {
   onInspectOpen: (id: string) => void = () => undefined;
   onInspectClose: () => void = () => undefined;
   readonly familyLineages = new FamilyLineagesModal();
+  readonly archivalStations = {
+    photos: new ArchivalStationModal('photos'),
+    records: new ArchivalStationModal('records'),
+  };
   private hoverPillEl: HTMLElement | null = null;
   private galleryPhotos: ArchivalPhoto[] = [];
   private galleryIndex = 0;

@@ -57,6 +57,25 @@ export const LINEAGE_SOURCES = {
   cavalli: { label: 'George August Cavalli obituary', url: 'https://www.legacy.com/us/obituaries/redding/name/george-cavalli-obituary?id=13396274' },
   joeAnneMalkovich: { label: 'Joe Anne Malkovich obituary', url: 'https://www.patefh.com/obituaries/joe-malkovich' },
   danielMalkovich: { label: 'Daniel Malkovich obituary', url: 'https://www.patefh.com/obituaries/daniel-malkovich' },
+  r3LandA: { label: "1838 land records — Akin (AHGP)", url: "https://ahgp.org/il/franklin/land-a.html" },
+  r3LandE: { label: "1838 land records — Ewing (AHGP)", url: "https://ahgp.org/il/franklin/land-e.html" },
+  r3LandR: { label: "1838 land records — Rea (AHGP)", url: "https://ahgp.org/il/franklin/land-r.html" },
+  r3Hart: { label: "Hart & Hart Century Business application", url: "https://www.idaillinois.org/digital/collection/ilcenbus/id/1291" },
+  r3Death: { label: "Illinois death certificates database, 1916–1972", url: "https://apps.ilsos.gov/isavital/idphdeathsrch.jsp" },
+  r3MarL: { label: "Franklin County marriages — L (AHGP)", url: "https://ahgp.org/il/franklin/fmg-l.html" },
+  r3MarH: { label: "Franklin County marriages — H (AHGP)", url: "https://ahgp.org/il/franklin/fmg-h.html" },
+  r3MarK: { label: "Franklin County marriages — K (AHGP)", url: "https://ahgp.org/il/franklin/fmg-k.html" },
+  r3MarM: { label: "Franklin County marriages — M (AHGP)", url: "https://ahgp.org/il/franklin/fmg-m.html" },
+  r3MarMoore: { label: "Franklin County marriages — Moore (AHGP)", url: "https://ahgp.org/il/franklin/mmg-m.html" },
+  r3Early: { label: "Franklin County early marriages (AHGP)", url: "https://ahgp.org/il/franklin/EarliestFrCoMgs.html" },
+  r3PreDeath: { label: "Franklin County deaths, 1897–1912 (AHGP)", url: "https://ahgp.org/il/franklin/FCI_Deaths_1897-1912.html" },
+  r3Municipal: { label: "Benton municipal organization file", url: "https://www.idaillinois.org/digital/collection/p16614coll125/id/12789" },
+  r3Tornado: { label: "1925 tornado relief report, p. 27", url: "https://www.idaillinois.org/digital/collection/isl/id/14096" },
+  r3Dir155: { label: "1921 directory, p. 155", url: "https://ahgp.org/il/franklin/bcd1921-155.JPG" },
+  r3Dir125: { label: "1921 directory, p. 125", url: "https://ahgp.org/il/franklin/bcd1921-125.JPG" },
+  r3Corp1928: { label: "1928 corporation list — p. 1347, Seebers Stores", url: "https://archive.org/details/certifiedlistofd1928unse/page/1347/mode/1up" },
+  r3Miller: { label: "1923–1924 Illinois Blue Book, p. 609", url: "https://www.idaillinois.org/digital/collection/bb/id/29370/" },
+  r3Seeber1925: { label: "1925 Scarab, p. 113 — W. P. Seeber", url: "https://archive.org/details/1925-bchs-yearbook/page/113/mode/1up" },
 } satisfies Record<string, LineageSource>;
 
 export type LineageSourceId = keyof typeof LINEAGE_SOURCES;
@@ -87,17 +106,19 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
     categories: ['square', 'civic'],
     sides: ['West'],
     eras: ['founding', '1920s', 'later'],
-    roots: ['William H. Hart (1862–1941) founded his law firm in 1887.'],
+    roots: ['William H. Hart (1862–1941) founded his law firm in 1887.', "The firm’s Illinois Century Business application dates its founding to May 10, 1887, as William H. Hart, Attorney at Law."],
     square: [
       'According to the firm, Hart built its building across from the Courthouse in 1906. The firm remains at 602 Public Square, West Side.',
       'His sons Marion M. Hart (1896–1964) and William W. Hart (1894–1968) were the second generation.',
+      "The 1921 directory lists Hart & Hart (Wm. H. and Wm. W.), lawyers, at 601½ W. Public Square.",
     ],
     later: [
       'William W. Hart Jr. (1925–1996) and Richard O. Hart (1927–2018) joined the firm in 1954.',
       'Murphy C. Hart, Richard’s son, has practiced with the firm since 1983.',
+      "William W. Hart died on Sept. 13, 1968, in Benton, at age 74 (Illinois death certificate 0047142, 1968).",
     ],
     notes: ['A separate 1918 account says Geo. Hubbard first built the Hart block and that more was added later. The two accounts may describe successive buildings.'],
-    sources: ['hart', 'aiken1918'],
+    sources: ['hart', 'aiken1918', 'r3Hart', 'r3Dir125', 'r3Death'],
   },
   {
     id: 'swofford',
@@ -111,6 +132,8 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
       'Abraham Rea bought Lot 38 at the early town sale because it had a well, and built a 14 × 16 ft log grocery, one of Benton’s first businesses.',
       'James Rogers built the Benton House there in 1845. John C. Swofford bought the property on June 27, 1879.',
       'Swofford was in business with William Ward and Carroll Moore and was president of the Exchange Bank of Ward-Moore and Swofford.',
+      "Abraham Rea bought 80 acres in Section 18, Township 6S, Range 3E, for $100 on Sept. 1, 1838 (Vol. 110, p. 125).",
+      "John C. Swofford married Emma Mooneyham on May 20, 1877 (Vol. 3B, p. 365).",
     ],
     square: [
       'The Benton House burned in 1904, and a brick business block replaced it in 1905. The Swofford Building is identified with 1201 and 1203 Public Square, East Side.',
@@ -121,7 +144,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
       'The parapet reads “SWOFFORD 1883”; which part of the block that date and the 1905 rebuilding each describe has not been settled.',
       'No family connection between Abraham Rea and the family of S. C. D. Rea has been established.',
     ],
-    sources: ['buildings', 'swoffordObits', 'aiken1918'],
+    sources: ['buildings', 'swoffordObits', 'aiken1918', 'r3LandR', 'r3MarM'],
   },
   {
     id: 'rea',
@@ -131,13 +154,13 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
     categories: ['square'],
     sides: ['North'],
     eras: ['founding', '1920s', 'later'],
-    roots: ['Abner and Mary Rea were the parents of Camden Rea (born March 15, 1852; died February 1936). Camden and Missouri (Lewis) Rea were the parents of S. C. D. Rea and his brother Hosea.'],
+    roots: ['Abner and Mary Rea were the parents of Camden Rea (born March 15, 1852; died February 1936). Camden and Missouri (Lewis) Rea were the parents of S. C. D. Rea and his brother Hosea.', "C. D. Rea and Missouri A. Lewis married on Mar. 8, 1871 (Vol. 3, p. 465)."],
     square: [
       'S. C. D. Rea founded his real estate and insurance agency in 1911.',
       'The 1921 directory lists Rea Bros. Realty at 301 N. Public Square. The firm’s exact tenancy at that door in 1925 is unconfirmed.',
     ],
     later: ['The agency passed from S. C. D. Rea through Jerome Rea and the next generation of the family. Hilary Rea Remm is the current owner of S. C. D. Rea & Sons, now at 423 N. Main Street.'],
-    sources: ['reaAgency', 'reaObits'],
+    sources: ['reaAgency', 'reaObits', 'r3Early'],
   },
   {
     id: 'ward',
@@ -153,16 +176,17 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
     ],
     square: [
       'Robert R. Ward headed Benton State Bank, listed at 1108 E. Public Square in 1921. The Ward Building, identified with 902–903 Public Square, South Side, housed the public library upstairs from 1924 to 1929.',
-      'Robert married Terzie Kirkpatrick in 1905; their children included William R. (born 1906) and Russell D. (born 1907).',
+      'Robert Russell Ward married Terzie Isabel Kirkpatrick on Sept. 3, 1905 (Vol. 2, p. 192); their children included William R. (born 1906) and Russell D. (born 1907).',
       'County Judge Sidney M. Ward was born June 2, 1893, in Manitou, Colorado, to Bert (B. M.) and Nettie (Espy) Ward, and came to Benton in 1905. In 1921 he was a lawyer in the First National Bank Building.',
+      "A 1927 report on 1925 tornado relief lists Rob R. Ward on the West Frankfort local advisory committee.",
     ],
     later: [
       'Robert R. Ward died in 1929 and was buried in the Masonic and Odd Fellows Cemetery.',
       'Sidney M. Ward married Blanche West in January 1915; she died in 1962. His later wife, Wanda Ray, survived him. His children included Richard, Jane, Jim, Jack, Phyllis, and Bette.',
       'Sidney M. Ward died March 15, 1968, in Benton and was buried in the Masonic and Odd Fellows Cemetery.',
     ],
-    notes: ['No kinship between Judge Sidney M. Ward and Robert R. Ward’s family has been proven.'],
-    sources: ['wardSmith', 'wardObits', 'aiken1918', 'buildings', 'sidneyWard'],
+    notes: ['No kinship between Judge Sidney M. Ward and Robert R. Ward’s family has been proven.', "William R. Ward’s marriage on Oct. 1, 1876, is indexed under Emma Snyder (Vol. 3B, p. 300); the family history calls his wife Imogene Snyder."],
+    sources: ['wardSmith', 'wardObits', 'aiken1918', 'buildings', 'sidneyWard', 'r3MarK', 'r3Early', 'r3Tornado'],
   },
   {
     id: 'moore',
@@ -176,6 +200,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
       'A separate line runs from Joseph and Mary Moore, who came from Tennessee in 1834, to Carroll Moore. Carroll married Narcissa Layman in 1863; their son William E. Moore became a Benton merchant.',
       'Carroll Moore later married Dora Snyder (1873), daughter of Solomon Snyder, and Helen A. Hickman (1898), daughter of Dr. Z. Hickman. His children with Helen were Madge and Carroll.',
       'Archival family photographs also preserve Emsley Moore and Jane Barton Moore and their family.',
+      "In the separate John B. Moore line, the marriage index records J. B. Moore and Mary Finney on July 4, 1869 (Vol. 3, p. 330).",
     ],
     square: ['Dr. John B. Moore II (1884–1965) opened Moore Hospital in 1920 on the sixth floor of the First National Bank Building, 204–205 Public Square, North Side.'],
     later: [
@@ -183,7 +208,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
       'Dorothy Brooks Moore married Dr. John Beverly Moore III.',
     ],
     notes: ['Carroll Moore’s line is kept separate from the family of Dr. John B. Moore.'],
-    sources: ['carrollMoore', 'franklinHospital', 'dorothyMoore', 'mooreRecords'],
+    sources: ['carrollMoore', 'franklinHospital', 'dorothyMoore', 'mooreRecords', 'r3MarMoore'],
   },
   {
     id: 'browning',
@@ -195,14 +220,15 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
     eras: ['founding', '1920s', 'later'],
     roots: [
       'Levi Browning, born October 18, 1820, in Franklin County, was the son of John and Nancy (Kitchen) Browning. He built a sawmill in 1853.',
-      'In 1855 he married his second wife, Tabitha Layman. Their children included Thomas S. (T. S.) Browning, John L. (J. L.) Browning, and Nancy Eugenia Browning.',
+      'On Oct. 26, 1856, he married his second wife, Tabitha Layman (Franklin County marriage index, Vol. 3, p. 39). Their children included Thomas S. (T. S.) Browning, John L. (J. L.) Browning, and Nancy Eugenia Browning.',
     ],
     square: [
       'The 1921 directory places the Browning Building at 601–606 W. Public Square, where T. S. Browning (wife Juliette E.) ran dry goods at 606 W.',
       'J. L. Browning and his wife Emma: the 1921 directory prints his Browning Book Store address as “604 N Public Square.” A June 1925 newspaper item places the bookstore in the Browning Building on the west side.',
+      "J. L. Browning was among the city council members named when the council canvassed Benton’s Apr. 16, 1915 vote adopting commission government, 343 to 174.",
     ],
     later: ['J. L. Browning died December 27, 1940.'],
-    sources: ['leviBrowning', 'leviBrowning2', 'dir108'],
+    sources: ['leviBrowning', 'leviBrowning2', 'dir108', 'r3MarL', 'r3Municipal'],
   },
   {
     id: 'campbell',
@@ -230,15 +256,15 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
     sides: ['South'],
     eras: ['founding', '1920s'],
     roots: [
-      'Charles A. Jackson married Daisy Webster, daughter of Benton druggist Byron Webster, in 1893. Daisy died in 1894.',
-      'In 1901 he married Carrie Layman, daughter of Thomas and Elizabeth (Lemen) Layman.',
+      'Charles A. Jackson married Daisy Webster, daughter of Benton druggist Byron Webster, on Jan. 5, 1893 (Vol. 1, p. 224, and Vol. E, p. 210). Daisy died in 1894.',
+      'On Sept. 29, 1901, he married Carrie Layman, daughter of Thomas and Elizabeth (Lemen) Layman (Vol. 2, p. 124).',
     ],
     square: [
       'The September 1925 Sanborn map names A. D. Jackson Saddlery Co. across 802–806 Public Square, South Side. The 1921 directory lists C. A. Jackson as its manager at 807 S.',
       'Carrie’s brother, lawyer Thomas J. Layman Jr., was with Layman & Johnson at 804½ S. in 1921.',
     ],
     later: ['Charles and Carrie Jackson’s children were Elizabeth and Charles A. Jr.'],
-    sources: ['jackson', 'layman', 'aiken1918', 'dir130'],
+    sources: ['jackson', 'layman', 'aiken1918', 'dir130', 'r3Early', 'r3MarL'],
   },
   {
     id: 'walker',
@@ -290,9 +316,10 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
     square: [
       'He was a partner of W. F. Spiller from 1910 to 1915, was elected circuit judge in 1915, and was reelected in 1921.',
       'In 1915 he married Lillian R. Snyder, daughter of Solomon O. Snyder.',
+      "The 1923–1924 Illinois Blue Book (p. 609) lists Charles H. Miller of Benton among the Second Circuit judges.",
     ],
     later: ['Their children were Mary Virginia and Joan, as recorded in 1927.'],
-    sources: ['miller'],
+    sources: ['miller', 'r3Miller'],
   },
   {
     id: 'bagley',
@@ -368,14 +395,16 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
       'The 1918 county history says Walter S. Aiken and John Ewing owned the land chosen for the new county seat.',
       'Capt. John “Jack” Ewing helped start Benton, gave his name to Ewing Post Office, and died at Tampico, Mexico.',
       'Walter S. Akin married Elizabeth Ann Lampley in December 1832.',
+      "On Aug. 29, 1838, John Ewing and Walter Akin were each recorded buying two partial tracts of 43.18 acres in Section 18, Township 6S, Range 3E, at $1.25 per acre (Vol. 110, p. 125). Both are indexed for the same descriptions; the index does not explicitly say whether it was a shared purchase.",
     ],
     square: ['The Franklin County Courthouse and the Public Square stand on the county-seat site.'],
     later: ['A separately documented Aiken line: James Aiken came from South Carolina in 1816 and married Jane McLean → Robert M. Aiken (born 1822) → Hiram M. Aiken.'],
     notes: [
       'Another reminiscence names W. S. Akin and Elijah T. Webb as the townsite donors.',
       'Hiram M. Aiken’s biography does not establish that he descended from Walter S. Aiken.',
+      "Walter S. Akin’s marriage to Elizabeth Ann Lampley is indexed on Dec. 13, 1832 (Vol. 1, p. 75); a second entry gives Dec. 2, 1832, without a book reference. The 1838 land-sale entries do not themselves record the donation of the county-seat land.",
     ],
-    sources: ['aiken1918', 'aiken1918Military', 'earlyMarriages', 'hiramAiken'],
+    sources: ['aiken1918', 'aiken1918Military', 'earlyMarriages', 'hiramAiken', 'r3LandA', 'r3LandE', 'r3Early'],
   },
   {
     id: 'cantrell',
@@ -396,4 +425,45 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
     ],
     sources: ['goodspeed', 'cantrell', 'aiken1918'],
   },
+  {
+    "id": "seeber",
+    "shortName": "Seeber",
+    "name": "Seeber",
+    "subtitle": "Law offices and a South Side dry-goods store",
+    "categories": [
+      "square",
+      "civic"
+    ],
+    "sides": [
+      "North",
+      "South",
+      "Courthouse"
+    ],
+    "eras": [
+      "founding",
+      "1920s"
+    ],
+    "roots": [
+      "William D. Seeber and Florence I. Pope, the parents of W. P. Seeber, married on Sept. 16, 1869 (Vol. 3, p. 344).",
+      "William Peyton Seeber married Elfie May Harrison on May 22, 1899 (Vol. 2, p. 83).",
+      "Their son Dayton Harrison Seeber died on Feb. 27, 1902, in Benton, aged 1 year, 9 months, and 27 days."
+    ],
+    "square": [
+      "Attorney W. P. Seeber had Suite 203 in the First National Bank Building in 1925. William D. Seeber was Master in Chancery in 1925–1926.",
+      "The 1921 directory lists C. E. Seeber’s dry goods at 906 S. Public Square; Seebers Stores was listed at 906 in 1928."
+    ],
+    "later": [
+      "The official Illinois death record for William Peyton Seeber gives his death as Feb. 14, 1926, in Chicago, Cook County (certificate 6004251, 1926). This is the likely match for attorney W. P. Seeber."
+    ],
+    "sources": [
+      "r3Early",
+      "r3MarH",
+      "r3PreDeath",
+      "r3Death",
+      "r3Dir155",
+      "r3Corp1928",
+      "r3Seeber1925",
+      "blueBook"
+    ]
+  }
 ];

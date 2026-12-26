@@ -1737,7 +1737,7 @@
         "hudson",
         "groverman"
       ],
-      "summary": "W. H. Hoffmann’s City Directory of Benton, Illinois, 1921, gives numbered Square addresses as of 1921 (not necessarily 1925): First National Bank, 301 N. Public Square (W. W. McFall, president; Geo. A. Powers, cashier), p. 119; Benton State Bank, 1108 E. Public Square (Robt. R. Ward, president; Carl Burkhart, cashier), p. 106; W. E. Campbell (Eugenie), hardware, stoves and furniture, 1101 Public Square, home 709 S. Main, p. 110; J. L. Browning (Emma), proprietor of the Browning Book Store, “604 N Public Square,” home 216 W. Webster av., p. 108. The same 1921 directory lists the Hudson Hotel, Walter C. Groverman, proprietor, at 1207 E. Public Square (p. 128), and Burkhart Shoe Store, Jean Burkhart, proprietor, at 1203 E. Public Square (p. 109). These 1921 addresses are dated evidence and are not treated as confirmed 1925 occupants.",
+      "summary": "W. H. Hoffmann’s City Directory of Benton, Illinois, 1921, gives numbered Square addresses as of 1921 (not necessarily 1925): First National Bank (W. W. McFall, president; Geo. A. Powers, cashier), p. 119, where its street number is too faint to read reliably; Benton State Bank, 1108 E. Public Square (Robt. R. Ward, president; Carl Burkhart, cashier), p. 106; W. E. Campbell (Eugenie), hardware, stoves and furniture, 1101 Public Square, home 709 S. Main, p. 110; J. L. Browning (Emma), proprietor of the Browning Book Store, “604 N Public Square,” home 216 W. Webster av., p. 108. The same 1921 directory lists the Hudson Hotel, Walter C. Groverman, proprietor, at 1207 E. Public Square (p. 128), and Burkhart Shoe Store, Jean Burkhart, proprietor, at 1203 E. Public Square (p. 109). These 1921 addresses are dated evidence and are not treated as confirmed 1925 occupants.",
       "source": "W. H. Hoffmann’s City Directory of Benton, Illinois, 1921, pp. 106, 108, 109, 110, 119 & 128"
     },
     {
@@ -2006,8 +2006,8 @@
         "1201",
         "1203"
       ],
-      "summary": "The Swofford Building site at 1201 and 1203 Public Square, East Side, began as Lot 38. Abraham Rea bought the lot at the early town sale because it had a well and built a 14 × 16 ft log grocery, one of Benton’s first businesses. James Rogers built the Benton House there in 1845. John C. Swofford bought the property on June 27, 1879; he was in business with William Ward and Carroll Moore and was president of the Exchange Bank of Ward-Moore and Swofford. His widow Emma managed the hotel after his death. The hotel burned in 1904, and a brick business block replaced it in 1905. The parapet reads “SWOFFORD 1883”; which part of the block each date describes has not been settled. No family connection between Abraham Rea and S. C. D. Rea’s family has been established.",
-      "source": "Benton buildings historical account; Aiken (1918)"
+      "summary": "The Swofford Building site at 1201 and 1203 Public Square, East Side, began as Lot 38. Abraham Rea bought the lot at the early town sale because it had a well and built a 14 × 16 ft log grocery, one of Benton’s first businesses. James Rogers built the Benton House there in 1845. John C. Swofford bought the property on June 27, 1879; he was in business with William Ward and Carroll Moore and was president of the Exchange Bank of Ward-Moore and Swofford. His widow Emma managed the hotel after his death. The hotel burned in 1904, and a brick business block replaced it in 1905. The parapet reads “SWOFFORD 1883”; which part of the block each date describes has not been settled. No family connection between Abraham Rea and S. C. D. Rea’s family has been established. Abraham Rea bought 80 acres in Section 18 for $100 on Sept. 1, 1838 (Vol. 110, p. 125). John C. Swofford’s marriage to Emma Mooneyham on May 20, 1877, is recorded in Vol. 3B, p. 365.",
+      "source": "Benton buildings historical account; Aiken (1918); Courthouse Records file: 1838 Founding Land Purchases; Courthouse Records file: Additional Franklin County Family Marriage Entries"
     },
     {
       "id": "lineage-hart-law-firm",
@@ -2023,10 +2023,12 @@
         "law firm",
         "four generations",
         "602",
-        "lineage"
+        "lineage",
+        "william w hart",
+        "century business"
       ],
-      "summary": "William H. Hart (1862–1941) founded his law firm in 1887. According to the firm, he built its building across from the Courthouse in 1906; the firm remains at 602 Public Square, West Side, after four generations. His sons Marion M. Hart (1896–1964) and William W. Hart (1894–1968) followed him. William W. Hart Jr. (1925–1996) and Richard O. Hart (1927–2018) joined in 1954, and Richard’s son Murphy C. Hart has been with the firm since 1983. A separate 1918 account says Geo. Hubbard first built the Hart block and more was added later; the accounts may describe successive buildings.",
-      "source": "Hart Cantrell published firm history; Aiken (1918)"
+      "summary": "William H. Hart (1862–1941) founded his law firm in 1887. According to the firm, he built its building across from the Courthouse in 1906; the firm remains at 602 Public Square, West Side, after four generations. His sons Marion M. Hart (1896–1964) and William W. Hart (1894–1968) followed him. William W. Hart Jr. (1925–1996) and Richard O. Hart (1927–2018) joined in 1954, and Richard’s son Murphy C. Hart has been with the firm since 1983. A separate 1918 account says Geo. Hubbard first built the Hart block and more was added later; the accounts may describe successive buildings. The firm’s Illinois Century Business application for 602 West Public Square dates its founding to May 10, 1887. William W. Hart died on Sept. 13, 1968, in Benton, at age 74 (Illinois death certificate 0047142, 1968).",
+      "source": "Hart Cantrell published firm history; Aiken (1918); Courthouse Records file: Hart & Hart Century Business Application; Courthouse Records file: William W. Hart — Death Record"
     },
     {
       "id": "lineage-ward-robert",
@@ -2040,10 +2042,12 @@
         "abel ward",
         "john ward",
         "mooneyham",
-        "ward lineage"
+        "ward lineage",
+        "terzie",
+        "kirkpatrick"
       ],
-      "summary": "Abel Ward and Polly Ann Hill married in 1819. Their son John Ward (1824–1902) settled in Benton in 1854 and opened Ward and Mooneyham dry goods in 1857. The line continues through William R. Ward and Imogene Snyder to Robert R. Ward (1879–1929), who headed Benton State Bank. Robert married Terzie Kirkpatrick in 1905; their children included William R. and Russell D. No kinship between this family and Judge Sidney M. Ward has been proven.",
-      "source": "Robert R. Ward biographical sketch (1912); Genealogy Trails, Franklin County obituaries (W); Aiken (1918)"
+      "summary": "Abel Ward and Polly Ann Hill married in 1819. Their son John Ward (1824–1902) settled in Benton in 1854 and opened Ward and Mooneyham dry goods in 1857. The line continues through William R. Ward and Imogene Snyder to Robert R. Ward (1879–1929), who headed Benton State Bank. Robert married Terzie Kirkpatrick in 1905; their children included William R. and Russell D. No kinship between this family and Judge Sidney M. Ward has been proven. The Franklin County marriage index records Robert Russell Ward’s marriage to Terzie Isabel Kirkpatrick on Sept. 3, 1905 (Vol. 2, p. 192). William R. Ward’s Oct. 1, 1876 marriage is indexed under Emma Snyder (Vol. 3B, p. 300); the family history calls her Imogene Snyder.",
+      "source": "Robert R. Ward biographical sketch (1912); Genealogy Trails, Franklin County obituaries (W); Aiken (1918); Courthouse Records file: Robert Russell Ward and Terzie Isabel Kirkpatrick — Marriage; Courthouse Records file: Additional Franklin County Family Marriage Entries"
     },
     {
       "id": "lineage-rea",
@@ -2057,8 +2061,8 @@
         "hilary rea remm",
         "s c d rea family"
       ],
-      "summary": "Abner and Mary Rea were the parents of Camden Rea (1852–1936). Camden and Missouri (Lewis) Rea were the parents of S. C. D. Rea and his brother Hosea. S. C. D. Rea founded his agency in 1911; the 1921 directory lists Rea Bros. Realty at 301 N. Public Square. The agency continued through Jerome Rea and the next generation, and Hilary Rea Remm is its current owner at 423 N. Main Street.",
-      "source": "Franklin County Rea family obituaries; S. C. D. Rea & Sons agency history"
+      "summary": "Abner and Mary Rea were the parents of Camden Rea (1852–1936). Camden and Missouri (Lewis) Rea were the parents of S. C. D. Rea and his brother Hosea. S. C. D. Rea founded his agency in 1911; the 1921 directory lists Rea Bros. Realty at 301 N. Public Square. The agency continued through Jerome Rea and the next generation, and Hilary Rea Remm is its current owner at 423 N. Main Street. The marriage of C. D. Rea and Missouri A. Lewis on Mar. 8, 1871, is recorded in Vol. 3, p. 465.",
+      "source": "Franklin County Rea family obituaries; S. C. D. Rea & Sons agency history; Courthouse Records file: Additional Franklin County Family Marriage Entries"
     },
     {
       "id": "lineage-browning",
@@ -2070,10 +2074,12 @@
         "browning lineage",
         "tabitha layman",
         "thomas s browning",
-        "t s browning"
+        "t s browning",
+        "1856",
+        "marriage"
       ],
-      "summary": "Levi Browning, born October 18, 1820, in Franklin County, was the son of John and Nancy (Kitchen) Browning and built a sawmill in 1853. With his second wife, Tabitha Layman, whom he married in 1855, he had Thomas S. Browning, John L. Browning, and Nancy Eugenia Browning, among others. In 1921, T. S. Browning ran dry goods at 606 W. Public Square, and the Browning Building was listed at 601–606 W.",
-      "source": "Levi Browning biographical account"
+      "summary": "Levi Browning, born October 18, 1820, in Franklin County, was the son of John and Nancy (Kitchen) Browning and built a sawmill in 1853. With his second wife, Tabitha Layman, whom he married on Oct. 26, 1856 (Franklin County marriage index, Vol. 3, p. 39), he had Thomas S. Browning, John L. Browning, and Nancy Eugenia Browning, among others. In 1921, T. S. Browning ran dry goods at 606 W. Public Square, and the Browning Building was listed at 601–606 W.",
+      "source": "Levi Browning biographical account; Courthouse Records file: Levi Browning and Tabitha Layman — Marriage"
     },
     {
       "id": "lineage-campbell",
@@ -2102,8 +2108,8 @@
         "carrie layman",
         "charles a jackson jr"
       ],
-      "summary": "Charles A. Jackson married Daisy Webster, daughter of Benton druggist Byron Webster, in 1893; she died in 1894. In 1901 he married Carrie Layman, daughter of Thomas and Elizabeth (Lemen) Layman. Charles and Carrie’s children were Elizabeth and Charles A. Jr. The September 1925 Sanborn map names A. D. Jackson Saddlery Co. across 802–806 Public Square.",
-      "source": "Charles A. Jackson biographical sketch (1912)"
+      "summary": "Charles A. Jackson married Daisy Webster, daughter of Benton druggist Byron Webster, in 1893; she died in 1894. In 1901 he married Carrie Layman, daughter of Thomas and Elizabeth (Lemen) Layman. Charles and Carrie’s children were Elizabeth and Charles A. Jr. The September 1925 Sanborn map names A. D. Jackson Saddlery Co. across 802–806 Public Square. The marriage index dates Charles’s marriages to Jan. 5, 1893 (Vol. 1, p. 224, and Vol. E, p. 210) and Sept. 29, 1901 (Vol. 2, p. 124).",
+      "source": "Charles A. Jackson biographical sketch (1912); Courthouse Records file: Additional Franklin County Family Marriage Entries"
     },
     {
       "id": "lineage-moore",
@@ -2178,8 +2184,326 @@
         "tilmon cantrell",
         "benton standard"
       ],
-      "summary": "The 1918 county history says Walter S. Aiken and John Ewing owned the land chosen for the new county seat; another reminiscence names W. S. Akin and Elijah T. Webb. Capt. John “Jack” Ewing helped start Benton and gave his name to Ewing Post Office. Richard and Constance (Bethel) Cantrell came from Tennessee to Cave Township in 1817. Tilmon B. Cantrell came to Benton in 1841 as a merchant and founded the Benton Standard in 1849; his son William Scott Cantrell became a lawyer.",
-      "source": "William Scott Cantrell biographical account; Aiken (1918)"
+      "summary": "The 1918 county history says Walter S. Aiken and John Ewing owned the land chosen for the new county seat; another reminiscence names W. S. Akin and Elijah T. Webb. Capt. John “Jack” Ewing helped start Benton and gave his name to Ewing Post Office. Richard and Constance (Bethel) Cantrell came from Tennessee to Cave Township in 1817. Tilmon B. Cantrell came to Benton in 1841 as a merchant and founded the Benton Standard in 1849; his son William Scott Cantrell became a lawyer. On Aug. 29, 1838, John Ewing and Walter Akin were each recorded buying two partial tracts of 43.18 acres in Section 18, Township 6S, Range 3E, at $1.25 per acre (Vol. 110, p. 125).",
+      "source": "William Scott Cantrell biographical account; Aiken (1918); Courthouse Records file: 1838 Founding Land Purchases"
+    },
+    {
+      "id": "records-land-1838",
+      "title": "1838 Founding Land Purchases",
+      "era": "pre-1925",
+      "keywords": [
+        "1838",
+        "land purchases",
+        "founding land",
+        "john ewing",
+        "walter akin",
+        "walter aiken",
+        "abraham rea",
+        "section 18",
+        "acres",
+        "courthouse records"
+      ],
+      "summary": "On Aug. 29, 1838, John Ewing and Walter Akin were each recorded buying two partial tracts of 43.18 acres in Section 18, Township 6S, Range 3E, 3rd Principal Meridian, at $1.25 per acre. On Sept. 1, 1838, Abraham Rea bought 80 acres in the same section for $100. Ewing and Akin are indexed for the same two descriptions. Each man’s entries total 86.36 acres and $107.95; this is consistent with a shared purchase, but the index does not say so explicitly. These are purchase dates, not patent dates. The entries do not record the later donation of land for the county seat, and Abraham Rea’s purchase does not establish kinship with the Abner Rea–Camden Rea–S. C. D. Rea line.",
+      "source": "Courthouse Records file: 1838 Founding Land Purchases"
+    },
+    {
+      "id": "records-land-1839-1840",
+      "title": "Later Land Purchases in Section 18",
+      "era": "pre-1925",
+      "keywords": [
+        "1839",
+        "1840",
+        "elijah ewing",
+        "walter smith akin",
+        "land sales",
+        "courthouse records"
+      ],
+      "summary": "Further purchases in Section 18, Township 6S, Range 3E, all at $1.25 per acre, were recorded for Elijah Ewing, Daniel B. Thomas, Walter Smith Akin, John Thompson Knox, Feliso Ghalson (as indexed), H. Eddy, and A. Kirkpatrick.",
+      "source": "Courthouse Records file: Later Land Purchases in Section 18"
+    },
+    {
+      "id": "records-municipal-1875-1915",
+      "title": "Benton Municipal Organization File",
+      "era": "pre-1925",
+      "keywords": [
+        "1875",
+        "1915",
+        "municipal",
+        "village",
+        "commission government",
+        "343",
+        "174",
+        "incorporation",
+        "burris",
+        "government",
+        "courthouse records"
+      ],
+      "summary": "The file includes Benton’s 1875 reorganization as a village and the 1915 adoption of commission government. On Jan. 4, 1875, the board, with Wm. D. Burris as president and B. E. Webster as secretary, received a petition on reorganizing as a village; the Jan. 27, 1875 election was held at the United Baptist Church. On Apr. 17, 1915, the city council canvassed the Apr. 16 vote on commission government: 343 yes and 174 no. The catalog dates the wider file to the 1870s, 1910s, 1930s, 1950s, and 2000s. Later pages include a 1950 special census ordinance and the 2009 home-rule referendum.",
+      "source": "Courthouse Records file: Benton Municipal Organization File"
+    },
+    {
+      "id": "records-hart-century",
+      "title": "Hart & Hart Century Business Application",
+      "era": "1925",
+      "keywords": [
+        "hart",
+        "hart & hart",
+        "hart and hart",
+        "century business",
+        "centennial",
+        "602",
+        "four generations",
+        "law firm",
+        "courthouse records"
+      ],
+      "summary": "The application for Hart and Hart, 602 West Public Square, records that the firm was founded on May 10, 1887, as William H. Hart, Attorney at Law. It lists four generations: William H. Hart (1862–1941); sons William W. Hart (1894–1968) and Marion M. Hart (1896–1964); and two further generations. The form says the business was not in its original building and that the firm still had early photographs, files, and books.",
+      "source": "Courthouse Records file: Hart & Hart Century Business Application"
+    },
+    {
+      "id": "records-newspapers-1927",
+      "title": "Benton Newspapers in the 1927–1928 Illinois Blue Book",
+      "era": "after-1925",
+      "keywords": [
+        "1927",
+        "newspapers",
+        "newspaper",
+        "press",
+        "standard",
+        "benton standard",
+        "benton news",
+        "blue book 1927",
+        "courthouse records"
+      ],
+      "summary": "The state Blue Book lists two Benton newspapers: the News, an evening Republican paper published every day except Sunday, and the Standard, a weekly Democratic paper.",
+      "source": "Courthouse Records file: Benton Newspapers in the 1927–1928 Illinois Blue Book"
+    },
+    {
+      "id": "records-auto-1911",
+      "title": "1911 Automobile Licenses",
+      "era": "pre-1925",
+      "keywords": [
+        "1911",
+        "automobile",
+        "automobiles",
+        "auto licenses",
+        "license",
+        "licenses",
+        "ford",
+        "motor",
+        "courthouse records"
+      ],
+      "summary": "Page 36 lists 22 Franklin County automobile license entries. Benton owners include H. I. Hamilton (Ford), S. Pilson (Reo), W. F. Burkitt (E. M. F.), F. H. Stamper (Maxwell), T. W. Williams, E. Dillon, W. Z. Baker, G. S. Ward (Hupp), and W. B. Martin (Maxwell).",
+      "source": "Courthouse Records file: 1911 Automobile Licenses"
+    },
+    {
+      "id": "records-tornado-relief-1925",
+      "title": "1925 Tornado Relief Report",
+      "era": "1925",
+      "keywords": [
+        "tornado relief report",
+        "advisory committee",
+        "walter williams",
+        "rob r ward",
+        "midwestern tornado",
+        "courthouse records"
+      ],
+      "summary": "Page 7 lists West Frankfort, Franklin County, among the places affected by the 1925 tornado. Page 27 lists the West Frankfort local advisory committee, including Rob R. Ward and Walter Williams of Benton.",
+      "source": "Courthouse Records file: 1925 Tornado Relief Report"
+    },
+    {
+      "id": "records-county-map-1937",
+      "title": "1937 Franklin County Traffic Map",
+      "era": "after-1925",
+      "keywords": [
+        "1937",
+        "traffic map",
+        "county map",
+        "highway map",
+        "highways",
+        "courthouse records"
+      ],
+      "summary": "A 1937 state highway planning map of Franklin County, with inset maps.",
+      "source": "Courthouse Records file: 1937 Franklin County Traffic Map"
+    },
+    {
+      "id": "records-directory-1921",
+      "title": "1921 Benton City Directory — Public Square Roster",
+      "era": "pre-1925",
+      "keywords": [
+        "1921 directory roster",
+        "139",
+        "directory roster",
+        "hoffmann",
+        "1921 listings",
+        "square roster",
+        "courthouse records"
+      ],
+      "summary": "The 1921 directory yields 139 distinct Public Square listings, including businesses, offices, lodges, civic uses, and residences. Repeated advertisements and duplicate listings of the same tenant are combined; three additional entries name buildings only. Examples include Benton State Bank at 1108 E. Public Square, W. E. Campbell at 1101 Public Square, Hart & Hart at 601½ W. Public Square, and the Hudson Hotel at 1207 E. Public Square. These are 1921 listings, not proof of 1925 occupants. The 1921 and 1925 street numbering does not always agree. A fraction after a number indicates the floor: ½ is the second floor and 1/3 the third. On p. 119, the First National Bank’s street number is too faint to read reliably.",
+      "source": "Courthouse Records file: 1921 Benton City Directory — Public Square Roster"
+    },
+    {
+      "id": "records-irad-inventory",
+      "title": "IRAD-SIUC Franklin County Records Inventory",
+      "era": "after-1925",
+      "keywords": [
+        "irad",
+        "siuc",
+        "southern illinois",
+        "carbondale",
+        "inventory",
+        "archives",
+        "76 series",
+        "where are the records",
+        "deeds",
+        "tax books",
+        "election returns",
+        "courthouse records"
+      ],
+      "summary": "IRAD at SIU Carbondale lists 76 Franklin County record series, totaling 73.3 linear feet, 49.0 cubic feet, and 148 microfilm reels. They include probate records, circuit and county court records, coroner’s inquests, jail registers, and Benton City Court records. Deed books and grantor-grantee indexes, mortgages, plat books, tax assessment and collector books, and election returns are not listed at IRAD-SIUC. For deeds, tax books, and election returns, inquire at the Franklin County Courthouse in Benton (County Recorder and County Clerk); confirm that the particular records survive there. Holdings may have changed since April 2025.",
+      "source": "Courthouse Records file: IRAD-SIUC Franklin County Records Inventory"
+    },
+    {
+      "id": "records-death-william-w-hart",
+      "title": "William W. Hart — Death Record",
+      "era": "after-1925",
+      "keywords": [
+        "william w hart",
+        "william w. hart",
+        "0047142",
+        "hart died",
+        "hart death",
+        "courthouse records"
+      ],
+      "summary": "William W. Hart died on Sept. 13, 1968, in Benton, Franklin County, at age 74 (Illinois death certificate 0047142, 1968). The record agrees with the Hart & Hart Century Business application (1894–1968).",
+      "source": "Courthouse Records file: William W. Hart — Death Record"
+    },
+    {
+      "id": "records-marriage-browning",
+      "title": "Levi Browning and Tabitha Layman — Marriage",
+      "era": "pre-1925",
+      "keywords": [
+        "levi browning",
+        "tabitha layman",
+        "tabitha",
+        "layman",
+        "1856",
+        "browning marriage",
+        "courthouse records"
+      ],
+      "summary": "Levi Browning and Tabitha Layman married on Oct. 26, 1856 (Franklin County marriage index, Vol. 3, p. 39).",
+      "source": "Courthouse Records file: Levi Browning and Tabitha Layman — Marriage"
+    },
+    {
+      "id": "records-marriage-seeber",
+      "title": "William Peyton Seeber and Elfie May Harrison — Marriage",
+      "era": "pre-1925",
+      "keywords": [
+        "seeber",
+        "william peyton seeber",
+        "w p seeber",
+        "elfie may harrison",
+        "elfie",
+        "harrison",
+        "1899",
+        "courthouse records"
+      ],
+      "summary": "William Peyton Seeber and Elfie May Harrison married on May 22, 1899.",
+      "source": "Courthouse Records file: William Peyton Seeber and Elfie May Harrison — Marriage"
+    },
+    {
+      "id": "records-marriage-ward",
+      "title": "Robert Russell Ward and Terzie Isabel Kirkpatrick — Marriage",
+      "era": "pre-1925",
+      "keywords": [
+        "robert russell ward",
+        "robert r ward",
+        "terzie",
+        "kirkpatrick",
+        "1905",
+        "ward marriage",
+        "courthouse records"
+      ],
+      "summary": "Robert Russell Ward and Terzie Isabel Kirkpatrick married on Sept. 3, 1905.",
+      "source": "Courthouse Records file: Robert Russell Ward and Terzie Isabel Kirkpatrick — Marriage"
+    },
+    {
+      "id": "records-death-seeber",
+      "title": "William Peyton Seeber — Death Record",
+      "era": "after-1925",
+      "keywords": [
+        "seeber",
+        "william peyton seeber",
+        "w p seeber",
+        "6004251",
+        "chicago",
+        "seeber died",
+        "seeber death",
+        "courthouse records"
+      ],
+      "summary": "The official state record lists William Peyton Seeber as having died on Feb. 14, 1926, in Chicago, Cook County. The index gives his age as unknown. Official state record; likely match for Benton attorney W. P. Seeber. The date and middle name agree with other records. Benton was his home.",
+      "source": "Courthouse Records file: William Peyton Seeber — Death Record"
+    },
+    {
+      "id": "records-death-dayton-seeber",
+      "title": "Dayton Harrison Seeber — Death Record",
+      "era": "pre-1925",
+      "keywords": [
+        "dayton harrison seeber",
+        "dayton seeber",
+        "seeber",
+        "1902",
+        "courthouse records"
+      ],
+      "summary": "Dayton Harrison Seeber, son of William Seeber and Elfie May Harrison, died on Feb. 27, 1902, in Benton, aged 1 year, 9 months, and 27 days.",
+      "source": "Courthouse Records file: Dayton Harrison Seeber — Death Record"
+    },
+    {
+      "id": "records-other-family-marriages",
+      "title": "Additional Franklin County Family Marriage Entries",
+      "era": "pre-1925",
+      "keywords": [
+        "marriage records",
+        "marriages",
+        "marriage index",
+        "vital records",
+        "wedding",
+        "weddings",
+        "courthouse records"
+      ],
+      "summary": "Indexed marriages connected with Benton families. An indexed date may be the license date or the ceremony date. Abraham Rea and Delila Neal — Jan. 11, 1827 — Vol. 1, p. 89. Walter S. Akin and Elizabeth Ann Lampley — Dec. 13, 1832 — Vol. 1, p. 75; a second entry gives Dec. 2, 1832, without a book reference. William D. Seeber and Florence I. Pope — Sept. 16, 1869 — Vol. 3, p. 344. J. B. Moore and Mary Finney — July 4, 1869 — Vol. 3, p. 330. C. D. Rea and Missouri A. Lewis — Mar. 8, 1871 — Vol. 3, p. 465. William R. Ward and Emma Snyder — Oct. 1, 1876 — Vol. 3B, p. 300 (the family history names her Imogene Snyder). John C. Swofford and Emma Mooneyham — May 20, 1877 — Vol. 3B, p. 365. C. A. Jackson and Daisy Webster — Jan. 5, 1893 — Vol. 1, p. 224, and Vol. E, p. 210. Charles A. Jackson and Carrie Layman — Sept. 29, 1901 — Vol. 2, p. 124.",
+      "source": "Courthouse Records file: Additional Franklin County Family Marriage Entries"
+    },
+    {
+      "id": "records-miller-blue-book",
+      "title": "Charles H. Miller — Second Circuit Judges",
+      "era": "pre-1925",
+      "keywords": [
+        "charles h miller",
+        "second circuit judges",
+        "julius c kern",
+        "courthouse records"
+      ],
+      "summary": "The Blue Book lists the Second Circuit judges as Julius C. Kern, J. C. Eagleton, and Charles H. Miller of Benton.",
+      "source": "Courthouse Records file: Charles H. Miller — Second Circuit Judges"
+    },
+    {
+      "id": "records-seeber-family",
+      "title": "Seeber family — William D. Seeber, W. P. Seeber, and Elfie May Harrison",
+      "era": "1925",
+      "keywords": [
+        "seeber family",
+        "seeber",
+        "w p seeber",
+        "william p seeber",
+        "william peyton seeber",
+        "william d seeber",
+        "florence pope",
+        "elfie",
+        "dayton seeber",
+        "c e seeber"
+      ],
+      "summary": "William D. Seeber and Florence I. Pope, the parents of W. P. Seeber, married on Sept. 16, 1869 (Vol. 3, p. 344). William Peyton Seeber married Elfie May Harrison on May 22, 1899 (Vol. 2, p. 83). Their son Dayton Harrison Seeber died on Feb. 27, 1902, in Benton. The official state death record for William Peyton Seeber, who died Feb. 14, 1926, in Chicago (certificate 6004251, 1926), is the likely match for attorney W. P. Seeber. Separately, the 1921 directory lists C. E. Seeber’s dry goods at 906 S. Public Square, and Seebers Stores was listed at 906 in 1928.",
+      "source": "Courthouse Records file: Additional Franklin County Family Marriage Entries; Courthouse Records file: William Peyton Seeber and Elfie May Harrison — Marriage; Courthouse Records file: Dayton Harrison Seeber — Death Record; Courthouse Records file: William Peyton Seeber — Death Record; W. H. Hoffmann’s City Directory of Benton, Illinois, 1921, p. 155; Illinois Secretary of State, Certified List of Domestic and Foreign Corporations, 1928"
     }
   ]
 }
