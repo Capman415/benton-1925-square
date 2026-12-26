@@ -93,6 +93,12 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
       { label: 'March 1925', url: 'https://archive.org/details/benton-evening-news-march-1925' },
       { label: 'April 1925', url: 'https://archive.org/details/benton-evening-news-april-1925' },
       { label: 'June 1925', url: 'https://archive.org/details/benton-evening-news-june-1925' },
+      { label: 'Jan. 1925, Christy’s removal sale & I. Bass item', url: 'https://archive.org/details/benton-evening-news-january-1925/page/n28/mode/1up' },
+      { label: 'Jan. 23, 1925, Geo. L. Hale auction ad', url: 'https://archive.org/download/benton-evening-news-january-1925/page/n110.jpg' },
+      { label: 'Feb. 19, 1925, p. 1, George Hale jewelry store', url: 'https://archive.org/download/benton-evening-news-february-1925/page/n70.jpg' },
+      { label: 'Mar. 28, 1925, p. 2, American Cafe', url: 'https://archive.org/download/benton-evening-news-march-1925/page/n153.jpg' },
+      { label: 'May 5, 1925, p. 4, Hale jewel shop to move', url: 'https://archive.org/download/benton-evening-news-may-1925/page/n27.jpg' },
+      { label: 'June 26, 1925, p. 3, Lu Rose Toggery', url: 'https://archive.org/details/benton-evening-news-june-1925/page/n143/mode/1up' },
     ],
     patterns: [/Benton Evening News/],
   },
@@ -239,6 +245,15 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
     patterns: [/Lincoln School photograph/],
   },
 
+  {
+    id: 'isgs-ilhap-1938-aerial',
+    category: 'Postcards, Yearbooks & Photographs',
+    citation: 'July 6, 1938 ISGS Illinois Historical Aerial Photographs (ILHAP), frame BGM-1-99, 750 dpi — 1938 aerial reference, not 1925',
+    links: [],
+    note: 'Aerial survey frame consulted as north-up crops (Public Square and wide downtown views); no verified public download URL is linked. Used only for roof footprints, alleys, and street corridors.',
+    patterns: [/BGM-1-99/],
+  },
+
   // ---- Oral Histories, Cemetery & Court Records ----
   {
     id: 'bastas-oral-history',
@@ -299,6 +314,14 @@ export const CHRONICLE_SOURCES: ChronicleSource[] = [
     citation: 'S. C. D. Rea & Sons agency history',
     links: [{ label: 'S. C. D. Rea & Sons', url: 'https://www.scdreaandsons.com/' }],
     patterns: [/S\. C\. D\. Rea & Sons agency history/],
+  },
+  {
+    id: 'il-death-certificate-327-browning',
+    category: 'Oral Histories, Cemetery & Court Records',
+    citation: 'Illinois Death Certificate No. 327: John Levi Browning, died December 27, 1940, Benton (Franklin County death-certificate index)',
+    links: [{ label: 'Genealogy Trails, Franklin County death-certificate index (B)', url: 'http://genealogytrails.com/ill/franklin/b_death.htm' }],
+    note: 'Confirmed from the death-certificate index line; certificate No. 327 itself was not pulled. Also listed in the ALPLM obituary index citing the Harrisburg Daily Register, December 28, 1940, p. 1.',
+    patterns: [/Death Certificate No\. 327/],
   },
   {
     id: 'quillman-obituary',

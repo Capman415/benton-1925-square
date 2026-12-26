@@ -87,6 +87,18 @@ const COURTHOUSE_PHOTOS: ArchivalPhoto[] = [
     year: '1941',
     source: 'WPA, Inventory of the County Archives of Illinois, No. 28: Franklin County (1941), p. 90',
   },
+  {
+    src: assetUrl('archival/benton-square-aerial-1938.webp'),
+    caption: 'July 6, 1938 aerial photograph of the Public Square and the courthouse, north-up. 1938 aerial reference evidence (not 1925): used for roof footprints, alleys, and the blocks around the Square.',
+    year: 'July 6, 1938',
+    source: 'ISGS Illinois Historical Aerial Photographs (ILHAP), frame BGM-1-99, 750 dpi — 1938 reference, not 1925',
+  },
+  {
+    src: assetUrl('archival/benton-downtown-aerial-1938-wide.webp'),
+    caption: 'July 6, 1938 wide aerial view of downtown Benton, with the Public Square near the center and the East Main corridor. 1938 aerial reference evidence (not 1925).',
+    year: 'July 6, 1938',
+    source: 'ISGS Illinois Historical Aerial Photographs (ILHAP), frame BGM-1-99, 750 dpi — 1938 reference, not 1925',
+  }
 ];
 
 const WARD_BLOCK_PHOTOS: ArchivalPhoto[] = [
@@ -341,6 +353,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1925 Sanborn: labeled only “S” (store); no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.",
       "Earlier site history: in the 1880s–1890s, wooden false-front shops including Webster’s Drug Store stood on this northwest corner overlooking the unpaved Square.",
+      "Northwest corner (1925): Bass Fashion Shop (I. Bass) and Union House Furnishing Co. (Nolen Building, Phone 600) both advertised the northwest corner in 1925, alongside Browning-Threewitt Undertaking. The exact split of these businesses between 307 and 501 is unproven.",
     ],
     photoRef: assetUrl('archival/nw-square-webster-1880s.webp'),
     photoCaption: 'Earlier on This Site (1880s–1890s) · Webster’s Drug Store & NW Square',
@@ -406,6 +419,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1920 War History: the six-story fireproof building had a 19-ft ground floor and a 50 × 90 ft bank room. By 1920 the bank reported $100,000 capital, $100,000 surplus, and $1,375,196.62 in resources (Baird & Frier pp. 288–289).",
       "White Row: before this bank, the lot held the “White Row”—a frame house on Lot 24, later joined by buildings east to the alley across the fronts of Lots 23 and 24 (Goodspeed, 1887, p. 408).",
       "Confirmed 1925 upstairs suite directory: W. P. Seeber (203), Logan (210), Hickmans (403/404), Pickard (417), Stilley (508), Pulverman & Cantrell (605), Nello (606–608), Dr. Johnson (eye, ear, nose & throat), Purcell (6th floor), plus Moore Hospital.",
+      "Neighbor (June 1925): Lu Rose Toggery advertised “On the Square Next to First National Bank,” with its grand opening on Saturday, June 27, 1925 (Benton Evening News, June 26, 1925, p. 3). No street number was printed.",
     ],
     noteBullets: [
       "September 1925 Sanborn: 6 stories, 75 ft tall, fireproof concrete and tile.",
@@ -457,6 +471,8 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "June 1925 Benton Evening News ad: “Lu ROSE TOGGERY — On the Square Next to First National Bank.”",
       "Placement (tentative): 203 is the storefront immediately east of the First National Bank Building (204–205 in 1925), making it the likely location, though the ad prints no street number.",
+      "Page-image check: the Benton Evening News of Friday, June 26, 1925 (p. 3) announced “Grand Opening! … Lu Rose Toggery / Opens Saturday, June 27,” for “Benton’s newest store for Ladies, Misses and Infants,” naming dresses, infants’ wear, ladies’ hats, lingerie and hosiery. The grand opening was Saturday, June 27, 1925.",
+      "Address & proprietor caveat: the ad prints no street number and no proprietor. Placing Lu Rose at 203 is a Sanborn-adjacency inference (the store unit beside the 204–205 First National Bank mass), and the occupant of this front before June 27, 1925 is unknown.",
     ],
   }),
   north({
@@ -498,6 +514,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Neighboring NE corner business: Lovan & Williams Barber Shop also advertised the northeast corner alongside Abney Drug in 1925.",
       "Advertising blotters: surviving Wampole’s ink blotters are imprinted “Abney Drug Company / N.E. Cor. Square / Benton, Illinois.”",
       "Later & earlier records: 1948 directory lists the Martin Building with Abney Drug Co. at 101 Public Square; an early scrapbook photo shows a canvas-topped cafe on this corner run by Louie Martin’s parents with 25-cent steak on the bill of fare.",
+      "Northeast-corner neighbor (1925): the Benton Evening News of March 28, 1925 (p. 2) reported that Warren Brothers had purchased the American Cafe on the northeast corner of the Square, formerly owned by Robert Hawkins, and would reopen Monday, March 30, 1925, serving a regular dinner at 50¢ and short orders. The cafe’s exact storefront number is unproven.",
     ],
   }),
   north({
@@ -530,6 +547,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925: Union House Furnishing Co., N. W. Corner Square, Nolen Building.",
       "Verification: Browning-Threewitt Undertaking Co. also advertised the northwest corner; which storefront was which is not certain.",
       "E. B. Nolen: the 1918 county history places E. B. Nolen’s department store on the west side; the undertaking business was established about 1908 (Aiken p. 89; Baird & Frier p. 315).",
+      "Northwest corner (1925): Bass Fashion Shop (I. Bass) and Union House Furnishing Co. (Nolen Building, Phone 600) both advertised the northwest corner in 1925, alongside Browning-Threewitt Undertaking. The exact split of these businesses between 307 and 501 is unproven.",
     ],
   }),
   west({
@@ -544,6 +562,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "History: G. E. Browning (born 1878) was one partner; partnership formed between 1920 and 1925 and sold in August 1928 to W. W. Drake.",
       "Verification: exact northwest-corner door is uncertain.",
       "Disambiguation: Browning-Threewitt Undertaking Co. (G. E. Browning & Threewitt) is a different business from J. L. Browning’s Book Store in the Browning Building.",
+      "Northwest-corner claimants (1925): Bass Fashion Shop (I. Bass) and Union House Furnishing Co. (Nolen Building, Phone 600) also advertised the northwest corner in 1925. The exact split of the northwest-corner businesses between 307 and 501 is unproven.",
     ],
     after1925: [
       "Sold to W. W. Drake in August 1928, becoming Drake Funeral Home.",
@@ -564,6 +583,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "January 1925 news item: reported a Christy store that bought the remaining stock of the Ligon store.",
       "Verification: West side verified; exact door not printed, so placement next to Woolworth’s at 504 is tentative.",
       "Proprietor: an April 1925 Benton Evening News society item identifies the proprietor as Mrs. Christy — “Mrs. Christy is in St. Louis today buying stock for her store.”",
+      "Removal (January 1925): a Benton Evening News removal-sale ad, checked on the page image, announced that on Monday, January 12, Christy’s would start moving its recently purchased stock of ladies’ and children’s ready-to-wear from the Hochman building “to our new location on the west side of the square.” The ad prints no street number.",
     ],
   }),
   west({
@@ -603,6 +623,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Browning corner: the 1920 War History associates Thomas S. Browning with the Levi Browning Building, the “old Browning corner” (Baird & Frier p. 327).",
       "Early hotel prices: William R. Browning kept Benton’s first hotel, charging 10 cents a meal and 25 cents for supper, lodging, and breakfast (Aiken p. 85; Goodspeed p. 408). That hotel stood on Lot 39, west of the public square, not necessarily in this bookstore.",
       "Disambiguation: J. L. Browning’s Book Store is a different business from Browning-Threewitt Undertaking Co. at 502 Public Square.",
+      "Vital record: J. L. Browning was John Levi Browning (Benton Township High School class of 1885), who died December 27, 1940 in Benton, Illinois Death Certificate No. 327 (death-certificate index). His birth date and home street address remain open.",
     ],
     photoRefs: BROWNING_BOOK_STORE_PHOTOS,
   }),
@@ -747,6 +768,9 @@ export const BUILDINGS: BuildingSpec[] = [
       "February 1925 Benton Evening News: “George Hale who conducts a jewelry store on the east side of the square,” whose plate-glass front was pierced by a bullet during a car-theft chase.",
       "Building identity: parapet reads “SWOFFORD 1883”; the 1948 directory lists 1201–1203 as the Swofford Building.",
       "Verification: East side verified; exact door not printed, so placement on 1203 is tentative.",
+      "Name check: page images of the 1925 Benton Evening News read “GEO. L. HALE”; the earlier reading “O. L. Hale” was an OCR error.",
+      "January–May 1925: a January 23, 1925 auction ad (“GEO. L. HALE, Jeweler, BENTON, ILLINOIS”) offered about $500 in diamonds, watches, jewelry, silverware and cut glass; on May 5, 1925 (p. 4) the paper reported Hale’s Jewel Shop on the east side of the square was moving to Wood River after five years in Benton. Hale fits January through early May 1925; the successor occupant was not found.",
+      "Street number: no source prints a number for Hale’s shop, so Hale at 1203 specifically is unproven.",
     ],
   }),
   east({
