@@ -253,6 +253,7 @@ function addEntrance(
   recess.userData.buildingId = 'courthouse';
   recess.userData.courthouseDoor = true;
   recess.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
+  recess.userData.doorAction = 'enter_courthouse';
   eg.add(recess);
 
   for (const dx of [-1.75, 1.75]) {
@@ -260,8 +261,28 @@ function addEntrance(
     pane.position.set(dx, 6.7, 0.88);
     pane.userData.courthouseDoor = true;
     pane.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
+    pane.userData.doorAction = 'enter_courthouse';
     eg.add(pane);
   }
+
+  // Invisible hit-box hugging the entrance doors + fanlight so a click or tap anywhere on the
+  // doorway (including the gaps between panes and trim) enters the Courthouse.
+  const doorHit = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.0, 11.4),
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      colorWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  doorHit.position.set(0, 7.1, 0.98);
+  doorHit.userData.courthouseDoor = true;
+  doorHit.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
+  doorHit.userData.doorAction = 'enter_courthouse';
+  doorHit.userData.noBatch = true;
+  eg.add(doorHit);
 
   // Semicircular fanlight above the double doors
   const FAN_Y = 9.2;

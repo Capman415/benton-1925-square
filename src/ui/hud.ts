@@ -201,11 +201,6 @@ export class Hud {
   }
 
   setInteriorMode(inside: boolean): void {
-    const btn = document.getElementById('btn-interior');
-    if (btn) {
-      btn.textContent = inside ? 'Exit to Square' : 'Enter Courthouse';
-      btn.classList.toggle('active', inside);
-    }
     const modeBtn = document.getElementById('btn-mode');
     const todBtn = document.getElementById('btn-tod');
     const evBtn = document.getElementById('btn-evidence');

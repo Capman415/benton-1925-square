@@ -775,6 +775,7 @@ export class CourthouseInterior {
     if (facingNorth) g.rotation.y = Math.PI;
     g.userData.exitCourthouse = true;
     g.userData.exitSide = z < 0 ? 'north' : 'south';
+    g.userData.doorAction = 'exit_courthouse';
 
     // Door surround jambs & transom bar (height 9.05 so semicircular fanlight sits cleanly above)
     const frame = this.addBox(g, m.darkWalnut, 8.6, 9.05, 0.6, 0, 4.525, 0);
@@ -849,6 +850,24 @@ export class CourthouseInterior {
     sign.position.set(0, 12.78, 0.41);
     sign.userData.exitCourthouse = true;
     g.add(sign);
+
+    // Invisible hit-box hugging the interior exit doors + fanlight so clicking or tapping
+    // anywhere on the doorway returns to the Public Square.
+    const exitHit = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.6, 12.0),
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        colorWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    exitHit.position.set(0, 6.4, 0.62);
+    exitHit.userData.exitCourthouse = true;
+    exitHit.userData.doorAction = 'exit_courthouse';
+    exitHit.userData.noBatch = true;
+    g.add(exitHit);
 
     parent.add(g);
     this.pickables.push(g);

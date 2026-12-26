@@ -104,7 +104,7 @@ hud.onInspectOpen = (id) => {
   highlight.setSelected(id);
   highlight.setHover(null);
   hud.setHoverPill(null);
-  canvas.style.cursor = '';
+  setCursorKind(null);
 };
 hud.onInspectClose = () => {
   selectedBuildingId = null;
@@ -158,6 +158,28 @@ let lastHoverCheck = 0;
 let hoverBuildingId: string | null = null;
 let hoverOverNpc = false;
 
+/** Context-sensitive 1920s cursor shown over interactive targets (null = default arrow). */
+type CursorKind = 'door' | 'talk' | 'inspect' | null;
+let cursorKind: CursorKind = null;
+let lookDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+
+/** Swap the canvas cursor class only when the hovered category actually changes (no flicker). */
+function setCursorKind(kind: CursorKind): void {
+  if (kind === cursorKind) return;
+  cursorKind = kind;
+  canvas.classList.toggle('cursor-door', kind === 'door');
+  canvas.classList.toggle('cursor-talk', kind === 'talk');
+  canvas.classList.toggle('cursor-inspect', kind === 'inspect');
+}
+
+function setLookDragging(on: boolean): void {
+  if (on === lookDragging) return;
+  lookDragging = on;
+  canvas.classList.toggle('cursor-grabbing', on);
+}
+
 let lastMoveX = -1e9;
 let lastMoveY = -1e9;
 canvas.addEventListener('pointermove', (e) => {
@@ -173,11 +195,25 @@ canvas.addEventListener('pointerleave', () => {
   hoverDirty = false;
   clearHover();
 });
-window.addEventListener('pointerdown', () => {
+window.addEventListener('pointerdown', (e) => {
   pointerHeld = true;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+  // Drag-to-look: show the grabbing cursor once the held pointer actually moves.
+  if (pointerHeld && !lookDragging && Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > 6) {
+    setLookDragging(true);
+  }
 });
 window.addEventListener('pointerup', () => {
   pointerHeld = false;
+  setLookDragging(false);
+  hoverDirty = true;
+});
+window.addEventListener('pointercancel', () => {
+  pointerHeld = false;
+  setLookDragging(false);
   hoverDirty = true;
 });
 
@@ -186,7 +222,7 @@ function clearHover(): void {
   hoverOverNpc = false;
   highlight.setHover(null);
   hud.setHoverPill(null);
-  canvas.style.cursor = '';
+  setCursorKind(null);
 }
 
 function updateHover(now: number): void {
@@ -201,21 +237,32 @@ function updateHover(now: number): void {
       pointer.y = -(hoverY / window.innerHeight) * 2 + 1;
       hoverRaycaster.setFromCamera(pointer, camera);
       const hits = hoverRaycaster.intersectObjects(interior.pickables, true);
-      let overInteractive = false;
+      let interiorKind: CursorKind = null;
       for (const hit of hits) {
         if (!isEffectivelyVisible(hit.object)) continue;
         let obj: THREE.Object3D | null = hit.object;
+        let found = false;
         while (obj) {
-          if (obj.userData.exitCourthouse || obj.userData.npcId) {
-            overInteractive = true;
+          if (obj.userData.exitCourthouse) {
+            interiorKind = 'door';
+            found = true;
+            break;
+          }
+          if (obj.userData.npcId) {
+            interiorKind = 'talk';
+            found = true;
             break;
           }
           obj = obj.parent;
         }
-        if (overInteractive) break;
+        if (found) break;
       }
-      hoverOverNpc = overInteractive;
-      canvas.style.cursor = overInteractive ? 'pointer' : '';
+      hoverOverNpc = interiorKind !== null;
+      setCursorKind(interiorKind);
+      const coarseInterior = window.matchMedia('(pointer: coarse)').matches;
+      hud.setHoverPill(
+        interiorKind === 'door' ? `Exit to Public Square — ${coarseInterior ? 'Tap' : 'Click'} the doors` : null,
+      );
     }
     return;
   }
@@ -250,13 +297,20 @@ function updateHover(now: number): void {
     } else {
       hud.setHoverPill(null);
     }
-    canvas.style.cursor = locked ? '' : 'pointer';
-  } else if (target?.kind === 'npc' || target?.kind === 'pedestrian' || target?.kind === 'door') {
+    setCursorKind(locked ? null : 'inspect');
+  } else if (target?.kind === 'door') {
+    hoverBuildingId = null;
+    hoverOverNpc = true;
+    highlight.setHover(null);
+    const verb = coarse ? 'Tap' : 'Click';
+    hud.setHoverPill(`Enter Franklin County Courthouse — ${verb} the doors`, locked);
+    setCursorKind(locked ? null : 'door');
+  } else if (target?.kind === 'npc' || target?.kind === 'pedestrian') {
     hoverBuildingId = null;
     hoverOverNpc = true;
     highlight.setHover(null);
     hud.setHoverPill(null);
-    canvas.style.cursor = locked ? '' : 'pointer';
+    setCursorKind(locked ? null : 'talk');
   } else {
     if (hoverBuildingId || hoverOverNpc) clearHover();
   }
@@ -298,6 +352,7 @@ function jumpInteriorView(viewId: InteriorViewId): void {
  */
 function enterCourthouse(viewId: InteriorViewId = 'hallway', side?: CourthouseSide): void {
   inInterior = true;
+  clearHover();
   camera.near = 0.35;
   camera.far = 350;
   camera.updateProjectionMatrix();
@@ -323,6 +378,7 @@ function enterCourthouse(viewId: InteriorViewId = 'hallway', side?: CourthouseSi
 function exitCourthouse(side: CourthouseSide = nearestInteriorExitSide()): void {
   if (!inInterior) return;
   inInterior = false;
+  clearHover();
   camera.near = 0.25;
   camera.far = 4200;
   camera.updateProjectionMatrix();
@@ -339,6 +395,7 @@ function exitCourthouse(side: CourthouseSide = nearestInteriorExitSide()): void 
 function leaveInterior(): void {
   if (!inInterior) return;
   inInterior = false;
+  clearHover();
   camera.near = 0.25;
   camera.far = 4200;
   camera.updateProjectionMatrix();
@@ -383,9 +440,6 @@ hud.onOpenCourthouseNotes = () => {
   if (spec) hud.openInspect(spec);
 };
 
-document.getElementById('btn-interior')?.addEventListener('click', () => {
-  hud.onToggleInterior();
-});
 document.getElementById('btn-mode')?.addEventListener('click', () => {
   if (inInterior) return;
   const next = player.mode === 'walk' ? 'orbit' : 'walk';
