@@ -32,11 +32,11 @@ export const INTERIOR_VIEWS: InteriorViewpoint[] = [
   {
     id: 'offices',
     label: 'Clerks & Vaults',
-    x: -14.5,
+    x: -17.5,
     y: 0,
-    z: -22.5,
-    yaw: 0.45, // inside County Clerk's Office looking toward counter & iron vault door
-    pitch: -0.03,
+    z: -12.6,
+    yaw: 0, // in the County Clerk's vault doorway looking north into the records vault & The Town Chronicler
+    pitch: -0.02,
   },
   {
     id: 'staircase',

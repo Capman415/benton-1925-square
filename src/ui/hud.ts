@@ -7,6 +7,53 @@ import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from '../scene/atmosphere';
 import { queryChronicle, type ChronicleResult } from '../data/chronicleSearch';
+import {
+  CHRONICLE_SOURCES,
+  SOURCE_CATEGORIES,
+  sourcesForCitation,
+  type ChronicleSource,
+  type SourceLink,
+} from '../data/chronicleSources';
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function sourceLinkHtml(link: SourceLink): string {
+  return `<a class="chronicler-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)} ↗</a>`;
+}
+
+/** Verified external links for the sources behind one citation (deduplicated). */
+function citationLinksHtml(citation: string): string {
+  const links: SourceLink[] = [];
+  for (const src of sourcesForCitation(citation)) {
+    for (const l of src.links) if (!links.some((x) => x.url === l.url)) links.push(l);
+  }
+  if (links.length === 0) return '';
+  return `<p class="chronicler-links"><span class="chronicler-links-label">View online:</span> ${links.map(sourceLinkHtml).join(' <span class="chronicler-sep">·</span> ')}</p>`;
+}
+
+function directorySourceHtml(src: ChronicleSource): string {
+  const links = src.links.length
+    ? `<span class="chronicler-links">${src.links.map(sourceLinkHtml).join(' <span class="chronicler-sep">·</span> ')}</span>`
+    : `<span class="chronicler-offline">${escapeHtml(src.note ?? 'Physical / offline record')}</span>`;
+  return `<li><span class="chronicler-cite">${escapeHtml(src.citation)}</span> ${links}</li>`;
+}
+
+/** Full, categorized directory of every archival source behind the Living Benton Chronicle. */
+function sourceDirectoryHtml(): string {
+  const groups = SOURCE_CATEGORIES.map((cat) => {
+    const items = CHRONICLE_SOURCES.filter((s) => s.category === cat);
+    if (items.length === 0) return '';
+    return `<section class="chronicler-source-group"><h3>${escapeHtml(cat)}</h3><ul>${items.map(directorySourceHtml).join('')}</ul></section>`;
+  }).join('');
+  const linked = new Set(CHRONICLE_SOURCES.flatMap((s) => s.links.map((l) => l.url))).size;
+  return `<div class="chronicler-directory"><p class="chronicler-dir-summary">${CHRONICLE_SOURCES.length} archival sources · ${linked} verified online links</p>${groups}</div>`;
+}
 
 function renderTenants(spec: BuildingSpec): string {
   if (!spec.tenants || spec.tenants.length === 0) return '';
@@ -421,6 +468,7 @@ export class Hud {
       'Whatever happened to the Capitol Theatre?',
       'Tell me about the 1925 tornado',
       'What stood here before the 1912 Courthouse?',
+      'Show all sources',
     ];
     const portraitHtml = npc.portrait
       ? `<figure class="portrait-card">
@@ -436,12 +484,12 @@ export class Hud {
         <div class="dialogue-title">
           <p class="eyebrow">Benton’s Storyteller</p>
           <h2>${npc.name}</h2>
-          <p class="chronicler-greeting">Welcome, friend! Pull up a chair on the courthouse lawn. Ask me anything about Benton’s Public Square — its stores, its neighbors, and the stories the old records still tell.</p>
+          <p class="chronicler-greeting">Welcome, friend! Pull up a chair here in the Courthouse Records Room, among the County Clerk’s vaults. Ask me anything about Benton’s Public Square — its stores, its neighbors, and the stories the old records still tell.</p>
         </div>
         <button type="button" class="drawer-close" data-close="dialogue">Close</button>
       </div>
       <div class="chronicler-chips" aria-label="Starter questions">
-        ${chips.map((c) => `<button type="button" class="chronicler-chip" data-question="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
+        ${chips.map((c) => `<button type="button" class="chronicler-chip${c === 'Show all sources' ? ' chronicler-chip-sources' : ''}" data-question="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
       </div>
       <form class="chronicler-form" autocomplete="off">
         <input type="text" class="chronicler-input" name="question" maxlength="200" placeholder="Ask The Town Chronicler a question…" aria-label="Ask The Town Chronicler a question" />
@@ -464,22 +512,25 @@ export class Hud {
         .filter((e) => e.image)
         .map(
           (e) => `<figure class="chronicler-photo">
-              <img src="${assetUrl(e.image!)}" alt="${e.title.replace(/"/g, '&quot;')}" loading="lazy" decoding="async" />
-              <figcaption>${e.title}</figcaption>
+              <img src="${assetUrl(e.image!)}" alt="${escapeHtml(e.title)}" loading="lazy" decoding="async" />
+              <figcaption>${escapeHtml(e.title)}</figcaption>
             </figure>`,
         )
         .join('');
       let body: string;
-      if (!result.matched) {
-        body = `<p class="chronicler-text">${result.answer}</p>`;
+      if (result.kind === 'sources') {
+        body = `<p class="chronicler-text">${escapeHtml(result.answer)}</p>${sourceDirectoryHtml()}`;
+      } else if (!result.matched) {
+        body = `<p class="chronicler-text">${escapeHtml(result.answer)}</p>`;
       } else {
         const cards = result.entries
           .map((e) => {
             const eraTag = e.era === 'after-1925' ? 'After 1925' : e.era === 'pre-1925' ? 'Before 1925' : '1925';
             return `<article class="chronicler-entry">
-                <h3>${e.title} <span class="chronicler-era">${eraTag}</span></h3>
-                <p>${e.summary}</p>
-                <p class="chronicler-source"><strong>Source:</strong> ${e.source}</p>
+                <h3>${escapeHtml(e.title)} <span class="chronicler-era">${eraTag}</span></h3>
+                <p>${escapeHtml(e.summary)}</p>
+                <p class="chronicler-source"><strong>Source:</strong> ${escapeHtml(e.source)}</p>
+                ${citationLinksHtml(e.source)}
               </article>`;
           })
           .join('');

@@ -541,24 +541,6 @@ export const NPCS: NpcSpec[] = [
     dress: true,
     hairColor: 0x3a281c,
   },
-  {
-    id: 'town_chronicler',
-    gender: 'male',
-    portrait: 'portraits/chronicler.webp',
-    portraitKind: 'illustrated',
-    name: 'The Town Chronicler',
-    role: "Benton's Storyteller · Public Square",
-    // Courthouse lawn near the NW / Rea corner, clear of benches, trees and lampposts.
-    x: -92,
-    z: -104,
-    y: 0.42,
-    yaw: 0.62,
-    coat: 0x23242a,
-    hat: 'none',
-    dress: false,
-    hairColor: 0x9a9792,
-    era: 'timeless',
-  },
 ];
 
 /** Clickable 1925 Franklin County Courthouse interior workers & courtroom visitors. */
@@ -674,5 +656,23 @@ export const INTERIOR_NPCS: NpcSpec[] = [
     hat: 'none',
     dress: false,
     hairColor: 0x62503e,
+  },
+  {
+    id: 'town_chronicler',
+    gender: 'male',
+    portrait: 'portraits/chronicler.webp',
+    portraitKind: 'illustrated',
+    name: 'The Town Chronicler',
+    role: "Benton’s Storyteller · Courthouse Records Room",
+    // Courthouse Records Room: County Clerk’s East Vault, just south of the reading table, facing the vault doorway.
+    x: -17.3,
+    z: -4.9,
+    y: 0,
+    yaw: Math.PI,
+    coat: 0x23242a,
+    hat: 'none',
+    dress: false,
+    hairColor: 0x9a9792,
+    era: 'timeless',
   },
 ];

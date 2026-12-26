@@ -238,6 +238,7 @@ function updateHover(now: number): void {
       hoverRaycaster.setFromCamera(pointer, camera);
       const hits = hoverRaycaster.intersectObjects(interior.pickables, true);
       let interiorKind: CursorKind = null;
+      let interiorNpcId: string | null = null;
       for (const hit of hits) {
         if (!isEffectivelyVisible(hit.object)) continue;
         let obj: THREE.Object3D | null = hit.object;
@@ -250,6 +251,7 @@ function updateHover(now: number): void {
           }
           if (obj.userData.npcId) {
             interiorKind = 'talk';
+            interiorNpcId = String(obj.userData.npcId);
             found = true;
             break;
           }
@@ -260,8 +262,13 @@ function updateHover(now: number): void {
       hoverOverNpc = interiorKind !== null;
       setCursorKind(interiorKind);
       const coarseInterior = window.matchMedia('(pointer: coarse)').matches;
+      const interiorNpc = interiorNpcId ? INTERIOR_NPCS.find((n) => n.id === interiorNpcId) : undefined;
       hud.setHoverPill(
-        interiorKind === 'door' ? `Exit to Public Square — ${coarseInterior ? 'Tap' : 'Click'} the doors` : null,
+        interiorKind === 'door'
+          ? `Exit to Public Square — ${coarseInterior ? 'Tap' : 'Click'} the doors`
+          : interiorKind === 'talk' && interiorNpc
+            ? `${interiorNpc.name} — ${coarseInterior ? 'Tap' : 'Click'} to talk`
+            : null,
       );
     }
     return;

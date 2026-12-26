@@ -6,6 +6,7 @@
  * exact source citation for every fact. Designed to be reused by a future voice assistant.
  */
 import chronicleData from './benton-chronicle.json';
+import { isSourcesQuery } from './chronicleSources';
 
 export type ChronicleEra = 'pre-1925' | '1925' | 'after-1925';
 
@@ -24,6 +25,8 @@ export interface ChronicleResult {
   matched: boolean;
   answer: string;
   entries: ChronicleEntry[];
+  /** 'sources' when the visitor asked for the full archival source directory. */
+  kind?: 'sources';
 }
 
 export const CHRONICLE_ENTRIES: ChronicleEntry[] = (chronicleData as { entries: ChronicleEntry[] }).entries;
@@ -129,6 +132,14 @@ const BEFORE_HINTS = /\b(before|earlier|previous|prior|pre-?1912|old)\b/i;
  */
 export function queryChronicle(question: string): ChronicleResult {
   const q = String(question ?? '');
+  if (isSourcesQuery(q)) {
+    return {
+      matched: true,
+      kind: 'sources',
+      answer: 'Here is every archival source behind the Living Benton Chronicle, grouped by kind. Where a verified online copy exists, the source is linked.',
+      entries: [],
+    };
+  }
   const qTokens = tokens(q);
   if (qTokens.length === 0) return { matched: false, answer: CHRONICLE_FALLBACK, entries: [] };
 
@@ -183,3 +194,5 @@ export function queryChronicle(question: string): ChronicleResult {
 
   return { matched: true, answer: opener + '\n\n' + body, entries: picked };
 }
+
+export { isSourcesQuery };
