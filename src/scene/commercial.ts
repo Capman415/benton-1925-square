@@ -618,7 +618,11 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       : woodMat;
     const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.42, 0.34), frameMat);
     signFrame.userData.signboard = true;
-    signFrame.position.set(0, signY, 0.17);
+    // Nolen: the projecting storefront lintel sits in front of the fascia and, from street level,
+    // slices across the bottom of "NOLEN BLDG.". Raise the panel above the lintel and bring it forward.
+    const nolenClear = spec.id === 'w501';
+    const fasciaY = signY + (nolenClear ? 0.42 : 0);
+    signFrame.position.set(0, fasciaY, nolenClear ? 0.82 : 0.17);
     facade.add(signFrame);
 
     let signMat: THREE.MeshStandardMaterial;
@@ -650,7 +654,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
 
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
     sign.userData.signboard = true;
-    sign.position.set(0, signY, 0.46);
+    sign.position.set(0, fasciaY, nolenClear ? 1.06 : 0.46);
     facade.add(sign);
   }
 

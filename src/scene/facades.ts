@@ -336,6 +336,129 @@ function getVestibuleTileMat(): THREE.MeshStandardMaterial {
   return cachedTileMat;
 }
 
+
+/** Procedural chiseled limestone face: warm grain, vertical weathering, recessed V-carved Roman serif letters. */
+export function carvedLimestoneMaps(text: string, aspect = 3.2): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const W = 1024;
+  const H = Math.max(160, Math.min(420, Math.round(W / Math.max(1.4, aspect))));
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#e2d6c0');
+  g.addColorStop(0.45, '#d4c6ac');
+  g.addColorStop(1, '#c3b394');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Fine limestone grain
+  for (let i = 0; i < 5200; i++) {
+    const x = Math.random() * W;
+    const y = Math.random() * H;
+    const shade = Math.random();
+    ctx.fillStyle = shade > 0.55 ? 'rgba(255,248,232,0.16)' : 'rgba(92,74,52,0.12)';
+    ctx.fillRect(x, y, 1 + Math.random() * 2.2, 1 + Math.random() * 1.6);
+  }
+  // Subtle vertical weathering streaks
+  for (let i = 0; i < 18; i++) {
+    const x = (i + 0.4) * (W / 18) + (Math.random() - 0.5) * 12;
+    const streak = ctx.createLinearGradient(x, 0, x + 8, 0);
+    streak.addColorStop(0, 'rgba(120,100,74,0)');
+    streak.addColorStop(0.5, 'rgba(110,90,64,0.10)');
+    streak.addColorStop(1, 'rgba(120,100,74,0)');
+    ctx.fillStyle = streak;
+    ctx.fillRect(x, 0, 10, H);
+  }
+
+  const fontSize = text.length <= 5 ? Math.round(H * 0.62) : text.length <= 12 ? Math.round(H * 0.46) : Math.round(H * 0.38);
+  ctx.font = `600 ${fontSize}px Georgia, "Times New Roman", serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const cx = W / 2;
+  const cy = H / 2 + H * 0.02;
+  // Recessed V-carve: dark chisel shadow on the upper-left cut, warm sunlit lip on the lower-right
+  ctx.fillStyle = 'rgba(48,36,24,0.78)';
+  ctx.fillText(text, cx - 3.2, cy - 3.4, W * 0.9);
+  ctx.fillStyle = 'rgba(255,246,226,0.72)';
+  ctx.fillText(text, cx + 2.8, cy + 3.0, W * 0.9);
+  ctx.fillStyle = '#5c4a36';
+  ctx.fillText(text, cx, cy, W * 0.9);
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = W;
+  bumpCanvas.height = H;
+  const bctx = bumpCanvas.getContext('2d')!;
+  bctx.fillStyle = '#b4b4b4';
+  bctx.fillRect(0, 0, W, H);
+  bctx.font = ctx.font;
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillStyle = '#3a3a3a';
+  bctx.fillText(text, cx, cy, W * 0.9);
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  bump.anisotropy = 4;
+  return { map, bump };
+}
+
+const carvedStoneSide = new THREE.MeshStandardMaterial({ color: 0xcbbda4, roughness: 0.8 });
+const carvedMortar = new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 0.96 });
+const carvedRimLight = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.7 });
+const carvedRimShade = new THREE.MeshStandardMaterial({ color: 0xb3a48a, roughness: 0.82 });
+
+/** Projecting chiseled limestone tablet set into brick, with mortar recess and stepped bevel. */
+export function addCarvedStoneTablet(
+  parent: THREE.Object3D,
+  text: string,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+): void {
+  const mortar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.34, h + 0.34, 0.1), carvedMortar);
+  mortar.position.set(x, y, z - 0.04);
+  parent.add(mortar);
+
+  const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.34), carvedStoneSide);
+  block.position.set(x, y, z + 0.12);
+  block.castShadow = true;
+  block.receiveShadow = true;
+  parent.add(block);
+
+  const t = Math.min(0.18, Math.max(0.1, h * 0.1));
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, t, 0.12), carvedRimLight);
+  top.position.set(x, y + h / 2 - t / 2, z + 0.32);
+  parent.add(top);
+  const bot = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, t, 0.12), carvedRimShade);
+  bot.position.set(x, y - h / 2 + t / 2, z + 0.32);
+  parent.add(bot);
+  const left = new THREE.Mesh(new THREE.BoxGeometry(t, h - t * 2, 0.12), carvedRimLight);
+  left.position.set(x - w / 2 + t / 2, y, z + 0.32);
+  parent.add(left);
+  const right = new THREE.Mesh(new THREE.BoxGeometry(t, h - t * 2, 0.12), carvedRimShade);
+  right.position.set(x + w / 2 - t / 2, y, z + 0.32);
+  parent.add(right);
+
+  const maps = carvedLimestoneMaps(text, w / Math.max(0.4, h));
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.max(0.4, w - t * 2.4), Math.max(0.3, h - t * 2.4)),
+    new THREE.MeshStandardMaterial({
+      map: maps.map,
+      bumpMap: maps.bump,
+      bumpScale: 0.45,
+      roughness: 0.84,
+      metalness: 0.02,
+    }),
+  );
+  face.position.set(x, y, z + 0.30);
+  parent.add(face);
+}
+
 /** Crisp embossed brick/stone parapet nameplate or limestone date plaque texture. */
 function parapetTabletTexture(text: string, bg: string, fg: string, border = true): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -392,13 +515,20 @@ function carvedWardBandTexture(text: string): THREE.CanvasTexture {
   ctx.fillRect(0, 6, 1024, 5);
   ctx.fillStyle = 'rgba(72,60,46,0.38)';
   ctx.fillRect(0, 116, 1024, 6);
-  // Carved incised lettering
-  ctx.font = 'bold 58px Georgia, "Times New Roman", serif';
+  // Fine limestone grain
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,248,232,0.14)' : 'rgba(92,74,52,0.10)';
+    ctx.fillRect(Math.random() * 1024, Math.random() * 128, 1.6, 1.2);
+  }
+  // Recessed V-carved Roman serif lettering
+  ctx.font = '600 58px Georgia, "Times New Roman", serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(255,252,240,0.55)';
-  ctx.fillText(text, 514, 67);
-  ctx.fillStyle = '#3a3026';
+  ctx.fillStyle = 'rgba(48,36,24,0.78)';
+  ctx.fillText(text, 509, 61);
+  ctx.fillStyle = 'rgba(255,246,226,0.7)';
+  ctx.fillText(text, 515, 67);
+  ctx.fillStyle = '#5c4a36';
   ctx.fillText(text, 512, 64);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1162,13 +1292,7 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       facade.add(panelFrame);
 
       if (arch.parapetText) {
-        const tabletMat = new THREE.MeshStandardMaterial({
-          map: parapetTabletTexture(arch.parapetText, '#595e64', '#9aa0a6', true),
-          roughness: 0.78,
-        });
-        const tablet = new THREE.Mesh(new THREE.PlaneGeometry(panelW, 1.9), tabletMat);
-        tablet.position.set(0, h - 1.9, 0.48);
-        facade.add(tablet);
+        addCarvedStoneTablet(facade, arch.parapetText, 0, h - 1.9, 0.36, panelW, 1.9);
       }
 
       const groups = width >= 36 ? 2 : 1;
@@ -1235,14 +1359,8 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       }
 
       if (arch.parapetText) {
-        const swMat = new THREE.MeshStandardMaterial({
-          map: parapetTabletTexture(arch.parapetText, '#96422f', '#e5d4b6', false),
-          roughness: 0.78,
-        });
         const swW = Math.min(width * 0.44, 9.2);
-        const swSign = new THREE.Mesh(new THREE.PlaneGeometry(swW, 1.85), swMat);
-        swSign.position.set(-width / 2 + 1.8 + swW / 2, h - 2.25, 0.24);
-        facade.add(swSign);
+        addCarvedStoneTablet(facade, arch.parapetText, -width / 2 + 1.8 + swW / 2, h - 2.25, 0.18, swW, 1.85);
       }
       break;
     }
@@ -1268,17 +1386,12 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, archOff, y, winW, winH, winW * 0.44, spec.id));
 
       const plaqueW = Math.min(3.2, archOff * 0.72);
-      const plaqueBox = new THREE.Mesh(new THREE.BoxGeometry(plaqueW, 2.2, 0.45), trimMat);
-      plaqueBox.position.set(0, y + winH * 0.32, 0.22);
-      facade.add(plaqueBox);
       if (arch.datePlaqueText) {
-        const pMat = new THREE.MeshStandardMaterial({
-          map: parapetTabletTexture(arch.datePlaqueText, '#ddd4c2', '#4a4035', true),
-          roughness: 0.72,
-        });
-        const pFace = new THREE.Mesh(new THREE.PlaneGeometry(plaqueW - 0.2, 1.9), pMat);
-        pFace.position.set(0, y + winH * 0.32, 0.53);
-        facade.add(pFace);
+        addCarvedStoneTablet(facade, arch.datePlaqueText, 0, y + winH * 0.32, 0.22, plaqueW, 2.05);
+      } else {
+        const plaqueBox = new THREE.Mesh(new THREE.BoxGeometry(plaqueW, 2.2, 0.45), trimMat);
+        plaqueBox.position.set(0, y + winH * 0.32, 0.22);
+        facade.add(plaqueBox);
       }
       break;
     }

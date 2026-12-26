@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
-import { signTexture, type TextureBank } from './textures';
+import { type TextureBank } from './textures';
+import { carvedLimestoneMaps } from './facades';
 import type { BuiltBuilding } from './commercial';
 import { addHangingBladeSign, type NightGlowEntry } from './storefrontDressing';
 import { addFlatPhotographicWindow } from './windowDisplays';
@@ -8,7 +9,7 @@ import { addFlatPhotographicWindow } from './windowDisplays';
 /**
  * Photo-matched 1919 6-story First National Bank Building (North Side, x = 25.6..74.5, z = -240.1..-154.1).
  * Modeled directly from Google Street View of the surviving red-brick & pale limestone Neoclassical bank tower,
- * retaining 1925 "FIRST NATIONAL BANK" signage.
+ * with the surviving carved limestone "NATIONAL BANK BUILDING" frieze.
  */
 export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): BuiltBuilding {
   const group = new THREE.Group();
@@ -211,14 +212,39 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     }
   }
 
-  // 1925 "FIRST NATIONAL BANK" carved/gold-leaf frieze sign above ground floor
-  const signMat = new THREE.MeshStandardMaterial({
-    map: signTexture('FIRST NATIONAL BANK', '#2b241d', '#f2e0aa'),
-    roughness: 0.45,
-  });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(38, 2.3), signMat);
-  sign.position.set(cx, baseH + 0.65, zFront + 1.06);
-  group.add(sign);
+  // Surviving limestone frieze reads "NATIONAL BANK BUILDING" (Street View of the north face;
+  // the 1950 Wood Building photo shows the same band ending in BANK BUILDING).
+  // Carved limestone entablature above the ground-floor pilasters, not a painted signboard.
+  const friezeW = Math.min(w - 4.2, 42);
+  const friezeH = 2.55;
+  const friezeY = baseH + 0.72;
+  const friezeZ = zFront + 0.72;
+  const friezeBand = new THREE.Mesh(new THREE.BoxGeometry(friezeW, friezeH, 0.85), limestone);
+  friezeBand.position.set(cx, friezeY, friezeZ);
+  friezeBand.castShadow = true;
+  friezeBand.receiveShadow = true;
+  group.add(friezeBand);
+  const lipTop = new THREE.Mesh(new THREE.BoxGeometry(friezeW + 0.7, 0.38, 1.25), limestone);
+  lipTop.position.set(cx, friezeY + friezeH / 2 + 0.16, friezeZ + 0.18);
+  lipTop.castShadow = true;
+  group.add(lipTop);
+  const lipBot = new THREE.Mesh(new THREE.BoxGeometry(friezeW + 0.55, 0.32, 1.15), limestone);
+  lipBot.position.set(cx, friezeY - friezeH / 2 - 0.12, friezeZ + 0.14);
+  lipBot.castShadow = true;
+  group.add(lipBot);
+  const friezeMaps = carvedLimestoneMaps('NATIONAL BANK BUILDING', friezeW / friezeH);
+  const friezeFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(friezeW - 0.5, friezeH - 0.28),
+    new THREE.MeshStandardMaterial({
+      map: friezeMaps.map,
+      bumpMap: friezeMaps.bump,
+      bumpScale: 0.42,
+      roughness: 0.8,
+      metalness: 0.02,
+    }),
+  );
+  friezeFace.position.set(cx, friezeY, friezeZ + 0.44);
+  group.add(friezeFace);
 
   // Helper to add a paired window bay on South or West facade
   const addPairedBay = (
