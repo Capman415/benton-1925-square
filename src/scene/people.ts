@@ -6,6 +6,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
+import { restyleRunnels } from './runnelsAppearance';
 
 export type HumanModelKey =
   | 'suit-01'
@@ -690,6 +691,8 @@ interface CharacterAppearance {
   chroniclerHair?: boolean;
   /** Town Chronicler: recolor the shirt to crisp light blue. */
   lightBlueShirt?: boolean;
+  /** Circuit Clerk Mary Y. Runnels: dedicated mature 1920s appearance. */
+  runnels?: boolean;
 }
 
 function labelSprite(name: string, role: string): THREE.Sprite {
@@ -1421,6 +1424,9 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
           addFacialHair(headAnchor, app.mustache, meta);
         }
         addPeriodHat(headAnchor, app, meta);
+        if (app.runnels) {
+          restyleRunnels(clone, headAnchor, findRocketboxBone(clone, 'Spine2'));
+        }
       }
 
       // Attach varsity "B", Sheriff star badge, shop aprons, buttons, or paper bag to Rocketbox Spine2
@@ -1907,10 +1913,10 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
     case 'circuit_clerk':
       // Circuit Clerk Mary Y. Runnels (born 1880): mid-40s woman in a dark tailored 1925 suit, neat upswept hair.
       return {
-        model: 'woman-suit-03',
-        coat: 0x2b2a30,
-        tintStrength: 0.55,
+        model: 'woman-dress-02',
+        coat: 0x5b3035,
         hat: 'none',
+        runnels: true,
       };
     case 'court_judge':
       return {

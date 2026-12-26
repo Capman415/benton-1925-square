@@ -6,6 +6,7 @@ import { signTexture } from './textures';
 import { assetUrl } from '../assetUrl';
 import { buildFamilyLineageChart } from './familyLineageChart';
 import { ARCHIVAL_STATIONS, buildArchivalStation } from './archivalStations';
+import { buildCourthouseWashrooms } from './courthouseWashrooms';
 
 export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
 
@@ -1477,11 +1478,10 @@ export class CourthouseInterior {
     this.addDesk(g, 21.0, 0, 28.0, Math.PI);
     this.addChair(g, 21.0, 0, 26.2, 0);
 
-    // West & East Wash Rooms: porcelain washbasins + wooden record shelves (WPA p. 85)
-    for (const side of [-1, 1]) {
-      this.addBox(g, m.porcelain, 2.2, 0.55, 1.6, side * 10.8, 2.8, -43.2);
-      this.addBox(g, m.porcelain, 0.55, 2.6, 0.55, side * 10.8, 1.3, -43.2);
-      this.addVaultShelf(g, side * 12.8, 0, -34.2, 4.6, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    // West & East Wash Rooms: 1925 indoor plumbing, porcelain fixtures and oak stalls
+    for (const side of [-1, 1] as const) {
+      g.add(buildCourthouseWashrooms(side));
+      this.addHangingGlobe(g, side * 10.8, H, -37.5, 2.6, false);
     }
 
     // ---- 1st Floor 1925 Period Decor (Hallway, Offices & Vaults) ----
@@ -2093,6 +2093,12 @@ export class CourthouseInterior {
         // West & East Wash Rooms + doorways (z: -43.5..-32.2)
         if (tz >= -43.5 && tz <= -32.2 && Math.abs(tx) >= 5.5 && Math.abs(tx) <= 13.4) {
           if (Math.abs(tx) < 8.4 && Math.abs(tz - -37.5) > 1.8) return { ok: false, y: 0 };
+          const u = Math.abs(tx) - 7.55;
+          // Stall partition, with an open doorway in the center.
+          if (Math.abs(tz + 40.55) < 0.30 && (u < 2.05 || u > 4.55)) return { ok: false, y: 0 };
+          // Toilet and pedestal sink.
+          if (tz < -42.0 && Math.abs(u - 3.30) < 1.05) return { ok: false, y: 0 };
+          if (u > 4.45 && Math.abs(tz + 35.75) < 1.35) return { ok: false, y: 0 };
           return { ok: true, y: 0 };
         }
         // County Clerk's Office (West) & Circuit Clerk's Office (East) + doorways (z: -30.2..-11.6)
