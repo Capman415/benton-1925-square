@@ -26,7 +26,19 @@
           <strong>Benton, Illinois — 1925 Public Square</strong>
         </div>
         <div class="hud-actions">
-          <button type="button" id="btn-mode" class="hud-btn">Overview</button>
+          <button type="button" id="btn-overview" class="hud-btn hud-overview" data-overview="street" aria-pressed="false" title="Overview map" aria-label="Overview map">
+            <svg class="overview-icon overview-map" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M9 4.2 3.4 6.4v13.4L9 17.6l6 2.2 5.6-2.2V4.2L15 6.4z"/>
+              <path d="M9 4.2v13.4M15 6.4v13.4"/>
+            </svg>
+            <svg class="overview-icon overview-walk" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="13.2" cy="4.4" r="1.9"/>
+              <path d="M12.6 8.1 10 12.3l2.6 2.1 1 5.6"/>
+              <path d="M12.6 14.4 9.4 20"/>
+              <path d="M12.6 8.1 9.2 9.6 7.6 12.4"/>
+              <path d="M12.6 8.1 15.4 10.4l2.8.6"/>
+            </svg>
+          </button>
           <button type="button" id="btn-tod" class="hud-btn hud-tod" data-tod="day" title="Time of day: Daylight (click for Sunset)" aria-label="Time of day: Daylight (click for Sunset)">
             <svg class="tod-icon tod-day" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <circle cx="12" cy="12" r="4"/>
@@ -52,14 +64,34 @@
               <path d="M17.1 6.4a7.9 7.9 0 0 1 0 11.2"/>
             </svg>
           </button>
-          <button type="button" id="btn-gfx" class="hud-btn" title="Graphics quality">Graphics: Auto</button>
           <button type="button" id="btn-evidence" class="hud-btn hud-evidence" aria-pressed="false" title="Evidence" aria-label="Evidence">
             <svg class="evidence-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <circle cx="10.6" cy="10.6" r="6.3"/>
               <path d="M15.2 15.2l5.3 5.3"/>
             </svg>
           </button>
-          <button type="button" id="btn-lock" class="hud-btn">Look: drag</button>
+          <div class="hud-settings-wrap">
+            <button type="button" id="btn-settings" class="hud-btn hud-settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-popover" title="Settings" aria-label="Settings">
+              <svg class="settings-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </button>
+            <div id="settings-popover" class="settings-popover hidden" role="dialog" aria-label="Settings">
+              <p class="settings-heading" id="settings-gfx-label">Graphics</p>
+              <div class="settings-seg" role="radiogroup" aria-labelledby="settings-gfx-label" data-settings-group="gfx">
+                <button type="button" role="radio" class="settings-opt" data-gfx="auto" aria-checked="true">Auto</button>
+                <button type="button" role="radio" class="settings-opt" data-gfx="high" aria-checked="false">High</button>
+                <button type="button" role="radio" class="settings-opt" data-gfx="medium" aria-checked="false">Medium</button>
+                <button type="button" role="radio" class="settings-opt" data-gfx="low" aria-checked="false">Low</button>
+              </div>
+              <p class="settings-heading" id="settings-look-label">Look Mode</p>
+              <div class="settings-seg" role="radiogroup" aria-labelledby="settings-look-label" data-settings-group="look">
+                <button type="button" role="radio" class="settings-opt" data-look="drag" aria-checked="true">Drag</button>
+                <button type="button" role="radio" class="settings-opt" data-look="lock" aria-checked="false">Pointer Lock</button>
+              </div>
+            </div>
+          </div>
           <button type="button" id="btn-help" class="hud-btn hud-help" title="Help" aria-label="Help">
             <svg class="help-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M8.7 8.6a3.4 3.4 0 1 1 5.1 2.95c-1.15.7-1.8 1.45-1.8 2.95"/>

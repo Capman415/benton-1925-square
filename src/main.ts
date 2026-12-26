@@ -21,13 +21,15 @@ import type { BuildingSpec } from './data/layout';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 // Graphics quality: 'auto' keeps phones crisp but caps high-DPI laptop/Chromebook screens,
-// 'high' is the original full-resolution look, 'smooth' lowers resolution + shadows for slower GPUs.
-type GfxMode = 'auto' | 'high' | 'smooth';
+// 'high' is the original full-resolution look, 'medium' caps resolution a little lower,
+// 'low' (formerly 'smooth') lowers resolution + shadows for slower GPUs.
+type GfxMode = 'auto' | 'high' | 'medium' | 'low';
 const GFX_KEY = 'benton1925.graphics';
 function loadGfx(): GfxMode {
   try {
     const v = localStorage.getItem(GFX_KEY);
-    if (v === 'auto' || v === 'high' || v === 'smooth') return v;
+    if (v === 'smooth') return 'low';
+    if (v === 'auto' || v === 'high' || v === 'medium' || v === 'low') return v;
   } catch {
     /* storage unavailable */
   }
@@ -37,7 +39,8 @@ let gfxMode: GfxMode = loadGfx();
 function pixelRatioFor(mode: GfxMode): number {
   const dpr = window.devicePixelRatio || 1;
   if (mode === 'high') return Math.min(dpr, 2);
-  if (mode === 'smooth') return Math.min(dpr, 1);
+  if (mode === 'medium') return Math.min(dpr, 1.5);
+  if (mode === 'low') return Math.min(dpr, 1);
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   const wide = Math.max(window.innerWidth, window.innerHeight) > 1400;
   if (!coarse && wide) return Math.min(dpr, 1.25);
@@ -45,7 +48,7 @@ function pixelRatioFor(mode: GfxMode): number {
 }
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: gfxMode !== 'smooth',
+  antialias: gfxMode !== 'low',
   alpha: false,
   powerPreference: 'high-performance',
 });
@@ -447,7 +450,7 @@ hud.onOpenCourthouseNotes = () => {
   if (spec) hud.openInspect(spec);
 };
 
-document.getElementById('btn-mode')?.addEventListener('click', () => {
+document.getElementById('btn-overview')?.addEventListener('click', () => {
   if (inInterior) return;
   const next = player.mode === 'walk' ? 'orbit' : 'walk';
   player.setMode(next);
@@ -468,40 +471,54 @@ if (soundBtn && !soundscape.supported) soundBtn.classList.add('hidden');
 soundBtn?.addEventListener('click', () => {
   void soundscape.toggle().then((on) => hud.setSoundLabel(on));
 });
-document.getElementById('btn-lock')?.addEventListener('click', () => {
-  player.toggleLock();
+// Settings gear popover: Graphics quality + Look Mode.
+const settingsBtn = document.getElementById('btn-settings');
+settingsBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  hud.toggleSettings();
+});
+document.getElementById('settings-popover')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const el = (e.target as HTMLElement).closest<HTMLElement>('[data-look], [data-gfx]');
+  if (!el) return;
+  if (el.dataset.look) {
+    const wantLock = el.dataset.look === 'lock';
+    if (wantLock !== player.locked) player.toggleLock();
+    return;
+  }
+  if (el.dataset.gfx) applyGraphics(el.dataset.gfx as GfxMode);
+});
+document.addEventListener('click', () => {
+  if (hud.settingsOpen()) hud.toggleSettings(false);
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && hud.settingsOpen()) hud.toggleSettings(false);
+});
+// Reflect pointer-lock changes in the Settings Look Mode selector right away (the frame loop also syncs it).
+document.addEventListener('pointerlockchange', () => {
+  hud.setLockLabel(document.pointerLockElement === canvas);
 });
 document.getElementById('btn-help')?.addEventListener('click', () => hud.toggleHelp());
 
-const gfxBtn = document.getElementById('btn-gfx');
-const gfxLabel = (m: GfxMode) => (m === 'auto' ? 'Graphics: Auto' : m === 'high' ? 'Graphics: High' : 'Graphics: Smooth');
 function applyGraphics(mode: GfxMode): void {
   gfxMode = mode;
   renderer.setPixelRatio(pixelRatioFor(mode));
   renderer.setSize(window.innerWidth, window.innerHeight);
   const sun = world.atmosphere.sun;
-  const shadowSize = mode === 'smooth' ? 1024 : 2048;
+  const shadowSize = mode === 'low' ? 1024 : 2048;
   if (sun.shadow.mapSize.x !== shadowSize) {
     sun.shadow.mapSize.set(shadowSize, shadowSize);
     sun.shadow.map?.dispose();
     sun.shadow.map = null;
   }
   highlight.setSize(window.innerWidth, window.innerHeight, renderer.getPixelRatio());
-  if (gfxBtn) {
-    gfxBtn.textContent = gfxLabel(mode);
-    gfxBtn.setAttribute('title', 'Graphics quality: Auto picks a sharp but lighter resolution on big laptop/Chromebook screens. Click to switch Auto / High / Smooth.');
-  }
+  hud.setGraphicsChoice(mode);
   try {
     localStorage.setItem(GFX_KEY, mode);
   } catch {
     /* ignore */
   }
 }
-gfxBtn?.addEventListener('click', () => {
-  const order: GfxMode[] = ['auto', 'high', 'smooth'];
-  applyGraphics(order[(order.indexOf(gfxMode) + 1) % order.length]);
-});
-if (gfxBtn) gfxBtn.textContent = gfxLabel(gfxMode);
 applyGraphics(gfxMode);
 
 function openNpcChat(npc: NpcSpec): void {

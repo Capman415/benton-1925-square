@@ -248,7 +248,7 @@ export class Hud {
   }
 
   setInteriorMode(inside: boolean): void {
-    const modeBtn = document.getElementById('btn-mode');
+    const modeBtn = document.getElementById('btn-overview');
     const todBtn = document.getElementById('btn-tod');
     const evBtn = document.getElementById('btn-evidence');
     modeBtn?.classList.toggle('hidden', inside);
@@ -278,9 +278,16 @@ export class Hud {
     }
   }
 
+  /** Icon-only overview button: folded map at street level, walking person while the overview camera is up. */
   setModeLabel(orbit: boolean): void {
-    const btn = document.getElementById('btn-mode');
-    if (btn) btn.textContent = orbit ? 'Walk' : 'Overview';
+    const btn = document.getElementById('btn-overview');
+    if (!btn) return;
+    btn.dataset.overview = orbit ? 'aerial' : 'street';
+    const label = orbit ? 'Walk at street level' : 'Overview map';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', orbit ? 'true' : 'false');
+    btn.classList.toggle('active', orbit);
   }
 
   /** Icon-only time-of-day button: swap the visible SVG and refresh the hover/screen-reader label. */
@@ -318,9 +325,37 @@ export class Hud {
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 
+  /** Settings popover Look Mode selector: highlight Drag or Pointer Lock. */
   setLockLabel(locked: boolean): void {
-    const btn = document.getElementById('btn-lock');
-    if (btn) btn.textContent = locked ? 'Look: locked' : 'Look: drag';
+    document.querySelectorAll<HTMLElement>('#settings-popover [data-look]').forEach((opt) => {
+      const on = (opt.dataset.look === 'lock') === locked;
+      opt.classList.toggle('active', on);
+      opt.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  /** Settings popover Graphics selector: highlight the active quality choice. */
+  setGraphicsChoice(mode: string): void {
+    document.querySelectorAll<HTMLElement>('#settings-popover [data-gfx]').forEach((opt) => {
+      const on = opt.dataset.gfx === mode;
+      opt.classList.toggle('active', on);
+      opt.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  settingsOpen(): boolean {
+    const pop = document.getElementById('settings-popover');
+    return !!pop && !pop.classList.contains('hidden');
+  }
+
+  toggleSettings(force?: boolean): void {
+    const pop = document.getElementById('settings-popover');
+    const btn = document.getElementById('btn-settings');
+    if (!pop || !btn) return;
+    const open = force ?? pop.classList.contains('hidden');
+    pop.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.classList.toggle('active', open);
   }
 
   openInspect(spec: BuildingSpec): void {
@@ -589,7 +624,7 @@ export class Hud {
             <h3>Controls</h3>
             <ul>
               <li><strong>Walk:</strong> WASD or arrow keys. On touch screens, use the on-screen pad.</li>
-              <li><strong>Look:</strong> drag with the mouse or a finger. The Look button toggles pointer lock.</li>
+              <li><strong>Look:</strong> drag with the mouse or a finger. The Settings gear switches look mode between drag and pointer lock, and sets graphics quality.</li>
               <li><strong>Overview:</strong> lifts the camera above the Square.</li>
               <li><strong>Time of day:</strong> cycles Daylight, Golden Hour, and 1925 Evening.</li>
             </ul>
