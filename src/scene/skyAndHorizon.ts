@@ -1,3 +1,4 @@
+import { CAVALLI_STORE } from '../data/cavalliStore';
 import * as THREE from 'three';
 import { LAYOUT } from '../data/layout';
 import type { TextureBank } from './textures';
@@ -1030,7 +1031,13 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
         const dist = Math.abs(s - bs);
         const stories = flagship ? (dist < commercialLen * 0.55 ? 2 : rnd() < 0.5 ? 2 : 1) : rnd() < 0.55 ? 2 : 1;
         const names = flagship ? SIGNS_W : SIGNS_O;
+        const firstChild = group.children.length;
         commercial(d, Math.min(s, s1), Math.max(s, s1), front, side, 46 + rnd() * 14, stories, names[Math.floor(rnd() * names.length)], 300 + i * 17 + (side + 1) * 5);
+        // Replace this generic South Main backdrop with the separate Cavalli grocery.
+        // Generate it first so the remaining town keeps the same deterministic layout.
+        if (d === 'S' && side > 0 && i === 1) {
+          for (const child of group.children.splice(firstChild)) child.removeFromParent();
+        }
         s = s1;
         i++;
       }
@@ -1084,7 +1091,8 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     // distant streetlamps and parked 1920s cars
     const lampAcross = cor.aMax - 2.2;
     for (let k = 0; k < 3; k++) {
-      const ls = bs + sg * (40 + k * 120);
+      // Keep the lamp at the end of Cavalli's storefront, clear of its sign and owners.
+      const ls = d === 'S' && k === 0 ? CAVALLI_STORE.southZ - 0.8 : bs + sg * (40 + k * 120);
       const [lx, lz] = toWorld(d, ls, lampAcross);
       distantLamp(lx, lz);
     }

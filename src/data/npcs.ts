@@ -1,4 +1,5 @@
 import { LAYOUT } from './layout';
+import { CAVALLI_STORE } from './cavalliStore';
 export type HatStyle = 'boater' | 'fedora' | 'cap' | 'cloche' | 'sodacap' | 'ushercap' | 'none';
 
 export type NpcGender = 'male' | 'female';
@@ -76,8 +77,8 @@ export const NPCS: NpcSpec[] = [
     portraitKind: 'archival',
     name: 'Mayor George N. Lampley',
     role: 'Mayor of Benton · Civic Plaza',
-    x: 2.5,
-    z: -54.5,
+    x: 0,
+    z: -56.5,
     y: 0.42,
     yaw: Math.PI - 0.15,
     coat: 0x2a3342,
@@ -87,9 +88,9 @@ export const NPCS: NpcSpec[] = [
     dress: false,
     hairColor: 0x5c4a3a,
     patrol: [
-      [2.5, -48],
-      [2.5, -62],
-      [2.5, -48],
+      [-2.5, -56.5],
+      [2.5, -56.5],
+      [-2.5, -56.5],
     ],
   },
   {
@@ -198,8 +199,8 @@ export const NPCS: NpcSpec[] = [
     portraitKind: 'portrait',
     name: 'Abney Drug Soda Jerk',
     role: 'Abney Drug Co. · Northeast Corner',
-    x: 155.5,
-    z: -148.0,
+    x: 173,
+    z: -169.6,
     y: 0.5,
     yaw: 0,
     coat: 0xf2eee4,
@@ -389,9 +390,9 @@ export const NPCS: NpcSpec[] = [
     portraitKind: 'archival',
     name: 'August Cavalli',
     role: 'Cavalli’s Grocery · 621 S. Wilson St., Boneyard Woods',
-    x: LAYOUT.lawnEast - 3,
-    z: -22,
-    y: 0.42,
+    x: 27.5,
+    z: 304.65,
+    y: CAVALLI_STORE.sidewalkY,
     yaw: -Math.PI / 2,
     coat: 0xe4dcc8,
     pants: 0xcfc6ae,
@@ -407,10 +408,10 @@ export const NPCS: NpcSpec[] = [
     portraitKind: 'archival',
     name: 'Netta Cavalli',
     role: 'Cavalli’s Grocery · 621 S. Wilson St., Boneyard Woods',
-    x: LAYOUT.lawnEast - 3,
-    z: -16.5,
-    y: 0.42,
-    yaw: -Math.PI / 2 - 0.25,
+    x: 27.8,
+    z: 312.1,
+    y: CAVALLI_STORE.sidewalkY,
+    yaw: -Math.PI / 2,
     coat: 0xb9a58a,
     hat: 'none',
     dress: true,

@@ -1,5 +1,7 @@
 import { BUILDINGS } from '../data/buildings';
 import { COURTHOUSE_OUTLINE, LAYOUT } from '../data/layout';
+import { hitsCourthouseStairs } from '../data/courthouseStairs';
+import { CAVALLI_STORE } from '../data/cavalliStore';
 
 const RADIUS = 1.7;
 
@@ -38,6 +40,10 @@ function hitsBuilding(x: number, z: number): boolean {
       return true;
     }
   }
+  if (
+    x > CAVALLI_STORE.frontX - RADIUS && x < CAVALLI_STORE.backX + RADIUS &&
+    z > CAVALLI_STORE.northZ - RADIUS && z < CAVALLI_STORE.southZ + RADIUS
+  ) return true;
   // Keep visitors on the Capitol Theatre sidewalk and out of any rear service pockets.
   if (x > 159.5 && x < 255 && z > 174.2 && z < 255) return true;
   // 807 Public Square long South Main wing extension (z = 246..295) & 1922 First Baptist Church (z = 307..384)
@@ -49,6 +55,9 @@ function hitsBuilding(x: number, z: number): boolean {
 export function canStand(x: number, z: number): boolean {
   if (!inPlayable(x, z)) return false;
   if (hitsBuilding(x, z)) return false;
+  // Solid perimeter around both stone stairways. The entrance trigger begins farther
+  // out on the approach walk, so visitors can still enter without stepping into the stone.
+  if (hitsCourthouseStairs(x, z, 1.0)) return false;
   const onLawn =
     x > LAYOUT.lawnWest + 1 &&
     x < LAYOUT.lawnEast - 1 &&
@@ -60,6 +69,27 @@ export function canStand(x: number, z: number): boolean {
 
 export function resolveMove(x: number, z: number, nx: number, nz: number): { x: number; z: number } {
   if (canStand(nx, nz)) return { x: nx, z: nz };
+
+  // Stop right at the stone stair perimeter instead of a whole movement step away.
+  if (hitsCourthouseStairs(nx, nz, 1.0) && canStand(x, z)) {
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (canStand(x + (nx - x) * mid, z + (nz - z) * mid)) lo = mid;
+      else hi = mid;
+    }
+    const sx = x + (nx - x) * lo;
+    const sz = z + (nz - z) * lo;
+    // Slide along the perimeter when approaching diagonally.
+    const remain = 1 - lo;
+    const slideX = sx + (nx - x) * remain;
+    const slideZ = sz + (nz - z) * remain;
+    if (canStand(slideX, sz)) return { x: slideX, z: sz };
+    if (canStand(sx, slideZ)) return { x: sx, z: slideZ };
+    return { x: sx, z: sz };
+  }
+
   if (canStand(nx, z)) return { x: nx, z };
   if (canStand(x, nz)) return { x, z: nz };
   return { x, z };

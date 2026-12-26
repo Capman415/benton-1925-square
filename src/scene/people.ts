@@ -7,6 +7,7 @@ import { assetUrl } from '../assetUrl';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 import { restyleRunnels } from './runnelsAppearance';
+import { updateOutdoorLife, type LifeState } from './npcLife';
 
 export type HumanModelKey =
   | 'suit-01'
@@ -615,6 +616,8 @@ export interface SkeletalRig {
   pendingSpeed: number;
   /** Per-character phase so throttled crowd updates spread across frames. */
   throttlePhase: number;
+  beforePose?: () => void;
+  afterPose?: () => void;
 }
 
 export interface AgentPos {
@@ -623,6 +626,9 @@ export interface AgentPos {
   z: number;
   vx: number;
   vz: number;
+  route?: boolean;
+  outX?: number;
+  outZ?: number;
 }
 
 export interface BuiltNpc {
@@ -639,6 +645,7 @@ export interface BuiltNpc {
   pauseTimer: number;
   lateralOffset: number;
   onDuskPost: boolean;
+  life?: LifeState;
 }
 
 export type CrowdSchedule = 'both' | 'day' | 'evening';
@@ -1494,7 +1501,9 @@ function updateSkeletalRig(
   if (rig.isWalking && rig.walkAction) {
     rig.walkAction.timeScale = Math.max(0.55, Math.min(1.4, walkSpeedFactor));
   }
+  rig.beforePose?.();
   rig.mixer.update(dt);
+  rig.afterPose?.();
 }
 
 // ============================================================================
@@ -2134,6 +2143,10 @@ export function updateNpc(
   isTalking: boolean,
   agents: readonly AgentPos[] = [],
 ): void {
+  if (npc.life) {
+    updateOutdoorLife(npc, dt, px, pz, isTalking, agents, tickSkeletalRig);
+    return;
+  }
   const distToPlayer = Math.hypot(px - npc.x, pz - npc.z);
   // Pause & smoothly turn to face player when in dialogue (or very close)
   if (isTalking || distToPlayer < 8.5) {
@@ -2533,13 +2546,34 @@ export function updateCrowd(
       pz,
     );
 
+    const rightX = -dirZ;
+    const rightZ = dirX;
+
+    // Passing pedestrians anticipate local dialogue NPCs and move toward the street side.
+    for (const a of extraAgents) {
+      if (!a.route) continue;
+      const ox = a.x - p.x;
+      const oz = a.z - p.z;
+      const dist = Math.hypot(ox, oz);
+      if (dist > 7.5) continue;
+      const ahead = ox * dirX + oz * dirZ;
+      if (ahead < -2.2) continue;
+      const streetSide = (a.outX ?? 0) * rightX + (a.outZ ?? 0) * rightZ;
+      const side = Math.abs(streetSide) > 0.3
+        ? Math.sign(streetSide)
+        : (ox * rightX + oz * rightZ > 0 ? -1 : 1);
+      const targetLat = side * 2.35;
+      const weight = THREE.MathUtils.clamp((7.5 - dist) / 3.5, 0, 1);
+      const smoothTarget = p.lateralOffset + (targetLat - p.lateralOffset) * Math.min(1, dt * 4.5);
+      const blended = avoid.lateralOffset + (smoothTarget - avoid.lateralOffset) * weight;
+      if (side * blended > side * avoid.lateralOffset) avoid.lateralOffset = blended;
+    }
+
     const prevLat = p.lateralOffset;
     p.lateralOffset = avoid.lateralOffset;
 
     const effSpeed = p.speed * avoid.speedMult;
     const step = Math.min(d, effSpeed * dt);
-    const rightX = -dirZ;
-    const rightZ = dirX;
     const latDelta = p.lateralOffset - prevLat;
 
     const moveX = dirX * step + rightX * latDelta;

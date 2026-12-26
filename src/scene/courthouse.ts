@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COURTHOUSE_OUTLINE } from '../data/layout';
+import { COURTHOUSE_STEPS } from '../data/courthouseStairs';
 import { signTexture, type TextureBank } from './textures';
 
 function outlineShape(): THREE.Shape {
@@ -313,12 +314,12 @@ function addEntrance(
     eg.add(plaque);
   }
 
-  for (let i = 0; i < 4; i++) {
+  for (const s of COURTHOUSE_STEPS) {
     const step = new THREE.Mesh(
-      new THREE.BoxGeometry(12.0 + i * 0.6, 0.8, 1.45),
+      new THREE.BoxGeometry(s.width, s.height, s.depth),
       stoneMat,
     );
-    step.position.set(0, 2.9 - i * 0.8, 1.0 + i * 1.15);
+    step.position.set(0, s.y, s.offset);
     step.receiveShadow = true;
     eg.add(step);
   }

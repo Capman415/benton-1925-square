@@ -56,6 +56,8 @@ import {
   type CrowdSystem,
 } from './people';
 import { buildSkyAndHorizon, type SkyHorizon } from './skyAndHorizon';
+import { enableOutdoorLife, npcStreetDirection } from './npcLife';
+import { buildCavalliStore } from './cavalliStore';
 import {
   applyTimeOfDay,
   buildAtmosphere,
@@ -104,6 +106,7 @@ export class World {
 
     this.southMain = buildSouthMainArchitecture(this.bank);
     this.scene.add(this.southMain.group);
+    this.scene.add(buildCavalliStore(this.bank));
 
     this.sidewalkProps = buildSidewalkProps(this.bank);
     this.scene.add(this.sidewalkProps.group);
@@ -132,8 +135,9 @@ export class World {
     this.scene.add(this.capitol.group);
     this.pickables.push(this.capitol.group);
 
-    for (const spec of NPCS) {
+    for (const [index, spec] of NPCS.entries()) {
       const npc = buildNpc(spec);
+      enableOutdoorLife(npc, index);
       setNpcTime(npc, this.tod);
       this.npcs.push(npc);
       this.scene.add(npc.group);
@@ -236,6 +240,9 @@ export class World {
         z: n.z,
         vx: n.vx,
         vz: n.vz,
+        route: Boolean(n.life),
+        outX: npcStreetDirection(n)[0],
+        outZ: npcStreetDirection(n)[1],
       }));
     updateCrowd(this.crowd, dt, t, px, pz, npcAgents, this.activeDialoguePedestrianId);
 
