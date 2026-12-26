@@ -213,6 +213,76 @@ function removeUpperWindowsBehindBays(
     });
     facade.remove(g);
   }
+
+  // Chicago-style triple windows (e.g. w505 J. L. Browning's Book Store) are NOT wrapped in a
+  // Group: the panes, white casing, stone sill and lintel are direct Mesh children of the facade.
+  // Remove every such flat upper-window assembly whose full trim span overlaps a bay footprint.
+  const paneMeshes: THREE.Mesh[] = [];
+  for (const child of facade.children) {
+    const m = child as THREE.Mesh;
+    if (!m.isMesh || !windows.includes(m)) continue;
+    const box = localBox(m);
+    if (box.max.y < storeH) continue; // ground floor
+    paneMeshes.push(m);
+  }
+  if (paneMeshes.length === 0) return;
+  const paneBoxes = new Map<THREE.Mesh, THREE.Box3>();
+  for (const m of paneMeshes) paneBoxes.set(m, localBox(m));
+
+  // Cluster panes into assemblies: panes of one triple window sit within ~1.2 ft of each other
+  // horizontally and share the same vertical span.
+  const assemblies: THREE.Mesh[][] = [];
+  const sorted = [...paneMeshes].sort((a, b) => paneBoxes.get(a)!.min.x - paneBoxes.get(b)!.min.x);
+  for (const m of sorted) {
+    const box = paneBoxes.get(m)!;
+    const host = assemblies.find((asm) =>
+      asm.some((o) => {
+        const ob = paneBoxes.get(o)!;
+        const vOverlap = Math.min(ob.max.y, box.max.y) - Math.max(ob.min.y, box.min.y);
+        const gap = Math.max(ob.min.x - box.max.x, box.min.x - ob.max.x);
+        return vOverlap > 0.5 && gap < 1.2;
+      }),
+    );
+    if (host) host.push(m);
+    else assemblies.push([m]);
+  }
+
+  const trimMeshes = facade.children.filter((c) => {
+    const m = c as THREE.Mesh;
+    return m.isMesh && !windows.includes(m);
+  }) as THREE.Mesh[];
+
+  for (const asm of assemblies) {
+    const span = new THREE.Box3();
+    for (const m of asm) span.union(paneBoxes.get(m)!);
+    // Include casing / sill / lintel that belong to this assembly (centered on it, similar height).
+    const parts: THREE.Mesh[] = [...asm];
+    for (const t of trimMeshes) {
+      const tb = localBox(t);
+      const tw = tb.max.x - tb.min.x;
+      if (tw > (span.max.x - span.min.x) + 3.0) continue; // belt courses, cornices, long bands
+      const cx = (tb.min.x + tb.max.x) / 2;
+      if (cx < span.min.x - 0.6 || cx > span.max.x + 0.6) continue;
+      if (tb.min.y < span.min.y - 1.2 || tb.max.y > span.max.y + 1.2) continue;
+      if (tb.min.y > span.max.y + 1.2 || tb.max.y < span.min.y - 1.2) continue;
+      parts.push(t);
+      span.union(tb);
+    }
+    let hit = false;
+    for (const bay of bays) {
+      const half = (bay.w + 0.9) / 2 + margin;
+      if (span.max.x > bay.x - half && span.min.x < bay.x + half) {
+        hit = true;
+        break;
+      }
+    }
+    if (!hit) continue;
+    for (const part of parts) {
+      const i = windows.indexOf(part);
+      if (i >= 0) windows.splice(i, 1);
+      facade.remove(part);
+    }
+  }
 }
 
 

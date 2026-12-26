@@ -1546,8 +1546,11 @@ export function tickSkeletalRig(
     if (interval > 0) {
       // Phase offset spreads updates of many throttled characters over different frames.
       if (rig.animAccum < interval) {
-        rig.isWalking = walking; // remember desired state until the mixer is ready
-        rig.isTalking = !walking && talking;
+        // Do NOT write rig.isWalking / rig.isTalking here: they record the clip that is
+        // actually playing. Overwriting them with the requested state made the next real
+        // update think no transition was needed, so throttled characters that started
+        // moving kept playing Idle and glided across the Square. pendingWalking /
+        // pendingTalking already carry the request until the mixer update runs.
         if (rig.mixer) return;
       }
     }
