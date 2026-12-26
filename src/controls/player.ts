@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { resolveMove } from './collision';
+import { LAYOUT } from '../data/layout';
 
 export type CameraMode = 'walk' | 'orbit';
 
@@ -9,10 +10,10 @@ export class PlayerRig {
   readonly orbit: OrbitControls;
   mode: CameraMode = 'walk';
   yaw = Math.PI;
-  pitch = -0.04;
+  pitch = 0.12;
   x = 0;
   y = 0;
-  z = 78;
+  z = LAYOUT.southFront - LAYOUT.sidewalk / 2;
   moveResolver: ((x: number, y: number, z: number, nx: number, nz: number) => { x: number; y: number; z: number }) | null = null;
   locked = false;
   private keys = new Set<string>();
@@ -41,8 +42,8 @@ export class PlayerRig {
     this.orbit.enabled = mode === 'orbit';
     if (mode === 'orbit') {
       this.exitLock();
-      this.camera.position.set(40, 210, 240);
-      this.orbit.target.set(10, 8, 10);
+      this.camera.position.set(155, 270, 215);
+      this.orbit.target.set(0, 0, 7);
       this.orbit.update();
     } else {
       this.applyWalkCamera();

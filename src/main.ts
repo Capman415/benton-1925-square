@@ -453,6 +453,7 @@ hud.onLandmark = (id) => {
   const mark = LANDMARKS.find((l) => l.id === id);
   if (!mark) return;
   player.jumpTo(mark.x, mark.z, mark.yaw);
+  if (typeof mark.pitch === 'number') player.jumpTo3D(mark.x, 0, mark.z, mark.yaw, mark.pitch);
   hud.setModeLabel(false);
 };
 

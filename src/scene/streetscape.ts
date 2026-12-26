@@ -854,9 +854,9 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   const pathMat = walk;
   slab(group, pathMat, -4, 4, lN, lS, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
   const trees: Array<[number, number, number]> = [
-    [-70, -70, 1.1], [70, -68, 1.05], [-78, 70, 1.15], [74, 78, 1.0],
-    [-40, -90, 0.95], [42, -88, 1.0], [-48, 100, 1.1], [50, 108, 0.92],
-    [-100, 10, 1.05], [102, 16, 1.0], [-48, 76, 0.9], [28, -58, 0.88],
+    [-66, -62, 0.98], [66, -61, 0.95], [-67, 62, 1.0], [66, 63, 0.92],
+    [-36, -65, 0.88], [35, -64, 0.9], [-43, 67, 0.95], [38, 67, 0.88],
+    [-70, -18, 0.95], [70, 20, 0.92], [-70, 23, 0.86], [69, -22, 0.86],
   ];
   // Organic single-image lawn texture (no visible tiling) with darker walk edges and tree shade.
   lawnMat.map = courthouseLawnTexture({

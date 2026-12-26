@@ -1,10 +1,15 @@
 /** Courthouse-centered coordinates in feet. +X = East, +Z = South, +Y = up. */
 
 export const LAYOUT = {
-  lawnWest: -130.5,
-  lawnEast: 129.8,
-  lawnNorth: -123.7,
-  lawnSouth: 142.6,
+  // Courthouse island measured from the July 6, 1938 ISGS aerial (benton-square-1938-crop.jpg):
+  // building fronts x=554.5..690.5, y=505..640 px; island x=580.5..659.5, y=536.5..611.5 px.
+  // 79/136 of 322.8 ft = 187.5 ft; 75/135 of 322.4 ft = 179.1 ft.
+  // The courthouse sits approximately at the centre of the island in that aerial.
+  // The larger dashed rectangle on the 1925 Sanborn map is an 8-inch water main, not the lawn.
+  lawnWest: -93.75,
+  lawnEast: 93.75,
+  lawnNorth: -89.55,
+  lawnSouth: 89.55,
   northFront: -154.1,
   westFront: -161.6,
   eastFront: 161.2,

@@ -4,7 +4,7 @@ import { ArchivalStationModal } from './archivalStations';
 import { BUILDINGS } from '../data/buildings';
 import { LANDMARKS } from '../data/landmarks';
 import { INTERIOR_VIEWS, type InteriorViewId } from '../scene/courthouseInterior';
-import { archivalPhotos, evidenceLabel, type ArchivalPhoto, type BuildingSpec } from '../data/layout';
+import { archivalPhotos, evidenceLabel, LAYOUT, COURTHOUSE_OUTLINE, type ArchivalPhoto, type BuildingSpec } from '../data/layout';
 import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from '../scene/atmosphere';
@@ -726,8 +726,8 @@ export class Hud {
     ctx.fillStyle = '#d8c8a4';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#6a8a48';
-    const [lx, lz] = to(-130.5, -123.7);
-    const [lx2, lz2] = to(129.8, 142.6);
+    const [lx, lz] = to(LAYOUT.lawnWest, LAYOUT.lawnNorth);
+    const [lx2, lz2] = to(LAYOUT.lawnEast, LAYOUT.lawnSouth);
     ctx.fillRect(lx, lz, lx2 - lx, lz2 - lz);
     ctx.fillStyle = '#c9a090';
     for (const b of BUILDINGS) {
@@ -738,10 +738,10 @@ export class Hud {
     }
     ctx.fillStyle = '#e8d8c0';
     ctx.beginPath();
-    ctx.moveTo(...to(-11, -38));
-    ctx.lineTo(...to(11, -38));
-    ctx.lineTo(...to(40, 17));
-    ctx.lineTo(...to(-40, 17));
+    COURTHOUSE_OUTLINE.forEach(([x, z], i) => {
+      if (i === 0) ctx.moveTo(...to(x, z));
+      else ctx.lineTo(...to(x, z));
+    });
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#8b2e2e';

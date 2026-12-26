@@ -894,16 +894,13 @@ function buildHorseDrawnCart(): HorseCart {
 }
 
 function buildSquareRoadLoop(): { loop: LoopPoint[]; loopLength: number } {
-  // Counterclockwise US right-hand lane around the brick Square roadway:
-  // South (heading East, +X): z = 146.7
-  // East  (heading North, -Z): x = 136.4
-  // North (heading West, -X): z = -129.6
-  // West  (heading South, +Z): x = -137.0
-  const xW = -137.0;
-  const xE = 136.4;
-  const zN = -129.6;
-  const zS = 146.7;
-  const r = 6.5;
+  // Counterclockwise traffic loop through the middle of each widened brick Square roadway,
+  // between the parked cars along the storefront curbs and those along the Courthouse island.
+  const xW = (LAYOUT.westFront + LAYOUT.sidewalk + LAYOUT.lawnWest) / 2;
+  const xE = (LAYOUT.eastFront - LAYOUT.sidewalk + LAYOUT.lawnEast) / 2;
+  const zN = (LAYOUT.northFront + LAYOUT.sidewalk + LAYOUT.lawnNorth) / 2;
+  const zS = (LAYOUT.southFront - LAYOUT.sidewalk + LAYOUT.lawnSouth) / 2;
+  const r = 14;
 
   const raw: Array<[number, number]> = [];
   const pushArc = (cx: number, cz: number, a0: number, a1: number, steps = 8) => {
@@ -969,7 +966,7 @@ export function buildVehicles(): VehicleSystem {
 
   // Flush curb parking positions (leaving full clear cruising lane)
   const nCarZ = nWalkS + 3.6;  // -138.5
-  const sCarZ = sWalkN - 3.2;  // 153.1 (keeps South cruising lane at z=146.7 completely clear)
+  const sCarZ = sWalkN - 3.6;  // 152.7
   const wCarX = wWalkE + 3.6;  // -146.0
   const eCarX = eWalkW - 3.6;  // 145.6
 
@@ -999,6 +996,15 @@ export function buildVehicles(): VehicleSystem {
     { x: eCarX, z: 112, yaw: Math.PI / 2, kind: 'coupe', color: 0x17291f },
     // Capitol Theatre block
     { x: 176, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x141518 },
+    // Parallel parking along the Courthouse island curbs, clear of the north & south crossings.
+    { x: -52, z: LAYOUT.lawnNorth - 5.2, yaw: 0, kind: 'touring', color: 0x141518 },
+    { x: 48, z: LAYOUT.lawnNorth - 5.2, yaw: 0, kind: 'coupe', color: 0x263128 },
+    { x: -48, z: LAYOUT.lawnSouth + 5.2, yaw: Math.PI, kind: 'sedan', color: 0x17291f },
+    { x: 42, z: LAYOUT.lawnSouth + 5.2, yaw: Math.PI, kind: 'touring', color: 0x141518 },
+    { x: LAYOUT.lawnWest - 5.2, z: -42, yaw: Math.PI / 2, kind: 'sedan', color: 0x331518 },
+    { x: LAYOUT.lawnWest - 5.2, z: 43, yaw: Math.PI / 2, kind: 'touring', color: 0x141518 },
+    { x: LAYOUT.lawnEast + 5.2, z: -40, yaw: -Math.PI / 2, kind: 'touring', color: 0x17291f },
+    { x: LAYOUT.lawnEast + 5.2, z: 40, yaw: -Math.PI / 2, kind: 'sedan', color: 0x141518 },
   ];
 
   for (const s of parkedSpecs) {
@@ -1060,7 +1066,7 @@ export function buildVehicles(): VehicleSystem {
 /** Parked pitch-black 1920s touring car for Charlie Birger's dusk/evening visit along the South Side curb. */
 export function buildBirgerTouringCar(): BuiltVehicle {
   const sWalkN = LAYOUT.southFront - LAYOUT.sidewalk; // 156.3
-  const sCarZ = sWalkN - 3.2; // 153.1
+  const sCarZ = sWalkN - 3.6; // 152.7
   const v = buildModelTGlb(0x0d0e12, true, undefined, 'touring');
   v.group.position.set(-45.5, 0, sCarZ);
   v.group.rotation.y = 0; // parked flush facing East along the South curb

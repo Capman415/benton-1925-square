@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LAYOUT } from '../data/layout';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -2228,7 +2229,7 @@ export function buildCrowd(): CrowdSystem {
     // ---- ALL-DAY STROLLERS ('both', 9 pedestrians: 4 women, 2 Benton High "B" students, 3 men) ----
     {
       schedule: 'both', y: 0.42, speed: 3.35,
-      path: [[-18, 138], [68, 138], [-68, 138], [-18, 138]],
+      path: [[-18, LAYOUT.lawnSouth - 3], [60, LAYOUT.lawnSouth - 3], [-60, LAYOUT.lawnSouth - 3], [-18, LAYOUT.lawnSouth - 3]],
       app: {
         model: 'suit-03', coat: 0x3a3832, hat: 'fedora', hatColor: 0x2c2824,
       },
@@ -2288,7 +2289,7 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'both', y: 0.42, speed: 3.06,
-      path: [[-88, 138], [88, 138], [-88, 138]],
+      path: [[-60, LAYOUT.lawnSouth - 3], [60, LAYOUT.lawnSouth - 3], [-60, LAYOUT.lawnSouth - 3]],
       app: {
         model: 'woman-suit-03', coat: 0x7c4a56, tintStrength: 0.50, hat: 'cloche', hatColor: 0x8e5c68,
       },
@@ -2312,7 +2313,7 @@ export function buildCrowd(): CrowdSystem {
     // Benton High Maroons "B" varsity sweater student #3 (Courthouse South Lawn Walk)
     {
       schedule: 'day', y: 0.42, speed: 3.56,
-      path: [[92, 138], [-92, 138], [92, 138]],
+      path: [[60, LAYOUT.lawnSouth - 3], [-60, LAYOUT.lawnSouth - 3], [60, LAYOUT.lawnSouth - 3]],
       app: {
         model: 'sweater-02', coat: 0x6b1420, hat: 'cap', hatColor: 0x423830,
         varsityB: true, heightScale: 0.94,
@@ -2320,7 +2321,7 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'day', y: 0.42, speed: 3.28,
-      path: [[-110, -119], [110, -119], [-110, -119]],
+      path: [[-60, LAYOUT.lawnNorth + 3], [60, LAYOUT.lawnNorth + 3], [-60, LAYOUT.lawnNorth + 3]],
       app: {
         model: 'suit-01', coat: 0x463d34, tintStrength: 0.25, hat: 'fedora', hatColor: 0x322b24,
       },
@@ -2378,7 +2379,7 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'evening', y: 0.42, speed: 2.94,
-      path: [[-70, 138], [70, 138], [-70, 138]],
+      path: [[-60, LAYOUT.lawnSouth - 3], [60, LAYOUT.lawnSouth - 3], [-60, LAYOUT.lawnSouth - 3]],
       app: {
         model: 'woman-coat-11', coat: 0x56385a, tintStrength: 0.52, hat: 'cloche', hatColor: 0x6c4a70,
       },
