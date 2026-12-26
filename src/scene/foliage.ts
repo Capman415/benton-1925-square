@@ -790,6 +790,19 @@ function nudgeTreeToGrass(x: number, z: number, ringR: number): [number, number]
 }
 
 
+/**
+ * East & West Vault benches (streetscape.ts): centred at (±44.0, 0), backs against the vault
+ * brick at x = ±42, 6 ft long along z, ~1.9 ft deep. Foundation shrubs are parted around them
+ * so no foliage crosses the slats, backrest or legs (symmetric on both vault sides).
+ */
+const VAULT_BENCH_FOOTPRINTS: Rect[] = [
+  [42.7, 45.1, -3.3, 3.3],
+  [-45.1, -42.7, -3.3, 3.3],
+];
+function overlapsVaultBench(x: number, z: number, r: number): boolean {
+  return VAULT_BENCH_FOOTPRINTS.some((rect) => distToRect(x, z, rect) < r + 0.3);
+}
+
 export function buildLawnLandscaping(
   group: THREE.Group,
   trees: Array<[number, number, number]>,
@@ -829,6 +842,7 @@ export function buildLawnLandscaping(
       const sz0 = z + (rnd() - 0.5) * 0.5;
       const sw = 3.2 + big * 2.2;
       if (!isOnGrass(sx0, sz0, sw / 2, PLANT_CLEARANCE)) continue;
+      if (overlapsVaultBench(sx0, sz0, sw / 2)) continue;
       shrubs.push({ x: sx0, z: sz0, w: sw, h: 2.4 + big * 1.8 });
     }
   }
@@ -844,7 +858,7 @@ export function buildLawnLandscaping(
     beds.push({ x: sx * 30, z: 1.6, w: 3.2, h: 2.8 });
     beds.push({ x: sx * 30, z: 14.4, w: 3.2, h: 2.8 });
   }
-  const safeBeds = beds.filter((b) => isOnGrass(b.x, b.z, b.w / 2, PLANT_CLEARANCE));
+  const safeBeds = beds.filter((b) => isOnGrass(b.x, b.z, b.w / 2, PLANT_CLEARANCE) && !overlapsVaultBench(b.x, b.z, b.w / 2));
   if (safeBeds.length) group.add(crossedCards(mats.shrub, safeBeds, 3));
 
   // grass tufts near tree bases and along walkway borders

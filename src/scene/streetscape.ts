@@ -875,8 +875,11 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   addBench(group, 19, 55, 0);
   addBench(group, -19, -54, Math.PI);
   addBench(group, 19, -54, Math.PI);
-  addBench(group, 54, 16, Math.PI);
-  addBench(group, -54, 16, Math.PI);
+  // East & West Vault benches: set against the blank vault brick walls (x = ±42, z −12..12),
+  // centred on each wall (z = 0) with the backrest toward the brick, facing outward to the Square.
+  // Backrest posts reach ~0.95 ft behind the bench centre, so the centre sits at ±44.0 and the backrest clears the projecting limestone plinth (~±42.76).
+  addBench(group, 44.0, 0, Math.PI / 2); // East Vault: faces east (+x)
+  addBench(group, -44.0, 0, -Math.PI / 2); // West Vault: faces west (−x)
 
   // ---- Lighting ----
   // Ornamental 3-globe standards at the courthouse entrances (c.1916 postcard).
