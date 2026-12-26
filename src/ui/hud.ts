@@ -585,17 +585,40 @@ export class Hud {
           <button type="button" class="drawer-close" data-close="help">Close</button>
           <p class="eyebrow">How to visit</p>
           <h2 id="help-title">Walking the 1925 square</h2>
-          <ul>
-            <li>WASD or arrow keys walk the sidewalks, streets, and courthouse lawn.</li>
-            <li>Drag to look. Use Look to toggle pointer lock.</li>
-            <li>Overview lifts the camera above the square.</li>
-            <li>Click a building for Sanborn facts and the evidence badge.</li>
-            <li>Click a neighbor to talk. Questions stay grounded in 1925 records.</li>
-            <li>Evidence colors: gold photo-verified, blue Sanborn plus roster, tan inferred fronts.</li>
-            <li>Time of day cycles Daylight, Golden Hour, and 1925 Evening.</li>
-          </ul>
-          <p class="note">Massing follows the September 1925 Sanborn map. Period facade photographs from the 1912 <em>Prospects of Franklin County, Illinois</em> document the Courthouse, the Ward Building and its South Side neighbors, the Hart Building, the Warren &amp; Burkett block at the northwest corner, the South Main Street approach, and the Hotel McCreery / Post Office block that stood on the later Capitol Theatre site. The First National Bank Building and Capitol Theatre also have period photographs, and the Courthouse card includes the official 1941 WPA measured floor plans. Click any archival photo on a building card to view it full-size. Other fronts are reconstructed from the Sanborn map and business rosters.</p>
-          <img class="inspect-photo" src="${assetUrl('refs/sanborn-1925-square-crop.jpg')}" alt="1925 Sanborn map of the Benton Public Square" />
+          <section class="help-section">
+            <h3>Controls</h3>
+            <ul>
+              <li><strong>Walk:</strong> WASD or arrow keys. On touch screens, use the on-screen pad.</li>
+              <li><strong>Look:</strong> drag with the mouse or a finger. The Look button toggles pointer lock.</li>
+              <li><strong>Overview:</strong> lifts the camera above the Square.</li>
+              <li><strong>Time of day:</strong> cycles Daylight, Golden Hour, and 1925 Evening.</li>
+            </ul>
+          </section>
+          <section class="help-section">
+            <h3>Exploring &amp; Talking</h3>
+            <ul>
+              <li>Click or tap any building or storefront to inspect its archival history and evidence badge.</li>
+              <li>Click or tap the Courthouse exterior and interior doors directly to step inside or exit.</li>
+              <li>Visit The Town Chronicler inside the Courthouse Records Room (First Floor, Clerks &amp; Vaults) to ask questions and browse all primary sources.</li>
+              <li>Click or tap a neighbor to talk. Answers stay grounded in 1925 records.</li>
+              <li>Evidence colors: gold photo-verified, blue Sanborn plus roster, tan inferred fronts.</li>
+            </ul>
+          </section>
+          <section class="help-section">
+            <h3>Historical Sources</h3>
+            <ul class="help-sources">
+              <li>September 1925 Sanborn fire insurance map of Benton, which sets the building footprints and occupants.</li>
+              <li><em>1925&ndash;1926 Illinois Blue Book</em>.</li>
+              <li><em>Benton Evening News</em>, 1925 pages.</li>
+              <li>Franklin County histories, including the 1912 <em>Prospects of Franklin County, Illinois</em> facade photographs.</li>
+              <li>Vintage postcards, yearbooks, and period photographs. Click any archival photo on a building card to view it full-size.</li>
+              <li>July 6, 1938 aerial photographs, used as a later roof and alley reference (not 1925).</li>
+            </ul>
+          </section>
+          <figure class="help-sanborn">
+            <img src="${assetUrl('refs/sanborn-1925-square-crop.jpg')}" alt="September 1925 Sanborn map of the Benton Public Square, with the Courthouse centered and the North, East, South, and West sides visible" />
+            <figcaption>September 1925 Sanborn map &mdash; Benton Public Square</figcaption>
+          </figure>
         </div>
       `;
       this.helpEl.classList.remove('hidden');

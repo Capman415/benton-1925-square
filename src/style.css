@@ -129,6 +129,30 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   pointer-events: none;
 }
 
+/* Help icon button: same minimalist frosted translucent-white glass as the time-of-day, sound, and evidence buttons. */
+.hud-btn.hud-help {
+  display: inline-grid; place-items: center;
+  width: 2.35rem; height: 2.35rem; padding: 0; align-self: center; flex: 0 0 auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.hud-btn.hud-help:hover, .hud-btn.hud-help:focus-visible {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.hud-btn.hud-help:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.hud-btn.hud-help:active { background: rgba(255, 255, 255, 0.3); }
+.hud-help .help-icon {
+  display: block; width: 22px; height: 22px;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+
 .landmarks {
   position: fixed; left: 0.8rem; top: 4.6rem; z-index: 5;
   display: flex; flex-direction: column; gap: 0.35rem; max-width: 240px;
@@ -220,13 +244,41 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 .answer { min-height: 1.4rem; line-height: 1.45; }
 
 .modal {
-  position: fixed; inset: 0; z-index: 12; background: #0008; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 12; background: #0008;
+  display: flex; align-items: center; justify-content: center;
+  overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
+  padding: max(0.8rem, env(safe-area-inset-top)) max(0.8rem, env(safe-area-inset-right))
+           max(0.8rem, env(safe-area-inset-bottom)) max(0.8rem, env(safe-area-inset-left));
 }
 .modal-card {
-  width: min(560px, calc(100vw - 1.6rem)); max-height: 86vh; overflow: auto;
+  width: min(560px, 100%); max-height: calc(100vh - 1.6rem); max-height: calc(100dvh - 1.6rem); overflow: auto;
+  margin: auto; flex: 0 0 auto;
   background: var(--paper); color: var(--ink); padding: 1.1rem 1.2rem; border: 1px solid var(--brass);
+  box-sizing: border-box;
 }
 .modal-card ul { padding-left: 1.1rem; line-height: 1.45; }
+.modal-card .help-section { margin-top: 0.85rem; }
+.modal-card .help-section h3 {
+  margin: 0 0 0.25rem; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase; color: #6a5430;
+}
+.modal-card .help-section ul { margin: 0; }
+.modal-card .help-section li { margin: 0.12rem 0; }
+.modal-card .help-section li strong { font-weight: 600; }
+.help-sanborn { margin: 1rem 0 0; }
+.help-sanborn img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid #7d663a; background: #221c14;
+}
+.help-sanborn figcaption {
+  margin-top: 5px; font-size: 0.72rem; line-height: 1.3;
+  color: #4f3d21; font-style: italic; text-align: center;
+}
+/* Narrow or short screens: anchor the card to the top so its heading is never pushed above the viewport. */
+@media (max-width: 800px), (max-height: 700px) {
+  .modal { align-items: flex-start; }
+  .modal-card { margin: 0 auto; }
+}
 
 @media (max-width: 800px) {
   .landmarks { top: auto; bottom: 7.2rem; max-width: 46vw; }
