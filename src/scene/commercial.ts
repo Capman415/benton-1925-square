@@ -719,6 +719,22 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     for (const bay of frontBays) {
       addBayWindow(facade, wallMat, trimMat, woodMat, rectWinMat, bay.x, bayY, bay.w, bayH, 2.7, spec.id, windows);
     }
+    // Continue the 1920 stepped parapet with small curved crests above the two w505 bays.
+    const crestMat = new THREE.MeshStandardMaterial({ color: 0xd2c7b2, roughness: 0.72 });
+    for (const bay of frontBays) {
+      const cw = Math.min(7.2, bay.w * 0.78);
+      const block = new THREE.Mesh(new THREE.BoxGeometry(cw, 1.35, 0.72), wallMat);
+      block.position.set(bay.x, h + 1.15, 0.08);
+      facade.add(block);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(cw * 0.5, cw * 0.5, 0.72, 20, 1, false, 0, Math.PI), wallMat);
+      crown.rotation.z = Math.PI / 2;
+      crown.rotation.y = Math.PI / 2;
+      crown.position.set(bay.x, h + 1.82, 0.08);
+      facade.add(crown);
+      const cap = new THREE.Mesh(new THREE.TorusGeometry(cw * 0.5 + 0.06, 0.13, 8, 20, Math.PI), crestMat);
+      cap.position.set(bay.x, h + 1.82, 0.16);
+      facade.add(cap);
+    }
   }
 
   if (isWestMainCorner) {
@@ -726,15 +742,15 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     const bayH = Math.min(8.4, (h - storeH) * 0.6);
 
     if (spec.id === 'w506') {
-      // Winter postcard: TWO white-framed 3-part projecting bay windows facing the Square.
+      // 1920 War History p. 320: one of the three Square-facing projecting bays is on this corner front.
       // Remove every procedural upper window on this front first so nothing remains behind the bays.
       removeUpperWindowsBehindBays(facade, windows, storeH, [{ x: 0, w: width + 8 }], 4);
       const whiteBayMat = new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.55 });
-      const bayW = Math.min(8.6, width * 0.38);
-      const frontBays = [-width * 0.235, width * 0.235];
-      for (const bx of frontBays) {
-        addThreePartBayWindow(facade, wallMat, whiteBayMat, rectWinMat, bx, bayY, bayW, bayH, 2.5, spec.id, windows);
-      }
+      // 1920 War History p. 320: the Square-facing Burkett / Benton Hardware front carries
+      // THREE projecting 2nd-floor bays across w506 + w505. w505 already has two, so this
+      // corner front keeps ONE centered white-framed 3-part bay (April 1925 tenant unchanged).
+      const bayW = Math.min(9.2, width * 0.46);
+      addThreePartBayWindow(facade, wallMat, whiteBayMat, rectWinMat, 0, bayY, bayW, bayH, 2.5, spec.id, windows);
 
       // Curved / stepped parapet crest: stepped side shoulders rising to a rounded central crest.
       const stepMat = new THREE.MeshStandardMaterial({ color: 0xd2c7b2, roughness: 0.72 });

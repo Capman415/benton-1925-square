@@ -1,4 +1,5 @@
 import { buildPaintedBrickAds } from './paintedBrickAds';
+import { buildRooftopSignboards } from './rooftopSigns';
 import * as THREE from 'three';
 import { BUILDINGS } from '../data/buildings';
 import { NPCS } from '../data/npcs';
@@ -125,6 +126,7 @@ export class World {
     }
 
     this.scene.add(buildPaintedBrickAds());
+    this.scene.add(buildRooftopSignboards());
 
     this.capitol = buildCapitolDetails(this.bank);
     this.scene.add(this.capitol.group);
