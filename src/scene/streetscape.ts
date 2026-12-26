@@ -424,35 +424,37 @@ let hydrantKit: {
 
 function getHydrantKit() {
   if (hydrantKit) return hydrantKit;
-  const red = new THREE.MeshStandardMaterial({ color: 0xa12a22, roughness: 0.58, metalness: 0.32 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x6d1e19, roughness: 0.66, metalness: 0.38 });
-  const cap = new THREE.MeshStandardMaterial({ color: 0x8c2620, roughness: 0.5, metalness: 0.42 });
+  // Deep weathered oxide-red cast iron, darker than fresh paint.
+  const red = new THREE.MeshStandardMaterial({ color: 0x6a2c26, roughness: 0.74, metalness: 0.28 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3e2a26, roughness: 0.8, metalness: 0.34 });
+  const cap = new THREE.MeshStandardMaterial({ color: 0x5a302a, roughness: 0.62, metalness: 0.4 });
   const geos: Record<string, THREE.BufferGeometry> = {
-    flange: new THREE.CylinderGeometry(0.50, 0.54, 0.10, 16),
-    bolt: new THREE.CylinderGeometry(0.038, 0.038, 0.055, 6),
-    shoe: new THREE.CylinderGeometry(0.36, 0.42, 0.16, 16),
-    barrel: new THREE.CylinderGeometry(0.30, 0.335, 1.18, 18),
-    flute: new THREE.BoxGeometry(0.045, 1.02, 0.035),
-    band: new THREE.CylinderGeometry(0.355, 0.355, 0.075, 18),
-    sideNozzle: new THREE.CylinderGeometry(0.125, 0.135, 0.30, 12),
-    sideCollar: new THREE.CylinderGeometry(0.165, 0.165, 0.055, 12),
-    sideCap: new THREE.CylinderGeometry(0.145, 0.145, 0.09, 6),
-    steamer: new THREE.CylinderGeometry(0.185, 0.195, 0.34, 14),
-    steamerCollar: new THREE.CylinderGeometry(0.235, 0.235, 0.06, 14),
-    steamerCap: new THREE.CylinderGeometry(0.205, 0.205, 0.10, 6),
-    neck: new THREE.CylinderGeometry(0.37, 0.33, 0.13, 18),
-    bonnet: new THREE.SphereGeometry(0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
-    nutBase: new THREE.CylinderGeometry(0.085, 0.10, 0.05, 10),
-    nut: new THREE.CylinderGeometry(0.075, 0.085, 0.11, 5),
+    flange: new THREE.CylinderGeometry(0.50, 0.54, 0.07, 20),
+    bolt: new THREE.CylinderGeometry(0.028, 0.028, 0.04, 6),
+    shoe: new THREE.CylinderGeometry(0.39, 0.44, 0.14, 20),
+    barrel: new THREE.CylinderGeometry(0.345, 0.365, 1.74, 22),
+    band: new THREE.CylinderGeometry(0.385, 0.385, 0.055, 22),
+    sideBoss: new THREE.CylinderGeometry(0.125, 0.135, 0.12, 14),
+    sideCap: new THREE.CylinderGeometry(0.138, 0.138, 0.055, 6),
+    sideLug: new THREE.BoxGeometry(0.028, 0.045, 0.055),
+    pumperBoss: new THREE.CylinderGeometry(0.165, 0.175, 0.13, 16),
+    pumperCap: new THREE.CylinderGeometry(0.182, 0.182, 0.06, 6),
+    pumperLug: new THREE.BoxGeometry(0.032, 0.055, 0.06),
+    collarLow: new THREE.CylinderGeometry(0.40, 0.375, 0.07, 22),
+    collarHigh: new THREE.CylinderGeometry(0.375, 0.40, 0.06, 22),
+    bonnet: new THREE.SphereGeometry(0.39, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    nutBase: new THREE.CylinderGeometry(0.07, 0.085, 0.045, 10),
+    nut: new THREE.CylinderGeometry(0.062, 0.07, 0.10, 5),
   };
   hydrantKit = { mats: { red, dark, cap }, geos };
   return hydrantKit;
 }
 
 /**
- * 1925 cast-iron fire hydrant: bolted base flange on the sidewalk, collared/fluted barrel,
- * two side hose nozzles + front steamer nozzle with caps, stepped neck, domed bonnet,
- * and a pentagon operating nut. `faceYaw` turns the front steamer toward the street.
+ * 1925 Mueller-style cast-iron fire hydrant (Decatur, IL proportions): bolted base flange,
+ * tall slim barrel, compact side hose nozzles and front pumper with short hex caps,
+ * stepped upper collar, sloped bonnet dome, and a pentagon operating nut.
+ * About 2.8 ft tall. `faceYaw` turns the front pumper toward the street.
  */
 function addHydrant(
   group: THREE.Group,
@@ -485,37 +487,39 @@ function addHydrant(
     return m;
   };
 
-  // Bolted base flange resting on the sidewalk
-  add(geos.flange, mats.dark, 0, 0.05, 0);
+  // Bolted circular base flange seated flush on the sidewalk
+  add(geos.flange, mats.dark, 0, 0.035, 0);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
-    add(geos.bolt, mats.cap, Math.cos(a) * 0.43, 0.125, Math.sin(a) * 0.43);
+    add(geos.bolt, mats.cap, Math.cos(a) * 0.455, 0.085, Math.sin(a) * 0.455);
   }
-  // Lower shoe collar and fluted barrel
-  add(geos.shoe, mats.red, 0, 0.18, 0);
-  add(geos.barrel, mats.red, 0, 0.84, 0);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    add(geos.flute, mats.dark, Math.sin(a) * 0.318, 0.84, Math.cos(a) * 0.318, 0, a, 0);
-  }
-  add(geos.band, mats.dark, 0, 0.40, 0);
+  add(geos.shoe, mats.red, 0, 0.14, 0);
+  // Tall slim barrel
+  add(geos.barrel, mats.red, 0, 1.07, 0);
+  add(geos.band, mats.dark, 0, 0.30, 0);
 
-  // Two side hose nozzles (2 1/2 in.) with collars and hex caps, axis along X
+  // Compact side hose nozzles: short bosses, hex caps, small lug ears. Axis along X.
+  const nozzleY = 1.48;
   for (const sx of [-1, 1]) {
-    add(geos.sideCollar, mats.dark, sx * 0.30, 1.22, 0, 0, 0, Math.PI / 2);
-    add(geos.sideNozzle, mats.red, sx * 0.44, 1.22, 0, 0, 0, Math.PI / 2);
-    add(geos.sideCap, mats.cap, sx * 0.62, 1.22, 0, 0, 0, Math.PI / 2);
+    add(geos.sideBoss, mats.red, sx * 0.36, nozzleY, 0, 0, 0, Math.PI / 2);
+    add(geos.sideCap, mats.cap, sx * 0.445, nozzleY, 0, 0, 0, Math.PI / 2);
+    add(geos.sideLug, mats.dark, sx * 0.445, nozzleY + 0.145, 0);
+    add(geos.sideLug, mats.dark, sx * 0.445, nozzleY - 0.145, 0);
   }
-  // Larger front steamer nozzle with collar and cap, axis along +Z (toward the street)
-  add(geos.steamerCollar, mats.dark, 0, 1.02, 0.30, Math.PI / 2, 0, 0);
-  add(geos.steamer, mats.red, 0, 1.02, 0.46, Math.PI / 2, 0, 0);
-  add(geos.steamerCap, mats.cap, 0, 1.02, 0.66, Math.PI / 2, 0, 0);
+  // Front pumper nozzle, axis along +Z (toward the street), slightly lower and larger
+  const pumperY = 1.22;
+  add(geos.pumperBoss, mats.red, 0, pumperY, 0.37, Math.PI / 2, 0, 0);
+  add(geos.pumperCap, mats.cap, 0, pumperY, 0.455, Math.PI / 2, 0, 0);
+  add(geos.pumperLug, mats.dark, 0.19, pumperY, 0.455);
+  add(geos.pumperLug, mats.dark, -0.19, pumperY, 0.455);
 
-  // Stepped neck collar, domed bonnet, pentagon operating nut
-  add(geos.neck, mats.dark, 0, 1.49, 0);
-  add(geos.bonnet, mats.red, 0, 1.55, 0);
-  add(geos.nutBase, mats.dark, 0, 1.90, 0);
-  add(geos.nut, mats.cap, 0, 1.97, 0);
+  // Stepped upper collar, sloped bonnet dome, pentagon operating nut
+  add(geos.collarLow, mats.dark, 0, 1.97, 0);
+  add(geos.collarHigh, mats.red, 0, 2.035, 0);
+  const bonnet = add(geos.bonnet, mats.red, 0, 2.06, 0);
+  bonnet.scale.y = 0.92;
+  add(geos.nutBase, mats.dark, 0, 2.43, 0);
+  add(geos.nut, mats.cap, 0, 2.50, 0);
 
   group.add(hyd);
 }
@@ -932,10 +936,13 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     addCrossbarLamp(group, lampMats, lampGlobes, lampLights, x, z, WALK_TOP, rot);
   }
 
-  addHydrant(group, wLampX - 1, nLampZ + 1, WALK_TOP, Math.PI / 2);
-  addHydrant(group, eLampX + 1, nLampZ + 1, WALK_TOP, -Math.PI / 2);
-  addHydrant(group, wLampX - 1, sLampZ + 2, WALK_TOP, Math.PI / 2);
-  addHydrant(group, eLampX + 1, sLampZ + 2, WALK_TOP, -Math.PI / 2);
+  // On the sidewalk near the curb, shifted along the north/south walks so each hydrant
+  // stays about 10 ft (3.1 m) from the corner lamp base and clear of poles and doorways.
+  // Front pumper faces the street: +Z on the north walk, -Z on the south walk.
+  addHydrant(group, -142.0, -143.8, WALK_TOP, 0);
+  addHydrant(group, 141.5, -143.8, WALK_TOP, 0);
+  addHydrant(group, -142.0, 157.6, WALK_TOP, Math.PI);
+  addHydrant(group, 136.0, 157.6, WALK_TOP, Math.PI);
 
   // Period 1912–1925 wooden utility poles & subtle overhead power/telegraph lines
   addUtilityPolesAndWires(group, WALK_TOP);
