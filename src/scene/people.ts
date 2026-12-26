@@ -7,8 +7,9 @@ import { assetUrl } from '../assetUrl';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 import { restyleRunnels } from './runnelsAppearance';
-import { addReaHair, restyleMartin } from './squareGentlemanAppearance';
+import { addFittedHair, addReaHair, restyleChroniclerHair, restyleMartin, type FittedHair } from './squareGentlemanAppearance';
 import { updateOutdoorLife, type LifeState } from './npcLife';
+import { tuckHairUnderHat } from './hatFit';
 
 export type HumanModelKey =
   | 'suit-01'
@@ -702,6 +703,7 @@ interface CharacterAppearance {
   /** Circuit Clerk Mary Y. Runnels: dedicated mature 1920s appearance. */
   runnels?: boolean;
   reaHair?: boolean;
+  fittedHair?: FittedHair;
   martin?: boolean;
 }
 
@@ -885,6 +887,7 @@ function addPeriodHat(
   const clearH = Math.max(0.24, meta.hatCrownTopY - baseY + 0.035);
 
   const hatGroup = new THREE.Group();
+  hatGroup.name = 'period-hat';
   hatGroup.position.set(0, baseY, cz);
   headAnchor.add(hatGroup);
 
@@ -1004,8 +1007,8 @@ function addPeriodHat(
       new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.50),
       capMat,
     );
-    crown.scale.set(rx * 1.08, capH, rz * 1.15);
-    crown.position.set(0, 0.055, 0.005);
+    crown.scale.set(rx * 1.08, capH + 0.045, rz * 1.15);
+    crown.position.set(0, 0.010, 0.005);
     crown.rotation.x = 0.05;
     crown.castShadow = true;
     hatGroup.add(crown);
@@ -1107,6 +1110,7 @@ function addPeriodHat(
     // Classic 1920s Capitol Theatre pillbox usher cap with gold trim
     hatGroup.position.y = baseY + 0.01;
     hatGroup.rotation.z = -0.08;
+    hatGroup.scale.set(1.10, 1, 1.10);
     const capMat = new THREE.MeshStandardMaterial({
       color: app.hatColor ?? 0x622026,
       roughness: 0.74,
@@ -1434,8 +1438,30 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
           addFacialHair(headAnchor, app.mustache, meta);
         }
         addPeriodHat(headAnchor, app, meta);
+        if (app.hat !== 'none' && app.hat !== 'homburg') {
+          tuckHairUnderHat(clone, headAnchor, app.hat, {
+            rx: meta.hatRx, rz: meta.hatRz, crownTop: meta.hatCrownTopY,
+          });
+        }
         if (app.reaHair) {
           addReaHair(clone, headAnchor);
+        } else if (app.fittedHair || app.model === 'waistcoat-04' || app.model === 'workwear-14') {
+          const fitted: FittedHair = { ...(app.fittedHair ?? {
+            color: app.model === 'waistcoat-04' ? 0x4b3829 : 0x3d2d22,
+            style: 'side-part',
+          }) };
+          if (!fitted.center && app.model === 'workwear-14') {
+            fitted.center = [0, 0.36, 0.035];
+            fitted.lowerNape = true;
+          }
+          if (app.hat !== 'none') {
+            fitted.hat = {
+              baseY: meta.hatBaseY - (app.hat === 'cap' ? 0.03 : 0),
+              tilt: app.hat === 'cap' ? 0.06 : app.farmerStraw ? 0.035 : 0.045,
+              centerZ: meta.hatCenterZ,
+            };
+          }
+          addFittedHair(clone, headAnchor, fitted);
         }
         if (app.martin) {
           restyleMartin(clone, headAnchor, {
@@ -1445,6 +1471,9 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
             rz: meta.hatRz,
             crownTop: meta.hatCrownTopY,
           });
+        }
+        if (app.chroniclerHair) {
+          restyleChroniclerHair(clone);
         }
         if (app.runnels) {
           restyleRunnels(clone, headAnchor, findRocketboxBone(clone, 'Spine2'));
@@ -1746,6 +1775,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'miner':
       return {
+        fittedHair: { color: 0x382c22, style: 'slicked', name: 'miner' },
         model: 'workwear-14',
         coat: 0x3b3835,
         tintStrength: 0.52,
@@ -1812,6 +1842,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'hart':
       return {
+        fittedHair: { color: 0xa9a18f, style: 'side-part', name: 'hart', reversePart: true },
         model: 'waistcoat-04',
         coat: 0x26262a,
         tintStrength: 0.38,
@@ -1834,6 +1865,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'webster':
       return {
+        fittedHair: { color: 0xc9c5b9, style: 'slicked', name: 'webster' },
         model: 'waistcoat-04',
         coat: 0x2e2c2a,
         tintStrength: 0.30,
@@ -1915,6 +1947,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'lawn_farmer':
       return {
+        fittedHair: { color: 0x6a6258, style: 'side-part', name: 'lawn-farmer' },
         model: 'workwear-14',
         coat: 0x7a6c54,
         tintStrength: 0.25,
@@ -1948,6 +1981,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'court_judge':
       return {
+        fittedHair: { color: 0xb5b1a7, style: 'side-part', name: 'court-judge' },
         model: 'waistcoat-04',
         coat: 0x1e2024,
         tintStrength: 0.50,
@@ -1968,6 +2002,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'court_visitor':
       return {
+        fittedHair: { color: 0x62503e, style: 'side-part', name: 'court-visitor' },
         model: 'workwear-14',
         coat: 0x6c604e,
         tintStrength: 0.25,
@@ -2767,6 +2802,9 @@ export function buildRealisticDriver(
             },
             meta,
           );
+          tuckHairUnderHat(clone, headAnchor, style.hat, {
+            rx: meta.hatRx, rz: meta.hatRz, crownTop: meta.hatCrownTopY,
+          });
         }
       }
 

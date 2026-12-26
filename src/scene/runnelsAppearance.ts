@@ -217,6 +217,104 @@ function findBone(root: THREE.Object3D, name: string): THREE.Object3D | null {
 }
 
 /** Restyle only Circuit Clerk Mary Y. Runnels; shared models and other NPCs remain unchanged. */
+function makeRunnelsScalpPatch(head: THREE.SkinnedMesh, anchor: THREE.Group): THREE.BufferGeometry | null {
+  const index = head.geometry.index;
+  if (!index) return null;
+  head.updateMatrixWorld(true);
+  anchor.updateMatrixWorld(true);
+  const inv = anchor.matrixWorld.clone().invert();
+  const count = head.geometry.attributes.position.count;
+  const welded = new Map<string, number>();
+  const points: THREE.Vector3[] = [];
+  const ids: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const p = head.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(head.matrixWorld).applyMatrix4(inv);
+    const key = [p.x, p.y, p.z].map((v) => Math.round(v * 10000)).join(',');
+    let id = welded.get(key);
+    if (id === undefined) {
+      id = points.length;
+      points.push(p);
+      welded.set(key, id);
+    }
+    ids.push(id);
+  }
+  const edges = new Map<string, { a: number; b: number; n: number }>();
+  for (let t = 0; t < index.count; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = ids[index.getX(t + k)], b = ids[index.getX(t + (k + 1) % 3)];
+      const key = a < b ? a + ':' + b : b + ':' + a;
+      const e = edges.get(key);
+      if (e) e.n++;
+      else edges.set(key, { a, b, n: 1 });
+    }
+  }
+  const adjacent = new Map<number, number[]>();
+  for (const e of edges.values()) {
+    if (e.n !== 1) continue;
+    if (![e.a, e.b].every((i) => points[i].z < -0.15 && points[i].y > 0.30)) continue;
+    for (const [a, b] of [[e.a, e.b], [e.b, e.a]]) {
+      const list = adjacent.get(a) ?? [];
+      list.push(b);
+      adjacent.set(a, list);
+    }
+  }
+  if (adjacent.size < 3) return null;
+  const start = adjacent.keys().next().value as number;
+  const loop: number[] = [start];
+  let prev = -1, current = start;
+  for (let k = 0; k < adjacent.size; k++) {
+    const next = (adjacent.get(current) ?? []).find((n) => n !== prev);
+    if (next === undefined || next === start) break;
+    loop.push(next);
+    prev = current;
+    current = next;
+  }
+  if (loop.length < 3) return null;
+  const boundary = loop.map((i) => points[i].clone());
+  const center = new THREE.Vector3();
+  for (const p of boundary) center.add(p);
+  center.divideScalar(boundary.length);
+
+  // Extend the patch slightly beyond the opening so its edge sits over the scalp.
+  const cranium = new THREE.Vector3(0, 0.36, 0.035);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const rings = 5;
+  const add = (p: THREE.Vector3): void => {
+    positions.push(p.x, p.y, p.z);
+    uvs.push(0.5 + p.x * 2, 0.5 + p.y * 2);
+  };
+  const middle = center.clone().addScaledVector(center.clone().sub(cranium).normalize(), 0.009);
+  add(middle);
+  for (let r = 1; r <= rings; r++) {
+    const t = r / rings;
+    for (const b of boundary) {
+      const outer = b.clone().addScaledVector(b.clone().sub(center), 0.20);
+      const p = center.clone().lerp(outer, t);
+      const normal = p.clone().sub(cranium).normalize();
+      p.addScaledVector(normal, 0.003 + 0.006 * (1 - t * t));
+      add(p);
+    }
+  }
+  const n = boundary.length;
+  for (let j = 0; j < n; j++) indices.push(0, 1 + j, 1 + (j + 1) % n);
+  for (let r = 1; r < rings; r++) {
+    for (let j = 0; j < n; j++) {
+      const a = 1 + (r - 1) * n + j;
+      const b = 1 + (r - 1) * n + (j + 1) % n;
+      const c = a + n, d = b + n;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function restyleRunnels(
   root: THREE.Object3D,
   headAnchor: THREE.Group,
@@ -283,6 +381,9 @@ export function restyleRunnels(
     hm.geometry.setIndex(kept);
   }
 
+  // Close the opening left at the back of the scalp by removing the ponytail.
+  const scalpPatch = makeRunnelsScalpPatch(hm, headAnchor);
+
   const hairMat = new THREE.MeshStandardMaterial({
     map: hairTexture(),
     color: 0xffffff,
@@ -293,6 +394,15 @@ export function restyleRunnels(
   const hair = new THREE.Group();
   hair.name = 'runnels-low-chignon';
   headAnchor.add(hair);
+  if (scalpPatch) {
+    const patchMat = hairMat.clone();
+    patchMat.side = THREE.DoubleSide;
+    patchMat.color.set(0xffffff);
+    patchMat.emissive.set(0x2a190f);
+    const patch = new THREE.Mesh(scalpPatch, patchMat);
+    patch.name = 'runnels-scalp-hair-patch';
+    hair.add(patch);
+  }
 
   const bun = new THREE.Group();
   bun.position.set(0.015, 0.055, -0.235);

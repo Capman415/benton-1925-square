@@ -132,12 +132,31 @@ function hairline(angle: number): number {
   return 0.15;
 }
 
+export interface FittedHair {
+  /** sRGB color of the hair strands. */
+  color: number;
+  style?: 'side-part' | 'slicked';
+  center?: [number, number, number];
+  /** Lower edge of a hat, in head-anchor coordinates. */
+  hat?: { baseY: number; tilt: number; centerZ: number };
+  name?: string;
+  reversePart?: boolean;
+  lowerNape?: boolean;
+}
+
 /** S. C. D. Rea: fitted, side-parted gray-brown hair based on his archival portrait. */
 export function addReaHair(root: THREE.Object3D, anchor: THREE.Group): void {
+  addFittedHair(root, anchor);
+}
+
+export function addFittedHair(root: THREE.Object3D, anchor: THREE.Group, options?: FittedHair): void {
   const { head } = surfaces(root, anchor);
   if (!head) return;
   const uv = head.mesh.geometry.attributes.uv;
-  const center = new THREE.Vector3(-0.012, 0.365, 0.035);
+  const center = options?.center
+    ? new THREE.Vector3(...options.center)
+    : new THREE.Vector3(-0.012, 0.365, 0.035);
+  const style = options?.style ?? 'side-part';
   const cast = caster(head, (a, b, c) => {
     if (uv && (uv.getY(a) > 0.64 || uv.getY(b) > 0.64 || uv.getY(c) > 0.64)) return false;
     return Math.max(head.points[a].y, head.points[b].y, head.points[c].y) > 0.08;
@@ -160,7 +179,11 @@ export function addReaHair(root: THREE.Object3D, anchor: THREE.Group): void {
 
   for (let c = 0; c <= cols; c++) {
     const a = -Math.PI + (c / cols) * Math.PI * 2;
-    const line = hairline(a);
+    let line = hairline(a);
+    if (options?.lowerNape) {
+      const deg = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 180 / Math.PI;
+      line -= 0.065 * smooth(105, 155, deg);
+    }
     let lo = 0, hi = 2.65;
     for (let k = 0; k < 9; k++) {
       const mid = (lo + hi) / 2;
@@ -175,12 +198,19 @@ export function addReaHair(root: THREE.Object3D, anchor: THREE.Group): void {
 
       // A neat part on his left, with the longer hair swept across and back.
       const top = smooth(0.40, 0.60, base.y);
-      const partX = 0.095 + (base.z - 0.03) * 0.08;
-      const part = Math.exp(-(((base.x - partX) / 0.025) ** 2)) * smooth(0.43, 0.52, base.y) * smooth(-0.22, -0.02, base.z);
+      const side = options?.reversePart ? -1 : 1;
+      const partX = side * (0.095 + (base.z - 0.03) * 0.08);
+      const part = (style === 'side-part' ? 1 : 0) * Math.exp(-(((base.x - partX) / 0.025) ** 2)) * smooth(0.43, 0.52, base.y) * smooth(-0.22, -0.02, base.z);
       const sweep = Math.sin((base.x + 0.32) * 37 + (base.z + 0.3) * 16 + base.y * 8);
       const edge = smooth(0, 0.13, 1 - t);
       const volume = 0.013 + 0.030 * top + 0.014 * top * smooth(-0.25, 0.30, base.z);
-      const thickness = 0.0035 + edge * (volume - 0.020 * part + 0.0035 * sweep);
+      let thickness = 0.0035 + edge * (volume - 0.020 * part + 0.0035 * sweep);
+      if (options?.hat) {
+        const h = options.hat;
+        const hatEdge = h.baseY - Math.tan(h.tilt) * (base.z - h.centerZ);
+        const tucked = smooth(hatEdge - 0.065, hatEdge - 0.005, base.y);
+        thickness = thickness * (1 - tucked) + 0.003 * tucked;
+      }
       const p = base.addScaledVector(d, thickness);
       const index = r * (cols + 1) + c;
       positions[index * 3] = p.x;
@@ -229,7 +259,13 @@ export function addReaHair(root: THREE.Object3D, anchor: THREE.Group): void {
   c.width = 1024;
   c.height = 512;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#8b8070';
+  const color = options?.color ?? 0x8b8070;
+  const rgb = [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+  const tone = (factor: number, alpha = 1): string => {
+    const c = rgb.map((v) => Math.round(clamp(factor > 1 ? v + (255 - v) * (factor - 1) : v * factor, 0, 255)));
+    return 'rgba(' + c.join(',') + ',' + alpha + ')';
+  };
+  ctx.fillStyle = options ? tone(1) : '#8b8070';
   ctx.fillRect(0, 0, 1024, 512);
   let seed = 1911;
   const rnd = () => {
@@ -241,7 +277,9 @@ export function addReaHair(root: THREE.Object3D, anchor: THREE.Group): void {
     const y = rnd() * 512;
     const len = 100 + rnd() * 350;
     const light = rnd() > 0.48;
-    ctx.strokeStyle = light ? 'rgba(190,181,164,0.48)' : 'rgba(83,73,61,0.40)';
+    ctx.strokeStyle = options
+        ? (light ? tone(1.25, 0.48) : tone(0.62, 0.40))
+        : (light ? 'rgba(190,181,164,0.48)' : 'rgba(83,73,61,0.40)');
     ctx.lineWidth = 0.8 + rnd() * 2.0;
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -258,12 +296,63 @@ export function addReaHair(root: THREE.Object3D, anchor: THREE.Group): void {
     roughness: 0.78,
     metalness: 0,
   });
-  mat.name = 'rea-side-parted-hair';
+  mat.name = options ? (options.name ?? 'fitted') + '-' + style + '-hair' : 'rea-side-parted-hair';
+  if (options?.lowerNape && head.material.map) {
+    // Match the workwear model's original side and nape hair to the new full hair.
+    const base = head.material.map;
+    const [atlas, actx, data] = copyAtlas(base);
+    const d = data.data;
+    for (let y = 0; y < 650; y++) for (let x = 0; x < 1024; x++) {
+      const i = (y * 1024 + x) * 4;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (r + g + b < 12) continue;
+      const face = x > 300 && x < 724 && y > 205;
+      if (face) continue;
+      const hair = (1 - smooth(85, 125, lum)) * (1 - smooth(470, 510, y));
+      const detail = clamp(0.78 + lum / 180, 0.78, 1.15);
+      d[i] = r * (1 - hair) + clamp(rgb[0] * detail, 0, 255) * hair;
+      d[i + 1] = g * (1 - hair) + clamp(rgb[1] * detail, 0, 255) * hair;
+      d[i + 2] = b * (1 - hair) + clamp(rgb[2] * detail, 0, 255) * hair;
+    }
+    actx.putImageData(data, 0, 0);
+    head.material.map = canvasTexture(atlas, base);
+    head.material.needsUpdate = true;
+  }
+
   const hair = new THREE.Mesh(geo, mat);
-  hair.name = 'rea-1920s-hair';
+  hair.name = options ? (options.name ?? 'fitted') + '-1920s-hair' : 'rea-1920s-hair';
   hair.castShadow = true;
   hair.receiveShadow = true;
   anchor.add(hair);
+}
+
+/** Give the Town Chronicler's entire scalp the same salt-and-pepper color as his hair cards. */
+export function restyleChroniclerHair(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (!mat.name.toLowerCase().includes('head') || !mat.map) return;
+    const base = mat.map;
+    const [c, ctx, data] = copyAtlas(base);
+    const d = data.data;
+    for (let y = 0; y < 650; y++) for (let x = 0; x < 1024; x++) {
+      const i = (y * 1024 + x) * 4;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      // Preserve eyebrows and eyes.
+      if (y > 232 && x > 385 && x < 640) continue;
+      const hair = (1 - smooth(65, 125, lum)) * (1 - smooth(500, 525, y));
+      const gray = 112 + Math.min(1, lum / 65) * 58;
+      d[i] = r * (1 - hair) + (gray + 3) * hair;
+      d[i + 1] = g * (1 - hair) + (gray + 1) * hair;
+      d[i + 2] = b * (1 - hair) + (gray - 3) * hair;
+    }
+    ctx.putImageData(data, 0, 0);
+    mat.map = canvasTexture(c, base);
+    mat.needsUpdate = true;
+  });
 }
 
 /** Dedicated navy pinstripe suit, silver-gray hair, and a formal Homburg for Roy C. Martin. */

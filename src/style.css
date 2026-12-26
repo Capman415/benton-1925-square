@@ -937,3 +937,5 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   .archive-lightbox-footer [data-light="prev"] { grid-row: 2; }
   .archive-lightbox-footer [data-light="next"] { grid-row: 2; }
 }
+
+.portrait-tag[data-npc="roy_c_martin"] { white-space: normal; letter-spacing: 0.02em; }
