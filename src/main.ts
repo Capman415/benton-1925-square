@@ -247,6 +247,11 @@ function updateHover(now: number): void {
         let obj: THREE.Object3D | null = hit.object;
         let found = false;
         while (obj) {
+          if (obj.userData.familyLineages) {
+            interiorKind = 'inspect';
+            found = true;
+            break;
+          }
           if (obj.userData.exitCourthouse) {
             interiorKind = 'door';
             found = true;
@@ -267,7 +272,9 @@ function updateHover(now: number): void {
       const coarseInterior = window.matchMedia('(pointer: coarse)').matches;
       const interiorNpc = interiorNpcId ? INTERIOR_NPCS.find((n) => n.id === interiorNpcId) : undefined;
       hud.setHoverPill(
-        interiorKind === 'door'
+        interiorKind === 'inspect'
+          ? `Benton Family Lineages — ${coarseInterior ? 'Tap' : 'Click'} to view`
+          : interiorKind === 'door'
           ? `Exit to Public Square — ${coarseInterior ? 'Tap' : 'Click'} the doors`
           : interiorKind === 'talk' && interiorNpc
             ? `${interiorNpc.name} — ${coarseInterior ? 'Tap' : 'Click'} to talk`
@@ -388,6 +395,7 @@ function enterCourthouse(viewId: InteriorViewId = 'hallway', side?: CourthouseSi
 function exitCourthouse(side: CourthouseSide = nearestInteriorExitSide()): void {
   if (!inInterior) return;
   inInterior = false;
+  hud.familyLineages.close();
   clearHover();
   camera.near = 0.25;
   camera.far = 4200;
@@ -405,6 +413,7 @@ function exitCourthouse(side: CourthouseSide = nearestInteriorExitSide()): void 
 function leaveInterior(): void {
   if (!inInterior) return;
   inInterior = false;
+  hud.familyLineages.close();
   clearHover();
   camera.near = 0.25;
   camera.far = 4200;
@@ -584,6 +593,10 @@ function findNearestPedestrian(maxDist: number): Pedestrian | null {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (hud.familyLineages.isOpen) {
+    if (e.code === 'Escape') hud.familyLineages.close();
+    return;
+  }
   if (e.code === 'Escape') {
     hud.closeDialogue();
     hud.closeInspect();
@@ -651,6 +664,16 @@ canvas.addEventListener('pointerup', (e) => {
       if (!isEffectivelyVisible(hit.object)) continue;
       let obj: THREE.Object3D | null = hit.object;
       while (obj) {
+        if (obj.userData.familyLineages) {
+          player.exitLock();
+          clearHover();
+          hud.closeDialogue();
+          hud.closeInspect();
+          hud.toggleHelp(false);
+          hud.toggleSettings(false);
+          hud.familyLineages.open();
+          return;
+        }
         if (obj.userData.exitCourthouse) {
           let side: CourthouseSide | undefined;
           let probe: THREE.Object3D | null = obj;
@@ -812,6 +835,7 @@ declare global {
       getCruisingCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
       getParkedCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
       soundStatus: () => Record<string, unknown>;
+      familyChartScreen: () => { x: number; y: number; corners: { x: number; y: number }[]; visible: boolean } | null;
     };
   }
 }
@@ -898,6 +922,23 @@ window.__benton = {
     if (!v) return null;
     const g = v.group;
     return { x: g.position.x, z: g.position.z, yaw: g.rotation.y };
+  },
+  familyChartScreen: () => {
+    const chart = interior.scene.getObjectByName('benton-family-lineages-chart');
+    const face = interior.scene.getObjectByName('benton-family-lineages-face') as THREE.Mesh | undefined;
+    if (!chart || !face) return null;
+    chart.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    const project = (x: number, y: number) => {
+      const v = face.localToWorld(new THREE.Vector3(x, y, 0)).project(camera);
+      return { x: (v.x + 1) / 2 * window.innerWidth, y: (1 - v.y) / 2 * window.innerHeight };
+    };
+    const c = project(0, 0);
+    return {
+      ...c,
+      corners: [project(-3.3, 2.475), project(3.3, 2.475), project(3.3, -2.475), project(-3.3, -2.475)],
+      visible: inInterior && isEffectivelyVisible(face),
+    };
   },
   soundStatus: () => soundscape.status(),
 };

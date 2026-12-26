@@ -740,3 +740,82 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 .chronicler-browse-item p { margin: 0.1rem 0; }
 .chronicler-when { display: inline-block; font-size: 0.72rem; font-weight: 600; color: #5a4626; background: #f3e6c6; border-radius: 3px; padding: 0 0.3rem; margin-right: 0.2rem; }
 .chronicler-suggestions { margin-top: 0.3rem; }
+
+/* Benton Family Lineages */
+.lineage-modal { z-index: 30; background: rgba(15, 11, 7, 0.68); }
+.lineage-panel {
+  width: min(1120px, 100%); height: min(900px, calc(100vh - 1.6rem)); height: min(900px, calc(100dvh - 1.6rem));
+  margin: auto; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper); color: var(--ink);
+  border: 2px solid var(--brass); outline: 4px solid #321c10;
+  box-shadow: 0 18px 60px rgba(0,0,0,.5);
+}
+.lineage-top { flex: 0 0 auto; background: #2d2016; color: var(--paper); padding: 1rem 1.2rem .8rem; border-bottom: 3px solid var(--brass); }
+.lineage-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.lineage-heading h2 { margin: .15rem 0 0; font-size: 1.85rem; line-height: 1.15; font-weight: 600; }
+.lineage-kicker { margin: 0; letter-spacing: .12em; text-transform: uppercase; font-size: .7rem; color: var(--brass); }
+.lineage-close { flex: 0 0 auto; font: inherit; cursor: pointer; border: 1px solid var(--brass); background: #efe4cc; color: var(--ink); padding: .4rem .85rem; }
+.lineage-controls { display: grid; grid-template-columns: minmax(0, 1fr) 170px 180px; gap: .5rem; margin-top: .85rem; }
+.lineage-controls input, .lineage-controls select {
+  width: 100%; min-width: 0; font: inherit; font-size: .95rem; padding: .5rem .65rem;
+  background: #fbf4e3; color: var(--ink); border: 1px solid #b99b60; border-radius: 2px;
+}
+.lineage-filter-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .65rem; flex-wrap: wrap; }
+.lineage-filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.lineage-filters button {
+  font: inherit; font-size: .86rem; cursor: pointer; padding: .32rem .75rem; border-radius: 999px;
+  border: 1px solid rgba(212,179,106,.7); background: transparent; color: var(--paper);
+}
+.lineage-filters button:hover { background: rgba(212,179,106,.18); }
+.lineage-filters button[aria-pressed="true"] { background: var(--brass); color: #24180e; font-weight: 700; }
+.lineage-count { font-size: .82rem; color: #e6d7b4; white-space: nowrap; }
+.lineage-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .8rem 1.2rem 1.2rem; }
+.lineage-intro { margin: 0 0 .75rem; font-size: .88rem; color: #5d4b36; }
+.lineage-grid { columns: 2; column-gap: .9rem; }
+.lineage-card {
+  break-inside: avoid; display: inline-block; width: 100%; vertical-align: top;
+  margin: 0 0 .9rem; padding: .9rem 1rem; background: #fbf5e6;
+  border: 1px solid #cdb68b; box-shadow: inset 0 0 0 3px #fbf5e6, inset 0 0 0 4px rgba(139,61,50,.16);
+}
+.lineage-card header { border-bottom: 1px solid #d8c49e; padding-bottom: .55rem; }
+.lineage-card h3 { margin: 0; font-size: 1.4rem; line-height: 1.15; color: #3b2818; }
+.lineage-subtitle { margin: .15rem 0 .4rem; font-style: italic; color: #7a3b2a; font-size: .92rem; }
+.lineage-tags { display: flex; flex-wrap: wrap; gap: .3rem; }
+.lineage-tags span { font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; padding: .12rem .42rem; background: #eee0c1; color: #4e3822; border-radius: 2px; }
+.lineage-stage { position: relative; margin-top: .65rem; padding-left: .75rem; border-left: 2px solid #c9a96b; }
+.lineage-stage h4 { margin: 0 0 .2rem; font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: #8b3d32; }
+.lineage-stage p { margin: .15rem 0; font-size: .91rem; line-height: 1.4; overflow-wrap: anywhere; }
+.lineage-notes { margin-top: .65rem; padding: .45rem .6rem; background: #f1e6cc; }
+.lineage-notes p { margin: .1rem 0; font-size: .8rem; line-height: 1.35; color: #594832; }
+.lineage-card footer { margin-top: .7rem; padding-top: .55rem; border-top: 1px solid #d8c49e; font-size: .82rem; }
+.lineage-card footer strong { display: block; font-size: .7rem; letter-spacing: .09em; text-transform: uppercase; color: #5d4b36; margin-bottom: .25rem; }
+.lineage-card footer div { display: flex; flex-wrap: wrap; gap: .3rem .8rem; }
+.lineage-card a { color: #174f78; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.lineage-card a:hover { color: #8b3d32; }
+.lineage-empty { padding: 2rem 1rem; text-align: center; }
+.lineage-panel :focus-visible { outline: 2px solid #8b3d32; outline-offset: 2px; }
+.lineage-top :focus-visible { outline-color: #fff1c7; }
+
+@media (max-width: 800px) {
+  .lineage-modal { padding: max(.35rem, env(safe-area-inset-top)) .35rem max(.35rem, env(safe-area-inset-bottom)); align-items: flex-start; }
+  .lineage-panel { height: calc(100vh - .7rem); height: calc(100dvh - .7rem); margin: 0 auto; outline-width: 1px; }
+  .lineage-top { padding: .75rem .75rem .6rem; }
+  .lineage-heading { gap: .5rem; }
+  .lineage-heading h2 { font-size: 1.4rem; }
+  .lineage-kicker { font-size: .62rem; letter-spacing: .06em; }
+  .lineage-close { padding: .35rem .6rem; font-size: .85rem; }
+  .lineage-controls { grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .6rem; }
+  .lineage-controls input { grid-column: 1 / -1; font-size: 16px; }
+  .lineage-controls select { font-size: .85rem; padding: .4rem; }
+  .lineage-filter-row { margin-top: .5rem; gap: .35rem; }
+  .lineage-filters { gap: .3rem; }
+  .lineage-filters button { font-size: .76rem; padding: .28rem .55rem; }
+  .lineage-count { font-size: .74rem; }
+  .lineage-body { padding: .6rem .65rem .8rem; }
+  .lineage-grid { columns: 1; }
+  .lineage-card { padding: .75rem .8rem; }
+}
+@media (max-height: 500px) {
+  .lineage-panel { overflow-y: auto; }
+  .lineage-body { overflow: visible; flex: none; }
+}

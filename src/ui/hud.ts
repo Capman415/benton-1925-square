@@ -1,4 +1,5 @@
 import { assetUrl } from '../assetUrl';
+import { FamilyLineagesModal } from './familyLineages';
 import { BUILDINGS } from '../data/buildings';
 import { LANDMARKS } from '../data/landmarks';
 import { INTERIOR_VIEWS, type InteriorViewId } from '../scene/courthouseInterior';
@@ -215,6 +216,7 @@ export class Hud {
   onCloseDialogue: () => void = () => undefined;
   onInspectOpen: (id: string) => void = () => undefined;
   onInspectClose: () => void = () => undefined;
+  readonly familyLineages = new FamilyLineagesModal();
   private hoverPillEl: HTMLElement | null = null;
   private galleryPhotos: ArchivalPhoto[] = [];
   private galleryIndex = 0;
@@ -673,7 +675,7 @@ export class Hud {
             <ul>
               <li>Click or tap any building or storefront to inspect its archival history and evidence badge.</li>
               <li>Click or tap the Courthouse exterior and interior doors directly to step inside or exit.</li>
-              <li>Visit The Town Chronicler inside the Courthouse Records Room (First Floor, Clerks &amp; Vaults) to ask questions and browse all primary sources.</li>
+              <li>Visit The Town Chronicler inside the Courthouse Records Room (First Floor, Clerks &amp; Vaults) to ask questions and browse all primary sources. Nearby, the framed Benton Family Lineages chart opens the town’s documented family histories.</li>
               <li>Click or tap a neighbor to talk. Answers stay grounded in 1925 records.</li>
               <li>Evidence colors: gold photo-verified, blue Sanborn plus roster, tan inferred fronts.</li>
             </ul>

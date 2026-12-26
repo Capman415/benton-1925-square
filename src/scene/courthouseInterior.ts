@@ -4,6 +4,7 @@ import { buildNpc, tickSkeletalRig, type BuiltNpc } from './people';
 import type { TimeOfDay } from './atmosphere';
 import { signTexture } from './textures';
 import { assetUrl } from '../assetUrl';
+import { buildFamilyLineageChart } from './familyLineageChart';
 
 export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
 
@@ -595,6 +596,8 @@ export class CourthouseInterior {
       }
       npc.label.visible = near && d < 16;
       if (npc.label.visible) fitLabelToViewport(npc.label, Math.hypot(d, INTERIOR_EYE_H - (ny + 7.2)));
+      // Keep The Town Chronicler's banner above the framed family chart on the back wall.
+      if (npc.spec.id === 'town_chronicler') npc.label.position.y = 8.15;
       tickSkeletalRig(npc.rig, dt, false, npc.x, ny, npc.z);
     }
   }
@@ -1423,7 +1426,14 @@ export class CourthouseInterior {
 
     // County Clerk's East & West Vaults: olive-green metal cubby shelving & reading tables
     this.addVaultShelf(g, -8.8, 0, 0, 16.0, -Math.PI / 2);
-    this.addVaultShelf(g, -17.2, 0, 9.0, 14.0, Math.PI);
+    // Leave the west end of the back wall clear for the family lineages chart.
+    this.addVaultShelf(g, -13.6, 0, 9.0, 7.6, Math.PI);
+    const lineageChart = buildFamilyLineageChart(m);
+    lineageChart.position.set(-21.0, 6.85, 10.1);
+    lineageChart.scale.setScalar(0.85);
+    lineageChart.rotation.y = Math.PI;
+    g.add(lineageChart);
+    this.pickables.push(lineageChart);
     this.addBox(g, m.oakDesk, 6.2, 0.24, 3.2, -17.2, 2.6, 0);
     for (const dx of [-2.6, 2.6]) for (const dz of [-1.2, 1.2]) this.addBox(g, m.walnut, 0.22, 2.5, 0.22, -17.2 + dx, 1.25, dz);
     this.addVaultShelf(g, -39.4, 0, 0, 16.0, Math.PI / 2);
