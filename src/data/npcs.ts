@@ -1,6 +1,6 @@
 import { LAYOUT } from './layout';
 import { CAVALLI_STORE } from './cavalliStore';
-export type HatStyle = 'boater' | 'fedora' | 'cap' | 'cloche' | 'sodacap' | 'ushercap' | 'none';
+export type HatStyle = 'homburg' | 'boater' | 'fedora' | 'cap' | 'cloche' | 'sodacap' | 'ushercap' | 'none';
 
 export type NpcGender = 'male' | 'female';
 
@@ -113,22 +113,24 @@ export const NPCS: NpcSpec[] = [
     hairColor: 0x4a3525,
   },
   {
-    id: 'clerk',
+    id: 'roy_c_martin',
     gender: 'male',
-    portrait: 'portraits/clerk.webp',
-    portraitKind: 'portrait',
-    name: 'Courthouse Clerk',
-    role: 'Franklin County Records · Courthouse Steps',
-    x: 2.8,
-    z: 53.5,
+    portrait: 'portraits/roy-c-martin.webp',
+    portraitKind: 'illustrated',
+    name: 'State’s Attorney Roy C. Martin',
+    role: 'Franklin County State’s Attorney · Courthouse Lawn',
+    x: 0,
+    z: 56,
     y: 0.42,
     yaw: -0.2,
-    coat: 0x3e3a34,
-    pants: 0x2d2a26,
-    vest: 0x524c42,
-    hat: 'boater',
+    coat: 0x274270,
+    pants: 0x274270,
+    vest: 0x274270,
+    hat: 'homburg',
+    hatColor: 0xb8b2a3,
     dress: false,
-    hairColor: 0x4a3c2e,
+    hairColor: 0xa5a098,
+    mustache: true,
   },
   {
     id: 'usher',

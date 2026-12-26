@@ -207,48 +207,30 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
   },
 
-  clerk: {
+  roy_c_martin: {
     root: {
       id: 'root',
-      text: 'Step right up—Franklin County Courthouse, built in 1874. If you’re looking for land deeds, coal-mineral leases, or marriage licenses, the clerk’s office is just inside the front doors.',
+      text: 'Good day. I’m Roy C. Martin, Franklin County’s State’s Attorney in 1925.',
       choices: [
-        { label: 'Tell me about the inside of the courthouse', nextId: 'interior' },
-        { label: 'What records keep you busiest?', nextId: 'records' },
-        { label: 'Who else works around the Square?', nextId: 'square' },
-        { label: 'How was this Square first laid out?', nextId: 'founding' },
+        { label: 'Where were your earlier law offices?', nextId: 'offices' },
+        { label: 'Who are the other county officers?', nextId: 'officers' },
+        { label: 'Which court circuit includes Franklin County?', nextId: 'circuit' },
       ],
     },
-    interior: {
-      id: 'interior',
-      text: 'Go on inside—you can walk right through the main hallway and climb the cast-iron spiral stairs up to the second-floor courtroom. That clock tower above us has been keeping Benton time for over fifty years.',
-      choices: [
-        { label: 'What county records are busiest in 1925?', nextId: 'records' },
-        { label: 'Back to other topics', nextId: 'root' },
-      ],
+    offices: {
+      id: 'offices',
+      text: 'The 1918 yearbook and the 1919 Scarab listed me as a lawyer in the Hart Building. In 1921, Benton’s city directory listed me as state’s attorney at 601 W Public Square.',
+      choices: [{ label: 'Back to other topics', nextId: 'root' }],
     },
-    records: {
-      id: 'records',
-      text: 'Coal rights and town lots! Every time a shaft mine expands or a family builds a bungalow off Main Street, the deeds cross our desk. We also file tax rolls and circuit court dockets.',
-      choices: [
-        { label: 'Tell me about the courthouse building', nextId: 'interior' },
-        { label: 'Back to other topics', nextId: 'root' },
-      ],
+    officers: {
+      id: 'officers',
+      text: 'The 1925 county officers include County Judge Sidney M. Ward, County Clerk Fred Bagley, Circuit Clerk Mary Y. Runnels, Treasurer Ona M. Kirk, Sheriff Henry Dorris, and Superintendent of Schools Elmer B. Swofford.',
+      choices: [{ label: 'Back to other topics', nextId: 'root' }],
     },
-    square: {
-      id: 'square',
-      text: 'Sheriff Henry Dorris keeps the Sheriff’s Office inside, Mayor Lampley is often over on the north walk, and the attorneys have offices upstairs in First National Bank and the Ward Building.',
-      choices: [
-        { label: 'Ask about something else', nextId: 'root' },
-      ],
-    },
-
-    founding: {
-      id: 'founding',
-      text: 'The old records say the center of the public square was marked by a stake at the root of a forked hickory tree. The first town-lot sale brought $2,620.62 in all. The first courthouse was a small frame building, contracted for $539.50 and put up on the square in 1841. Court opened here on April 19, 1841. This brick courthouse came later, in 1874 and 1875.',
-      choices: [
-        { label: 'What records keep you busiest?', nextId: 'records' },
-        { label: 'Back to other topics', nextId: 'root' },
-      ],
+    circuit: {
+      id: 'circuit',
+      text: 'Franklin County is in the Second Judicial Circuit. Its three circuit judges are J. C. Eagleton of Robinson, Charles H. Miller of Benton, and Julius C. Kern of Carmi.',
+      choices: [{ label: 'Back to other topics', nextId: 'root' }],
     },
   },
 

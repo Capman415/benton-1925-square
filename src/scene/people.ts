@@ -7,6 +7,7 @@ import { assetUrl } from '../assetUrl';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 import { restyleRunnels } from './runnelsAppearance';
+import { addReaHair, restyleMartin } from './squareGentlemanAppearance';
 import { updateOutdoorLife, type LifeState } from './npcLife';
 
 export type HumanModelKey =
@@ -700,6 +701,8 @@ interface CharacterAppearance {
   lightBlueShirt?: boolean;
   /** Circuit Clerk Mary Y. Runnels: dedicated mature 1920s appearance. */
   runnels?: boolean;
+  reaHair?: boolean;
+  martin?: boolean;
 }
 
 function labelSprite(name: string, role: string): THREE.Sprite {
@@ -1431,6 +1434,18 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
           addFacialHair(headAnchor, app.mustache, meta);
         }
         addPeriodHat(headAnchor, app, meta);
+        if (app.reaHair) {
+          addReaHair(clone, headAnchor);
+        }
+        if (app.martin) {
+          restyleMartin(clone, headAnchor, {
+            baseY: meta.hatBaseY,
+            centerZ: meta.hatCenterZ,
+            rx: meta.hatRx,
+            rz: meta.hatRz,
+            crownTop: meta.hatCrownTopY,
+          });
+        }
         if (app.runnels) {
           restyleRunnels(clone, headAnchor, findRocketboxBone(clone, 'Spine2'));
         }
@@ -1710,12 +1725,15 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         mustache: { style: 'walrus', color: 0x332720 },
         apron: 'leather',
       };
-    case 'clerk':
+    case 'roy_c_martin':
       return {
-        model: 'suit-01',
-        coat: 0x2a2826,
-        hat: 'none',
-        glasses: true,
+        model: 'suit-02',
+        coat: 0x274270,
+        hat: 'homburg',
+        hatColor: 0xb8b2a3,
+        mustache: { style: 'chevron', color: 0xaaa397 },
+        heightScale: 1.04,
+        martin: true,
       };
     case 'usher':
       return {
@@ -1770,6 +1788,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
       };
     case 'rea':
       return {
+        reaHair: true,
         model: 'waistcoat-04',
         coat: 0x5a5248,
         tintStrength: 0.30,

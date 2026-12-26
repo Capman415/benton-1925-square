@@ -14,7 +14,7 @@ export const OUTDOOR_ROUTES: Readonly<Record<string, Route>> = {
   sheriff: [[-33, 84.8], [-27, 84.8]],
   mayor: [[-2.5, -56.5], [2.5, -56.5]],
   saddler: [[-84.5, 164.2], [-79.5, 164.2]],
-  clerk: [[-2, 56], [2, 56]],
+  roy_c_martin: [[-2, 56], [2, 56]],
   usher: [[192, 165.3], [197, 165.3]],
   miner: [[-158, -66], [-158, -62]],
   newsboy: [[31.5, 164.3], [36, 164.3]],

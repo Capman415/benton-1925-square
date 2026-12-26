@@ -61,7 +61,7 @@ const CITIZENS: BrowseGroup[] = [
       { name: 'Mary Y. Runnels', detail: 'Circuit Clerk and Recorder, Franklin County. Born 1880 near Ewing to George Young and Martha Seargeant; five children; elected in 1924 as a Democrat by more than 1,000 votes; re-elected 1928.', refs: ['circuit-clerk-mary-runnels', 'lineage-runnels-young'] },
       { name: 'Ona M. Kirk', detail: 'County Treasurer, Franklin County (1925–1926 Illinois Blue Book).', refs: ['blue-book-1925-county-officers'] },
       { name: 'Henry Dorris', detail: 'Sheriff, Franklin County (1925–1926 Illinois Blue Book).', refs: ['sheriff-henry-dorris'] },
-      { name: 'Roy C. Martin', detail: 'State’s Attorney, Franklin County (1925–1926 Illinois Blue Book).', refs: ['blue-book-1925-county-officers'] },
+      { name: 'Roy C. Martin', detail: 'State’s Attorney, Franklin County (1925–1926 Illinois Blue Book, p. 583; Chicago Daily News Almanac for 1926, p. 826).', refs: ['blue-book-1925-county-officers'] },
       { name: 'Elmer B. Swofford', detail: 'Superintendent of Schools, Franklin County (1925–1926 Illinois Blue Book).', refs: ['blue-book-1925-county-officers'] },
       { name: 'Joe Hill', detail: 'Coroner, Franklin County (1925–1926 Illinois Blue Book).', refs: ['blue-book-1925-county-officers'] },
       { name: 'Geoffrey Smith', detail: 'Surveyor, Franklin County (1925–1926 Illinois Blue Book, p. 583).', refs: ['blue-book-1925-county-officers'] },
