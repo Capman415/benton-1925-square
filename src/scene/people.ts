@@ -700,8 +700,11 @@ function labelSprite(name: string, role: string): THREE.Sprite {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }),
+    new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }),
   );
+  // Draw after storefront plate glass (renderOrder 3) and highlight outlines (4–5)
+  // so arched window lettering can never bleed through the floating name banner.
+  sprite.renderOrder = 20;
   sprite.scale.set(6.8, 1.7, 1);
   sprite.position.y = 7.2;
   return sprite;
@@ -1046,15 +1049,34 @@ function addPeriodHat(
     rosette.position.set(rx * 1.08, 0.06, 0.08);
     hatGroup.add(rosette);
   } else if (app.hat === 'sodacap') {
-    // Classic 1920s folded white paper soda-jerk garrison cap
-    hatGroup.position.y = baseY + 0.02;
-    hatGroup.rotation.z = -0.10;
-    hatGroup.rotation.x = -0.04;
+    // Classic 1920s folded white paper soda-jerk cap, seated on the crown above the brow.
+    // hatGroup origin is (0, hatBaseY, hatCenterZ); shirt-06 crown top is ~0.715 above the head bone.
+    hatGroup.position.y = baseY + 0.055;
+    hatGroup.rotation.z = -0.05;
+    hatGroup.rotation.x = -0.02;
     const paperMat = new THREE.MeshStandardMaterial({ color: 0xfaf7ef, roughness: 0.85 });
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(rx * 0.92, 0.22, rz * 1.72), paperMat);
-    cap.position.set(0, 0.11, 0.01);
-    cap.castShadow = true;
-    hatGroup.add(cap);
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.02, 1.06, 0.11, 22, 1, true),
+      paperMat,
+    );
+    band.material.side = THREE.DoubleSide;
+    band.scale.set(rx * 1.10, 1, rz * 1.08);
+    band.position.set(0, 0.055, 0);
+    band.castShadow = true;
+    hatGroup.add(band);
+
+    // Folded crown: wider than the old narrow box and tall enough to clear the hair
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), paperMat);
+    const crownH = Math.max(0.26, meta.hatCrownTopY - (baseY + 0.055) + 0.08);
+    crown.scale.set(rx * 1.08, crownH, rz * 1.02);
+    crown.position.set(0, 0.08, 0);
+    crown.castShadow = true;
+    hatGroup.add(crown);
+
+    // Center fold ridge of the paper cap
+    const ridge = new THREE.Mesh(new THREE.BoxGeometry(rx * 0.18, 0.045, rz * 1.85), paperMat);
+    ridge.position.set(0, 0.08 + crownH * 0.92, 0);
+    hatGroup.add(ridge);
   } else if (app.hat === 'ushercap') {
     // Classic 1920s Capitol Theatre pillbox usher cap with gold trim
     hatGroup.position.y = baseY + 0.01;
@@ -1085,6 +1107,64 @@ function addPeriodHat(
     topTrim.position.y = crownH - 0.02;
     hatGroup.add(topTrim);
   }
+}
+
+/**
+ * Curved apron panel: a vertical cylindrical arc facing +Z, so the cloth wraps the torso
+ * instead of cutting through it as a flat box. `curve` pulls the side edges backward.
+ */
+function curvedApronPanel(
+  widthTop: number,
+  widthBot: number,
+  yTop: number,
+  yBot: number,
+  zFront: number,
+  curve: number,
+): THREE.BufferGeometry {
+  const radius = Math.max(widthTop, widthBot) * 0.5 / Math.max(0.15, curve) * 0.55 + 0.55;
+  const geo = new THREE.CylinderGeometry(
+    radius,
+    radius,
+    1,
+    18,
+    6,
+    true,
+    0,
+    Math.PI * 2,
+  );
+  // Rebuild as a shaped arc so top/bottom widths can differ.
+  const cols = 14;
+  const rows = 8;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows;
+    const y = yTop + (yBot - yTop) * v;
+    const w = widthTop + (widthBot - widthTop) * v;
+    for (let c = 0; c <= cols; c++) {
+      const u = c / cols;
+      const x = (u - 0.5) * w;
+      const nx = w > 0.001 ? x / (w * 0.5) : 0;
+      const z = zFront - curve * nx * nx * (radius / radius);
+      positions.push(x, y, z);
+      uvs.push(u, 1 - v);
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const a = r * (cols + 1) + c;
+      const b = a + cols + 1;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  out.setIndex(indices);
+  out.computeVertexNormals();
+  geo.dispose();
+  return out;
 }
 
 /**
@@ -1123,23 +1203,57 @@ function addChestProps(chestAnchor: THREE.Group, app: CharacterAppearance, meta:
     chestAnchor.add(star);
   }
 
-  // Shop apron (leather for Harness Maker, crisp white for Soda Jerk)
+  // Shop apron (leather for Harness Maker, crisp white for Soda Jerk).
+  // Curved wrap panels sit outside the Rocketbox torso/hips (measured shirt-06 front
+  // reaches ~0.57 ft ahead of the spine), so the cloth never cuts through the chest.
   if (app.apron) {
     const apronColor = app.apron === 'leather' ? 0x5c381f : 0xf6f3eb;
     const apronMat = new THREE.MeshStandardMaterial({
       color: apronColor,
       roughness: app.apron === 'leather' ? 0.68 : 0.86,
+      side: THREE.DoubleSide,
     });
-    const bib = new THREE.Mesh(new THREE.BoxGeometry(0.74, 1.50, 0.07), apronMat);
-    bib.position.set(0, -0.45, cz + 0.02);
+    const leather = app.apron === 'leather';
+    // Bib: narrow panel over the chest, from just below the collar down to the waist
+    const bib = new THREE.Mesh(
+      curvedApronPanel(leather ? 0.62 : 0.58, leather ? 0.78 : 0.74, 0.22, -0.78, 0.66, 0.10),
+      apronMat,
+    );
     chestAnchor.add(bib);
+    // Skirt: wider wrap from the waist to the knee, flaring slightly toward the hem
+    const skirt = new THREE.Mesh(
+      curvedApronPanel(leather ? 0.92 : 0.88, leather ? 1.12 : 1.06, -0.74, -2.05, 0.70, 0.16),
+      apronMat,
+    );
+    chestAnchor.add(skirt);
+    // Waistband + side ties sitting outside the hips
+    const bandMat = leather
+      ? new THREE.MeshStandardMaterial({ color: 0x3e2414, roughness: 0.72, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ color: 0xfbf8f1, roughness: 0.8, side: THREE.DoubleSide });
+    const band = new THREE.Mesh(curvedApronPanel(0.98, 0.98, -0.70, -0.84, 0.715, 0.16), bandMat);
+    chestAnchor.add(band);
+    const tieMat = bandMat;
+    for (const sx of [-1, 1]) {
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.055, 0.03), tieMat);
+      tie.position.set(sx * 0.58, -0.77, 0.50);
+      tie.rotation.y = sx * 0.85;
+      tie.rotation.z = sx * -0.12;
+      chestAnchor.add(tie);
+    }
 
-    if (app.apron === 'white') {
+    if (!leather) {
+      // Neck loop straps rising from the bib corners, kept in front of the chest/shoulders
+      for (const sx of [-1, 1]) {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.34, 0.025), apronMat);
+        strap.position.set(sx * 0.20, 0.36, cz + 0.20);
+        strap.rotation.z = sx * 0.28;
+        chestAnchor.add(strap);
+      }
       const bow = new THREE.Mesh(
-        new THREE.BoxGeometry(0.22, 0.075, 0.055),
+        new THREE.BoxGeometry(0.20, 0.07, 0.04),
         new THREE.MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.7 }),
       );
-      bow.position.set(0, 0.44, cz + 0.03);
+      bow.position.set(0, 0.50, cz + 0.22);
       chestAnchor.add(bow);
     }
   }

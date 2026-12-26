@@ -416,12 +416,107 @@ function addFiveGlobeLamp(
   group.add(lamp);
 }
 
-function addHydrant(group: THREE.Group, x: number, z: number, baseY: number): void {
-  const hyd = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.45, 0.55, 2.2, 8),
-    new THREE.MeshStandardMaterial({ color: 0x8b2a22, roughness: 0.5, metalness: 0.2 }),
-  );
-  hyd.position.set(x, baseY + 1.1, z);
+/** Shared geometries/materials for the four Square hydrants (batched by material afterwards). */
+let hydrantKit: {
+  mats: { red: THREE.MeshStandardMaterial; dark: THREE.MeshStandardMaterial; cap: THREE.MeshStandardMaterial };
+  geos: Record<string, THREE.BufferGeometry>;
+} | null = null;
+
+function getHydrantKit() {
+  if (hydrantKit) return hydrantKit;
+  const red = new THREE.MeshStandardMaterial({ color: 0xa12a22, roughness: 0.58, metalness: 0.32 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x6d1e19, roughness: 0.66, metalness: 0.38 });
+  const cap = new THREE.MeshStandardMaterial({ color: 0x8c2620, roughness: 0.5, metalness: 0.42 });
+  const geos: Record<string, THREE.BufferGeometry> = {
+    flange: new THREE.CylinderGeometry(0.50, 0.54, 0.10, 16),
+    bolt: new THREE.CylinderGeometry(0.038, 0.038, 0.055, 6),
+    shoe: new THREE.CylinderGeometry(0.36, 0.42, 0.16, 16),
+    barrel: new THREE.CylinderGeometry(0.30, 0.335, 1.18, 18),
+    flute: new THREE.BoxGeometry(0.045, 1.02, 0.035),
+    band: new THREE.CylinderGeometry(0.355, 0.355, 0.075, 18),
+    sideNozzle: new THREE.CylinderGeometry(0.125, 0.135, 0.30, 12),
+    sideCollar: new THREE.CylinderGeometry(0.165, 0.165, 0.055, 12),
+    sideCap: new THREE.CylinderGeometry(0.145, 0.145, 0.09, 6),
+    steamer: new THREE.CylinderGeometry(0.185, 0.195, 0.34, 14),
+    steamerCollar: new THREE.CylinderGeometry(0.235, 0.235, 0.06, 14),
+    steamerCap: new THREE.CylinderGeometry(0.205, 0.205, 0.10, 6),
+    neck: new THREE.CylinderGeometry(0.37, 0.33, 0.13, 18),
+    bonnet: new THREE.SphereGeometry(0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    nutBase: new THREE.CylinderGeometry(0.085, 0.10, 0.05, 10),
+    nut: new THREE.CylinderGeometry(0.075, 0.085, 0.11, 5),
+  };
+  hydrantKit = { mats: { red, dark, cap }, geos };
+  return hydrantKit;
+}
+
+/**
+ * 1925 cast-iron fire hydrant: bolted base flange on the sidewalk, collared/fluted barrel,
+ * two side hose nozzles + front steamer nozzle with caps, stepped neck, domed bonnet,
+ * and a pentagon operating nut. `faceYaw` turns the front steamer toward the street.
+ */
+function addHydrant(
+  group: THREE.Group,
+  x: number,
+  z: number,
+  baseY: number,
+  faceYaw: number,
+): void {
+  const { mats, geos } = getHydrantKit();
+  const hyd = new THREE.Group();
+  hyd.position.set(x, baseY, z);
+  hyd.rotation.y = faceYaw;
+
+  const add = (
+    geo: THREE.BufferGeometry,
+    mat: THREE.Material,
+    px: number,
+    py: number,
+    pz: number,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+  ): THREE.Mesh => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(px, py, pz);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    hyd.add(m);
+    return m;
+  };
+
+  // Bolted base flange resting on the sidewalk
+  add(geos.flange, mats.dark, 0, 0.05, 0);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    add(geos.bolt, mats.cap, Math.cos(a) * 0.43, 0.125, Math.sin(a) * 0.43);
+  }
+  // Lower shoe collar and fluted barrel
+  add(geos.shoe, mats.red, 0, 0.18, 0);
+  add(geos.barrel, mats.red, 0, 0.84, 0);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    add(geos.flute, mats.dark, Math.sin(a) * 0.318, 0.84, Math.cos(a) * 0.318, 0, a, 0);
+  }
+  add(geos.band, mats.dark, 0, 0.40, 0);
+
+  // Two side hose nozzles (2 1/2 in.) with collars and hex caps, axis along X
+  for (const sx of [-1, 1]) {
+    add(geos.sideCollar, mats.dark, sx * 0.30, 1.22, 0, 0, 0, Math.PI / 2);
+    add(geos.sideNozzle, mats.red, sx * 0.44, 1.22, 0, 0, 0, Math.PI / 2);
+    add(geos.sideCap, mats.cap, sx * 0.62, 1.22, 0, 0, 0, Math.PI / 2);
+  }
+  // Larger front steamer nozzle with collar and cap, axis along +Z (toward the street)
+  add(geos.steamerCollar, mats.dark, 0, 1.02, 0.30, Math.PI / 2, 0, 0);
+  add(geos.steamer, mats.red, 0, 1.02, 0.46, Math.PI / 2, 0, 0);
+  add(geos.steamerCap, mats.cap, 0, 1.02, 0.66, Math.PI / 2, 0, 0);
+
+  // Stepped neck collar, domed bonnet, pentagon operating nut
+  add(geos.neck, mats.dark, 0, 1.49, 0);
+  add(geos.bonnet, mats.red, 0, 1.55, 0);
+  add(geos.nutBase, mats.dark, 0, 1.90, 0);
+  add(geos.nut, mats.cap, 0, 1.97, 0);
+
   group.add(hyd);
 }
 
@@ -837,10 +932,10 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     addCrossbarLamp(group, lampMats, lampGlobes, lampLights, x, z, WALK_TOP, rot);
   }
 
-  addHydrant(group, wLampX - 1, nLampZ + 1, WALK_TOP);
-  addHydrant(group, eLampX + 1, nLampZ + 1, WALK_TOP);
-  addHydrant(group, wLampX - 1, sLampZ + 2, WALK_TOP);
-  addHydrant(group, eLampX + 1, sLampZ + 2, WALK_TOP);
+  addHydrant(group, wLampX - 1, nLampZ + 1, WALK_TOP, Math.PI / 2);
+  addHydrant(group, eLampX + 1, nLampZ + 1, WALK_TOP, -Math.PI / 2);
+  addHydrant(group, wLampX - 1, sLampZ + 2, WALK_TOP, Math.PI / 2);
+  addHydrant(group, eLampX + 1, sLampZ + 2, WALK_TOP, -Math.PI / 2);
 
   // Period 1912–1925 wooden utility poles & subtle overhead power/telegraph lines
   addUtilityPolesAndWires(group, WALK_TOP);
