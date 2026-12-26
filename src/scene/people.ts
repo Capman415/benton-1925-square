@@ -27,6 +27,17 @@ interface ModelMeta {
   faceZ: number; // forward distance from Head bone to face front (world feet)
   chestZ: number; // forward distance from Spine2 bone to chest front (world feet)
   chestYOffset: number; // vertical offset on Spine2 bone (world feet)
+  // Exact measured Bip01_Head-relative coordinates (in world feet at heightScale=1):
+  hatBaseY: number;     // Y above Head bone where sweatband/brim sits (just above brow/temples)
+  hatCenterZ: number;   // Z center of cranium at hatband height
+  hatRx: number;        // cranium half-width at hatband height
+  hatRz: number;        // cranium half-depth at hatband height
+  hatCrownTopY: number; // max Y of hair above Head bone (crown must clear this)
+  eyeY: number;         // eye level Y above Head bone
+  eyeZ: number;         // front Z for spectacles (just clear of nose bridge/brow)
+  eyeSpread: number;    // half-distance between lens centers
+  lipY: number;         // upper-lip philtrum Y above Head bone (right below nostrils)
+  lipZ: number;         // upper-lip front Z
 }
 
 const MODEL_META: Record<HumanModelKey, ModelMeta> = {
@@ -34,101 +45,201 @@ const MODEL_META: Record<HumanModelKey, ModelMeta> = {
     path: 'models/human-realistic-suit-01.glb',
     gender: 'male',
     targetHeight: 5.88,
-    headRadius: 0.37,
+    headRadius: 0.29,
     headCenterYOffset: 0.44,
-    faceZ: 0.355,
+    faceZ: 0.41,
     chestZ: 0.42,
     chestYOffset: 0.14,
+    hatBaseY: 0.46,
+    hatCenterZ: 0.015,
+    hatRx: 0.295,
+    hatRz: 0.368,
+    hatCrownTopY: 0.715,
+    eyeY: 0.30,
+    eyeZ: 0.435,
+    eyeSpread: 0.105,
+    lipY: 0.145,
+    lipZ: 0.422,
   },
   'suit-02': {
     path: 'models/human-realistic-suit-02.glb',
     gender: 'male',
     targetHeight: 5.86,
-    headRadius: 0.37,
+    headRadius: 0.27,
     headCenterYOffset: 0.44,
-    faceZ: 0.355,
+    faceZ: 0.39,
     chestZ: 0.42,
     chestYOffset: 0.14,
+    hatBaseY: 0.47,
+    hatCenterZ: 0.030,
+    hatRx: 0.270,
+    hatRz: 0.335,
+    hatCrownTopY: 0.760,
+    eyeY: 0.30,
+    eyeZ: 0.405,
+    eyeSpread: 0.102,
+    lipY: 0.137,
+    lipZ: 0.398,
   },
   'suit-03': {
     path: 'models/human-realistic-suit-03.glb',
     gender: 'male',
     targetHeight: 5.90,
-    headRadius: 0.37,
+    headRadius: 0.275,
     headCenterYOffset: 0.44,
-    faceZ: 0.355,
+    faceZ: 0.40,
     chestZ: 0.42,
     chestYOffset: 0.14,
+    hatBaseY: 0.47,
+    hatCenterZ: 0.032,
+    hatRx: 0.274,
+    hatRz: 0.342,
+    hatCrownTopY: 0.755,
+    eyeY: 0.30,
+    eyeZ: 0.415,
+    eyeSpread: 0.102,
+    lipY: 0.136,
+    lipZ: 0.408,
   },
   'waistcoat-04': {
     path: 'models/human-realistic-waistcoat-04.glb',
     gender: 'male',
     targetHeight: 5.84,
-    headRadius: 0.37,
+    headRadius: 0.27,
     headCenterYOffset: 0.44,
-    faceZ: 0.355,
+    faceZ: 0.40,
     chestZ: 0.41,
     chestYOffset: 0.14,
+    hatBaseY: 0.445,
+    hatCenterZ: 0.038,
+    hatRx: 0.268,
+    hatRz: 0.334,
+    hatCrownTopY: 0.695,
+    eyeY: 0.295,
+    eyeZ: 0.420,
+    eyeSpread: 0.104,
+    lipY: 0.145,
+    lipZ: 0.408,
   },
   'shirt-06': {
     path: 'models/human-realistic-shirt-06.glb',
     gender: 'male',
     targetHeight: 5.82,
-    headRadius: 0.365,
+    headRadius: 0.29,
     headCenterYOffset: 0.43,
-    faceZ: 0.35,
+    faceZ: 0.41,
     chestZ: 0.40,
     chestYOffset: 0.14,
+    hatBaseY: 0.455,
+    hatCenterZ: 0.012,
+    hatRx: 0.292,
+    hatRz: 0.358,
+    hatCrownTopY: 0.720,
+    eyeY: 0.295,
+    eyeZ: 0.425,
+    eyeSpread: 0.104,
+    lipY: 0.145,
+    lipZ: 0.418,
   },
   'sweater-02': {
     path: 'models/human-realistic-sweater-02.glb',
     gender: 'male',
     targetHeight: 5.76,
-    headRadius: 0.365,
+    headRadius: 0.295,
     headCenterYOffset: 0.43,
-    faceZ: 0.35,
+    faceZ: 0.40,
     chestZ: 0.40,
     chestYOffset: 0.14,
+    hatBaseY: 0.465,
+    hatCenterZ: 0.008,
+    hatRx: 0.298,
+    hatRz: 0.352,
+    hatCrownTopY: 0.748,
+    eyeY: 0.295,
+    eyeZ: 0.415,
+    eyeSpread: 0.104,
+    lipY: 0.145,
+    lipZ: 0.410,
   },
   'workwear-14': {
     path: 'models/human-realistic-workwear-14.glb',
     gender: 'male',
     targetHeight: 5.84,
-    headRadius: 0.37,
+    headRadius: 0.268,
     headCenterYOffset: 0.44,
-    faceZ: 0.355,
+    faceZ: 0.41,
     chestZ: 0.41,
     chestYOffset: 0.14,
+    hatBaseY: 0.435,
+    hatCenterZ: 0.038,
+    hatRx: 0.265,
+    hatRz: 0.334,
+    hatCrownTopY: 0.682,
+    eyeY: 0.295,
+    eyeZ: 0.430,
+    eyeSpread: 0.104,
+    lipY: 0.145,
+    lipZ: 0.415,
   },
   'woman-suit-03': {
     path: 'models/human-realistic-woman-suit-03.glb',
     gender: 'female',
     targetHeight: 5.44,
-    headRadius: 0.34,
+    headRadius: 0.265,
     headCenterYOffset: 0.40,
-    faceZ: 0.32,
+    faceZ: 0.38,
     chestZ: 0.35,
     chestYOffset: 0.12,
+    hatBaseY: 0.435,
+    hatCenterZ: 0.048,
+    hatRx: 0.275,
+    hatRz: 0.358,
+    hatCrownTopY: 0.695,
+    eyeY: 0.275,
+    eyeZ: 0.402,
+    eyeSpread: 0.095,
+    lipY: 0.125,
+    lipZ: 0.398,
   },
   'woman-dress-02': {
     path: 'models/human-realistic-woman-dress-02.glb',
     gender: 'female',
     targetHeight: 5.42,
-    headRadius: 0.34,
+    headRadius: 0.26,
     headCenterYOffset: 0.40,
-    faceZ: 0.32,
+    faceZ: 0.36,
     chestZ: 0.35,
     chestYOffset: 0.12,
+    hatBaseY: 0.425,
+    hatCenterZ: 0.048,
+    hatRx: 0.272,
+    hatRz: 0.362,
+    hatCrownTopY: 0.660,
+    eyeY: 0.270,
+    eyeZ: 0.382,
+    eyeSpread: 0.094,
+    lipY: 0.125,
+    lipZ: 0.368,
   },
   'woman-coat-11': {
     path: 'models/human-realistic-woman-coat-11.glb',
     gender: 'female',
     targetHeight: 5.46,
-    headRadius: 0.34,
+    headRadius: 0.275,
     headCenterYOffset: 0.40,
-    faceZ: 0.32,
+    faceZ: 0.34,
     chestZ: 0.35,
     chestYOffset: 0.12,
+    hatBaseY: 0.430,
+    hatCenterZ: 0.045,
+    hatRx: 0.290,
+    hatRz: 0.375,
+    hatCrownTopY: 0.682,
+    eyeY: 0.270,
+    eyeZ: 0.360,
+    eyeSpread: 0.095,
+    lipY: 0.125,
+    lipZ: 0.362,
   },
 };
 
@@ -563,6 +674,7 @@ interface CharacterAppearance {
   paperBag?: boolean;
   varsityB?: boolean;
   glasses?: boolean;
+  mustache?: { style: 'trimmed' | 'chevron' | 'walrus'; color: number };
   goldTrim?: boolean;
   heightScale?: number;
 }
@@ -624,11 +736,12 @@ function makeBoneAnchor(
   return anchor;
 }
 
-/** Fine 1920s brass / wire-rim spectacles on the realistic Rocketbox head anchor. */
+/** Fine 1920s brass / wire-rim spectacles calibrated flush to each Rocketbox avatar's eyes & nose bridge. */
 function addSpectacles(headAnchor: THREE.Group, meta: ModelMeta): void {
-  const fz = meta.faceZ;
-  const eyeY = -0.10;
-  const eyeSpread = meta.headRadius * 0.34;
+  const fz = meta.eyeZ;
+  const eyeY = meta.eyeY;
+  const eyeSpread = meta.eyeSpread;
+  const lensR = meta.gender === 'female' ? 0.052 : 0.056;
   const wireMat = new THREE.MeshStandardMaterial({
     color: 0xc8a454,
     metalness: 0.85,
@@ -637,184 +750,340 @@ function addSpectacles(headAnchor: THREE.Group, meta: ModelMeta): void {
   const lensMat = new THREE.MeshStandardMaterial({
     color: 0xdcebf0,
     transparent: true,
-    opacity: 0.26,
-    roughness: 0.1,
-    metalness: 0.2,
+    opacity: 0.24,
+    roughness: 0.12,
+    metalness: 0.18,
   });
   for (const sx of [-1, 1]) {
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.008, 6, 16), wireMat);
-    rim.position.set(sx * eyeSpread, eyeY, fz + 0.032);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(lensR, 0.006, 8, 20), wireMat);
+    rim.position.set(sx * eyeSpread, eyeY, fz);
     headAnchor.add(rim);
 
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.060, 14), lensMat);
-    lens.position.set(sx * eyeSpread, eyeY, fz + 0.030);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(lensR * 0.94, 16), lensMat);
+    lens.position.set(sx * eyeSpread, eyeY, fz - 0.002);
     headAnchor.add(lens);
+
+    // Delicate wire temple arm extending back to the ear
+    const templeLen = 0.34;
+    const temple = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.007, templeLen), wireMat);
+    temple.position.set(sx * (eyeSpread + lensR + 0.025), eyeY + 0.005, fz - templeLen * 0.5);
+    temple.rotation.y = sx * -0.18;
+    headAnchor.add(temple);
   }
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(eyeSpread * 0.9, 0.011, 0.011), wireMat);
-  bridge.position.set(0, eyeY + 0.008, fz + 0.032);
+  // Curved wire bridge across the nose
+  const bridgeGap = Math.max(0.02, eyeSpread * 2 - lensR * 2);
+  const bridge = new THREE.Mesh(
+    new THREE.TorusGeometry(bridgeGap * 0.55, 0.0055, 6, 12, Math.PI),
+    wireMat,
+  );
+  bridge.position.set(0, eyeY + 0.004, fz + 0.003);
   headAnchor.add(bridge);
 }
 
 /**
- * Add period 1925 hat to the headAnchor (origin = head center, +Y up, +Z forward, world feet).
+ * Realistic sculpted 1920s mustache seated flush against the Rocketbox avatar's upper lip.
+ * Anchored in Bip01_Head-relative world feet (+Y up, +Z forward).
+ */
+function addFacialHair(
+  headAnchor: THREE.Group,
+  mustache: { style: 'trimmed' | 'chevron' | 'walrus'; color: number },
+  meta: ModelMeta,
+): void {
+  const hairMat = new THREE.MeshStandardMaterial({
+    color: mustache.color,
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+
+  const y = meta.lipY;
+  const z = meta.lipZ;
+  const g = new THREE.Group();
+  g.position.set(0, y, z);
+
+  // Parameters per 1920s mustache silhouette
+  const cfg =
+    mustache.style === 'walrus'
+      ? { halfSpan: 0.098, wingH: 0.030, wingD: 0.024, droop: 0.28, backSweep: 0.34, centerH: 0.026 }
+      : mustache.style === 'chevron'
+        ? { halfSpan: 0.084, wingH: 0.024, wingD: 0.020, droop: 0.18, backSweep: 0.28, centerH: 0.022 }
+        : { halfSpan: 0.072, wingH: 0.019, wingD: 0.016, droop: 0.11, backSweep: 0.24, centerH: 0.018 };
+
+  // Subtle central philtrum tuft joining both wings cleanly
+  const center = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), hairMat);
+  center.scale.set(0.028, cfg.centerH, cfg.wingD * 0.85);
+  center.position.set(0, 0.004, 0.003);
+  g.add(center);
+
+  // Left & right tapered mustache wings curving smoothly around the upper lip
+  for (const sx of [-1, 1]) {
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), hairMat);
+    inner.scale.set(cfg.halfSpan * 0.56, cfg.wingH, cfg.wingD);
+    inner.position.set(sx * cfg.halfSpan * 0.38, -0.002, -0.002);
+    inner.rotation.z = sx * -cfg.droop * 0.65;
+    inner.rotation.y = sx * -cfg.backSweep * 0.7;
+    g.add(inner);
+
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), hairMat);
+    tip.scale.set(cfg.halfSpan * 0.44, cfg.wingH * 0.76, cfg.wingD * 0.78);
+    tip.position.set(
+      sx * cfg.halfSpan * 0.76,
+      -cfg.halfSpan * Math.sin(cfg.droop) * 0.55 - 0.004,
+      -cfg.halfSpan * 0.20,
+    );
+    tip.rotation.z = sx * -cfg.droop * 1.15;
+    tip.rotation.y = sx * -cfg.backSweep * 1.25;
+    g.add(tip);
+  }
+
+  headAnchor.add(g);
+}
+
+/**
+ * Add period 1925 hat to the headAnchor (origin = Bip01_Head bone, +Y up, +Z forward, world feet).
+ * Uses measured per-avatar oval cranium dimensions (hatRx, hatRz, hatBaseY, hatCenterZ, hatCrownTopY)
+ * so every hat sits snugly down around the brow/temples with zero hovering and zero hair clipping.
  */
 function addPeriodHat(
   headAnchor: THREE.Group,
   app: CharacterAppearance,
   meta: ModelMeta,
-  headTopLocalY?: number,
-  scaleOverride = 1.0,
 ): void {
   if (app.hat === 'none') return;
-  const r = meta.headRadius * scaleOverride;
-  const crownY =
-    headTopLocalY !== undefined
-      ? headTopLocalY - r * 0.18
-      : r * 0.44;
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1b1612, roughness: 0.72 });
+  const rx = meta.hatRx;
+  const rz = meta.hatRz;
+  const baseY = meta.hatBaseY;
+  const cz = meta.hatCenterZ;
+  const clearH = Math.max(0.24, meta.hatCrownTopY - baseY + 0.035);
+
+  const hatGroup = new THREE.Group();
+  hatGroup.position.set(0, baseY, cz);
+  headAnchor.add(hatGroup);
 
   if (app.farmerStraw) {
-    // 1925 Illinois weathered straw field hat
-    const strawMat = new THREE.MeshStandardMaterial({ color: app.hatColor ?? 0xc2ab78, roughness: 0.9 });
+    // 1925 Illinois weathered straw field hat — firmly seated just above brow/temples
+    hatGroup.rotation.x = 0.035;
+    const strawMat = new THREE.MeshStandardMaterial({ color: app.hatColor ?? 0xc2ab78, roughness: 0.90 });
     const bandMat = new THREE.MeshStandardMaterial({ color: 0x3b2c1e, roughness: 0.85 });
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.88, r * 1.98, 0.04, 20), strawMat);
-    brim.position.y = crownY;
-    brim.rotation.x = 0.03;
+
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.86, 0.032, 24), strawMat);
+    brim.scale.set(rx, 1, rz);
+    brim.position.y = 0.012;
     brim.castShadow = true;
-    headAnchor.add(brim);
+    hatGroup.add(brim);
 
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r * 1.10, 0.30, 16), strawMat);
-    crown.position.y = crownY + 0.14;
+    const crownH = Math.max(0.29, clearH + 0.04);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 1.05, crownH, 20), strawMat);
+    crown.scale.set(rx, 1, rz);
+    crown.position.y = crownH * 0.5;
     crown.castShadow = true;
-    headAnchor.add(crown);
+    hatGroup.add(crown);
 
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.10, r * 1.12, 0.06, 16), bandMat);
-    band.position.y = crownY + 0.045;
-    headAnchor.add(band);
+    // Rounded top dome so crown silhouette looks natural
+    const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.86, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), strawMat);
+    topCap.scale.set(rx, 0.075, rz);
+    topCap.position.y = crownH - 0.01;
+    hatGroup.add(topCap);
+
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1.06, 0.055, 20), bandMat);
+    band.scale.set(rx, 1, rz);
+    band.position.y = 0.045;
+    hatGroup.add(band);
     return;
   }
 
   if (app.hat === 'boater') {
-    const strawMat = new THREE.MeshStandardMaterial({ color: 0xe6d49c, roughness: 0.8 });
-    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.75 });
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.56, r * 1.58, 0.04, 18), strawMat);
-    brim.position.y = crownY;
+    hatGroup.rotation.x = 0.035;
+    const strawMat = new THREE.MeshStandardMaterial({ color: 0xe6d49c, roughness: 0.78 });
+    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0x1c2230, roughness: 0.72 });
+
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.49, 0.030, 24), strawMat);
+    brim.scale.set(rx, 1, rz);
+    brim.position.y = 0.015;
     brim.castShadow = true;
-    headAnchor.add(brim);
+    hatGroup.add(brim);
 
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.08, 0.26, 16), strawMat);
-    crown.position.y = crownY + 0.13;
+    const crownH = Math.max(0.26, clearH + 0.01);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.05, crownH, 20), strawMat);
+    crown.scale.set(rx, 1, rz);
+    crown.position.y = crownH * 0.5 + 0.01;
     crown.castShadow = true;
-    headAnchor.add(crown);
+    hatGroup.add(crown);
 
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.09, r * 1.09, 0.07, 16), ribbonMat);
-    band.position.y = crownY + 0.065;
-    headAnchor.add(band);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.065, 1.065, 0.068, 20), ribbonMat);
+    band.scale.set(rx, 1, rz);
+    band.position.y = 0.058;
+    hatGroup.add(band);
   } else if (app.hat === 'fedora') {
+    hatGroup.rotation.x = app.sheriffHat ? 0.02 : 0.045;
     const feltMat = new THREE.MeshStandardMaterial({
       color: app.hatColor ?? 0x2c2824,
       roughness: 0.85,
     });
-    const bandMat = new THREE.MeshStandardMaterial({ color: 0x181512, roughness: 0.78 });
-    const brimScale = app.sheriffHat ? 1.78 : 1.50;
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x161412, roughness: 0.76 });
+    const brimScale = app.sheriffHat ? 1.66 : 1.48;
+
     const brim = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * brimScale, r * (brimScale + 0.06), 0.045, 18),
+      new THREE.CylinderGeometry(brimScale, brimScale + 0.04, 0.032, 24),
       feltMat,
     );
-    brim.position.y = crownY;
-    brim.rotation.x = app.sheriffHat ? 0.02 : 0.06;
+    brim.scale.set(rx, 1, rz);
+    brim.position.y = 0.012;
     brim.castShadow = true;
-    headAnchor.add(brim);
+    hatGroup.add(brim);
 
+    const crownH = Math.max(app.sheriffHat ? 0.28 : 0.24, clearH + (app.sheriffHat ? 0.015 : 0.0));
     const crown = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 0.96, r * 1.12, app.sheriffHat ? 0.35 : 0.29, 16),
+      new THREE.CylinderGeometry(0.80, 1.05, crownH, 20),
       feltMat,
     );
-    crown.position.y = crownY + (app.sheriffHat ? 0.165 : 0.135);
+    crown.scale.set(rx, 1, rz);
+    crown.position.y = crownH * 0.5 + 0.01;
     crown.castShadow = true;
-    headAnchor.add(crown);
+    hatGroup.add(crown);
 
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.11, r * 1.13, 0.065, 16), bandMat);
-    band.position.y = crownY + 0.05;
-    headAnchor.add(band);
+    // Subtle pinched/rounded felt crown top
+    const topDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.80, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.40),
+      feltMat,
+    );
+    topDome.scale.set(rx, 0.055, rz);
+    topDome.position.y = crownH;
+    hatGroup.add(topDome);
+
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.035, 1.06, 0.062, 20), bandMat);
+    band.scale.set(rx, 1, rz);
+    band.position.y = 0.052;
+    hatGroup.add(band);
   } else if (app.hat === 'cap') {
+    // Sleek, fitted low-profile 1920s flat cap / driving cap (NOT a wide puffy dome)
+    hatGroup.position.y = baseY - 0.015;
+    hatGroup.rotation.x = 0.06;
     const capMat = new THREE.MeshStandardMaterial({
       color: app.hatColor ?? 0x4a3e32,
       roughness: 0.88,
     });
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(r * 1.08, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.54),
+
+    // Fitted lower band hugging the cranium snugly with zero gap or back-hair peek
+    const sweatband = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.03, 0.10, 20), capMat);
+    sweatband.scale.set(rx, 1, rz * 1.05);
+    sweatband.position.set(0, 0.035, -0.01);
+    hatGroup.add(sweatband);
+
+    // Sleek, flatter 1920s flat-cap crown (low profile, slightly forward-sloping)
+    const capH = Math.max(0.185, clearH - 0.02);
+    const crown = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.50),
       capMat,
     );
-    dome.scale.set(1.06, 0.74, 1.16);
-    dome.position.set(0, crownY - 0.015, -0.02);
-    dome.castShadow = true;
-    headAnchor.add(dome);
+    crown.scale.set(rx * 1.08, capH, rz * 1.15);
+    crown.position.set(0, 0.055, 0.005);
+    crown.rotation.x = 0.05;
+    crown.castShadow = true;
+    hatGroup.add(crown);
 
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(r * 1.24, 0.04, r * 0.76), capMat);
-    visor.position.set(0, crownY - 0.01, r * 0.86);
-    visor.rotation.x = 0.2;
-    headAnchor.add(visor);
+    // Neat curved front visor tucked seamlessly under the front crown
+    const visor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 0.98, 0.024, 16, 1, false, -Math.PI * 0.42, Math.PI * 0.84),
+      capMat,
+    );
+    visor.scale.set(rx * 0.98, 1, rz * 0.92);
+    visor.position.set(0, 0.025, rz * 0.58);
+    visor.rotation.x = 0.14;
+    visor.castShadow = true;
+    hatGroup.add(visor);
+
+    // Small covered button on crown center
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), capMat);
+    btn.scale.set(1, 0.45, 1);
+    btn.position.set(0, 0.045 + capH * 0.97, 0.02);
+    hatGroup.add(btn);
   } else if (app.hat === 'cloche') {
+    // True 1920s bell-shaped cloche pulled snugly down over the upper brow and temples
+    const clocheBaseY = baseY - 0.055;
+    hatGroup.position.y = clocheBaseY;
+    hatGroup.rotation.x = -0.02;
+    const clocheH = Math.max(0.27, meta.hatCrownTopY - clocheBaseY + 0.035);
     const clocheMat = new THREE.MeshStandardMaterial({
       color: app.hatColor ?? app.coat,
       roughness: 0.82,
     });
+
+    // Head-hugging oval bell crown (full clearance over forehead & hair)
     const bell = new THREE.Mesh(
-      new THREE.SphereGeometry(r * 1.15, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
       clocheMat,
     );
-    bell.position.y = crownY - 0.07;
+    bell.scale.set(rx * 1.08, clocheH, rz * 1.10);
+    bell.position.y = 0.015;
     bell.castShadow = true;
-    headAnchor.add(bell);
+    hatGroup.add(bell);
 
-    const rim = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 1.15, r * 1.30, 0.13, 16, 1, true),
+    // Gently flared cloche bell skirt framing brow & ears
+    const skirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.07, 1.22, 0.125, 20, 1, true),
       clocheMat,
     );
-    rim.material.side = THREE.DoubleSide;
-    rim.position.y = crownY - 0.055;
-    headAnchor.add(rim);
+    skirt.material.side = THREE.DoubleSide;
+    skirt.scale.set(rx * 1.01, 1, rz * 1.03);
+    skirt.position.y = -0.015;
+    hatGroup.add(skirt);
 
+    // Contrasting satin ribbon band
     const ribbon = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 1.17, r * 1.17, 0.065, 16),
-      new THREE.MeshStandardMaterial({ color: 0xe6d4a8, roughness: 0.68 }),
+      new THREE.CylinderGeometry(1.075, 1.085, 0.055, 20),
+      new THREE.MeshStandardMaterial({ color: 0xe6d4a8, roughness: 0.65 }),
     );
-    ribbon.position.y = crownY + 0.03;
-    headAnchor.add(ribbon);
+    ribbon.scale.set(rx, 1, rz);
+    ribbon.position.y = 0.055;
+    hatGroup.add(ribbon);
 
+    // Neat side rosette
     const rosette = new THREE.Mesh(
-      new THREE.SphereGeometry(0.058, 8, 6),
-      new THREE.MeshStandardMaterial({ color: 0xf2e4c4, roughness: 0.7 }),
+      new THREE.SphereGeometry(0.048, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xf2e4c4, roughness: 0.68 }),
     );
-    rosette.position.set(r * 1.14, crownY + 0.03, 0.10);
-    headAnchor.add(rosette);
+    rosette.scale.set(0.65, 1, 1);
+    rosette.position.set(rx * 1.08, 0.06, 0.08);
+    hatGroup.add(rosette);
   } else if (app.hat === 'sodacap') {
+    // Classic 1920s folded white paper soda-jerk garrison cap
+    hatGroup.position.y = baseY + 0.02;
+    hatGroup.rotation.z = -0.10;
+    hatGroup.rotation.x = -0.04;
     const paperMat = new THREE.MeshStandardMaterial({ color: 0xfaf7ef, roughness: 0.85 });
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.25, 0.62), paperMat);
-    cap.position.set(0, crownY + 0.12, 0.02);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(rx * 0.92, 0.22, rz * 1.72), paperMat);
+    cap.position.set(0, 0.11, 0.01);
     cap.castShadow = true;
-    headAnchor.add(cap);
+    hatGroup.add(cap);
   } else if (app.hat === 'ushercap') {
+    // Classic 1920s Capitol Theatre pillbox usher cap with gold trim
+    hatGroup.position.y = baseY + 0.01;
+    hatGroup.rotation.z = -0.08;
     const capMat = new THREE.MeshStandardMaterial({
       color: app.hatColor ?? 0x622026,
-      roughness: 0.75,
+      roughness: 0.74,
     });
     const goldMat = new THREE.MeshStandardMaterial({
       color: 0xd9b24c,
       roughness: 0.3,
       metalness: 0.8,
     });
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 0.98, 0.24, 14), capMat);
-    crown.position.y = crownY + 0.11;
-    headAnchor.add(crown);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, 0.07, 14), goldMat);
-    band.position.y = crownY + 0.035;
-    headAnchor.add(band);
-    const peak = new THREE.Mesh(new THREE.BoxGeometry(r * 1.12, 0.04, r * 0.68), darkMat);
-    peak.position.set(0, crownY, r * 0.84);
-    peak.rotation.x = 0.18;
-    headAnchor.add(peak);
+    const crownH = Math.max(0.24, clearH);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.94, crownH, 20), capMat);
+    crown.scale.set(rx, 1, rz * 0.96);
+    crown.position.y = crownH * 0.5;
+    crown.castShadow = true;
+    hatGroup.add(crown);
+
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 0.055, 20), goldMat);
+    band.scale.set(rx, 1, rz * 0.96);
+    band.position.y = 0.045;
+    hatGroup.add(band);
+
+    const topTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.99, 0.99, 0.025, 20), goldMat);
+    topTrim.scale.set(rx, 1, rz * 0.96);
+    topTrim.position.y = crownH - 0.02;
+    hatGroup.add(topTrim);
   }
 }
 
@@ -1009,20 +1278,22 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
       wrapper.add(clone);
       group.add(wrapper);
 
-      // Attach spectacles & period hats to Rocketbox Head bone
+      // Attach spectacles, portrait-matched facial hair, & calibrated period hats to Rocketbox Head bone
       wrapper.updateMatrixWorld(true);
       const headBone = findRocketboxBone(clone, 'Head');
       if (headBone) {
         const headWorldPos = new THREE.Vector3();
         headBone.getWorldPosition(headWorldPos);
-        const headCenter = headWorldPos.clone();
-        headCenter.y += meta.headCenterYOffset * (app.heightScale ?? 1);
-        const headAnchor = makeBoneAnchor(headBone, headCenter, group);
-        const headTopLocalY = meta.gender === 'female' ? 0.105 : 0.15;
+        const headAnchor = makeBoneAnchor(headBone, headWorldPos, group);
+        const hs = app.heightScale ?? 1;
+        if (hs !== 1) headAnchor.scale.multiplyScalar(hs);
         if (app.glasses) {
           addSpectacles(headAnchor, meta);
         }
-        addPeriodHat(headAnchor, app, meta, headTopLocalY);
+        if (app.mustache) {
+          addFacialHair(headAnchor, app.mustache, meta);
+        }
+        addPeriodHat(headAnchor, app, meta);
       }
 
       // Attach varsity "B", Sheriff star badge, shop aprons, buttons, or paper bag to Rocketbox Spine2
@@ -1190,6 +1461,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         hat: 'fedora',
         hatColor: 0x22201e,
         sheriffHat: true,
+        mustache: { style: 'trimmed', color: 0x9e9a94 },
         badge: true,
         heightScale: 1.03,
       };
@@ -1208,6 +1480,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         tintStrength: 0.35,
         hat: 'cap',
         hatColor: 0x4b3828,
+        mustache: { style: 'walrus', color: 0x332720 },
         apron: 'leather',
       };
     case 'clerk':
@@ -1233,6 +1506,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         tintStrength: 0.52,
         hat: 'cap',
         hatColor: 0x2a2826,
+        mustache: { style: 'walrus', color: 0x2a1f18 },
       };
     case 'newsboy':
       return {
@@ -1265,6 +1539,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         hat: 'fedora',
         hatColor: 0x24201c,
         glasses: true,
+        mustache: { style: 'chevron', color: 0x2e231c },
       };
     case 'rea':
       return {
@@ -1272,6 +1547,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         coat: 0x5a5248,
         tintStrength: 0.30,
         hat: 'none',
+        glasses: true,
       };
     case 'jsmithmoore':
       return {
@@ -1301,6 +1577,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         coat: 0x30343c,
         tintStrength: 0.25,
         hat: 'none',
+        mustache: { style: 'chevron', color: 0x2c221b },
       };
     case 'campbell':
       return {
@@ -1315,6 +1592,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         coat: 0x2e2c2a,
         tintStrength: 0.30,
         hat: 'none',
+        mustache: { style: 'trimmed', color: 0xb8b2a8 },
         heightScale: 0.98,
       };
     case 'august_cavalli':
@@ -1410,6 +1688,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         tintStrength: 0.50,
         hat: 'none',
         glasses: true,
+        mustache: { style: 'chevron', color: 0x3b322c },
         heightScale: 1.02,
       };
     case 'court_bailiff':
@@ -1418,6 +1697,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         coat: 0x222630,
         tintStrength: 0.35,
         hat: 'none',
+        mustache: { style: 'trimmed', color: 0x9e9a94 },
         badge: true,
         heightScale: 1.02,
       };
@@ -1427,6 +1707,7 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         coat: 0x6c604e,
         tintStrength: 0.25,
         hat: 'none',
+        mustache: { style: 'walrus', color: 0x332720 },
       };
     default:
       return {
@@ -2182,9 +2463,9 @@ export function buildRealisticDriver(
         if (headBone) {
           const headPos = new THREE.Vector3();
           headBone.getWorldPosition(headPos);
-          const headCenter = headPos.clone();
-          headCenter.y += meta.headCenterYOffset * 0.90;
-          const headAnchor = makeBoneAnchor(headBone, headCenter, group);
+          // Align to seatWrapper so +Z faces forward through the Model T windshield
+          const headAnchor = makeBoneAnchor(headBone, headPos, seatWrapper);
+          headAnchor.scale.multiplyScalar(0.93);
           addPeriodHat(
             headAnchor,
             {
@@ -2194,8 +2475,6 @@ export function buildRealisticDriver(
               hatColor: style.hatColor,
             },
             meta,
-            0.10,
-            0.88,
           );
         }
       }
