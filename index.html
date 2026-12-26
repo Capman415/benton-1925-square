@@ -103,9 +103,14 @@
 
       <nav id="landmarks" class="landmarks hidden" aria-label="Quick-jump landmarks"></nav>
 
-      <aside id="minimap-wrap" class="minimap-wrap hidden">
-        <canvas id="minimap" width="220" height="220" aria-label="Minimap of the Public Square"></canvas>
+      <aside id="minimap-wrap" class="minimap-wrap hidden" aria-label="Public Square map">
+        <div class="minimap-stage">
+          <canvas id="minimap" width="220" height="220" aria-label="Minimap of the Public Square"></canvas>
+          <nav id="minimap-hotspots" class="minimap-hotspots" aria-label="Quick travel on the Public Square"></nav>
+        </div>
         <p class="minimap-caption">Public Square · 1925</p>
+        <p class="minimap-cue"><span class="minimap-cue-click">Click map to travel</span><span class="minimap-cue-tap">Tap map to travel</span></p>
+        <div id="minimap-tooltip" class="minimap-tooltip" role="tooltip" hidden></div>
       </aside>
 
       <div id="touch-pad" class="touch-pad hidden" aria-hidden="true">

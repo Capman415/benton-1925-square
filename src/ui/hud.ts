@@ -203,12 +203,34 @@ function renderFactList(
   return `<ul class="${cls}">${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
 }
 
+// The minimap is centered on the Square's building fronts, with uniform scale and margins.
+const MINIMAP_CX = (LAYOUT.westFront + LAYOUT.eastFront) / 2;
+const MINIMAP_CZ = (LAYOUT.northFront + LAYOUT.southFront) / 2;
+const MINIMAP_HALF = Math.max(
+  ...BUILDINGS.flatMap((b) => [
+    Math.abs(b.x0 - MINIMAP_CX), Math.abs(b.x1 - MINIMAP_CX),
+    Math.abs(b.z0 - MINIMAP_CZ), Math.abs(b.z1 - MINIMAP_CZ),
+  ]),
+);
+
+// Non-overlapping hit regions, as percentages of the map: left, top, right, bottom.
+const MINIMAP_SPOTS: Record<string, { area: [number, number, number, number]; x: number; z: number; mark: string }> = {
+  courthouse: { area: [28, 27, 72, 71], x: 0, z: 0, mark: '' },
+  capitol: { area: [68, 71, 100, 100], x: 198, z: 201, mark: '★' },
+  bank: { area: [0, 0, 100, 27], x: 50, z: -187, mark: 'N' },
+  hudson: { area: [72, 27, 100, 71], x: 193, z: 7, mark: 'E' },
+  ward: { area: [0, 71, 68, 100], x: 48, z: 207, mark: 'S' },
+  nolen: { area: [0, 27, 28, 71], x: -193, z: 7, mark: 'W' },
+};
+
 export class Hud {
   private inspectEl = document.getElementById('inspect')!;
   private dialogueEl = document.getElementById('dialogue')!;
   private helpEl = document.getElementById('help')!;
   private landmarksEl = document.getElementById('landmarks')!;
   private minimap = document.getElementById('minimap') as HTMLCanvasElement;
+  private activeMinimapSpot: string | null = null;
+  private clearMinimapTooltip: () => void = () => undefined;
   private promptEl = document.getElementById('npc-prompt')!;
   onLandmark: (id: string) => void = () => undefined;
   onInteriorView: (id: InteriorViewId) => void = () => undefined;
@@ -230,40 +252,120 @@ export class Hud {
   private lightboxReturnFocus: HTMLElement | null = null;
 
   mountLandmarks(): void {
-    this.landmarksEl.innerHTML = LANDMARKS.map(
-      (l) => `<button type="button" data-landmark="${l.id}">${l.label}</button>`,
-    ).join('');
+    this.landmarksEl.innerHTML = '';
     this.landmarksEl.addEventListener('click', (e) => {
       const btn = (e.target as HTMLElement).closest('button');
       if (!btn) return;
-      if (btn.dataset.landmark) this.onLandmark(btn.dataset.landmark);
       if (btn.dataset.interiorView) this.onInteriorView(btn.dataset.interiorView as InteriorViewId);
       if (btn.dataset.interiorAction === 'notes') this.onOpenCourthouseNotes();
       if (btn.dataset.interiorAction === 'exit') this.onToggleInterior();
     });
-    this.minimap.addEventListener('click', (e) => {
-      const rect = this.minimap.getBoundingClientRect();
-      const u = (e.clientX - rect.left) / rect.width;
-      const v = (e.clientY - rect.top) / rect.height;
-      const x = (u - 0.5) * 460;
-      const z = (v - 0.5) * 460;
-      let best = LANDMARKS[0];
-      let bestD = Infinity;
-      for (const l of LANDMARKS) {
-        const d = Math.hypot(l.lookX - x, l.lookZ - z);
-        if (d < bestD) {
-          bestD = d;
-          best = l;
+
+    const wrap = document.getElementById('minimap-wrap')!;
+    const spots = document.getElementById('minimap-hotspots')!;
+    const tooltip = document.getElementById('minimap-tooltip')!;
+    spots.innerHTML = LANDMARKS.map((l) => {
+      const spot = MINIMAP_SPOTS[l.id];
+      if (!spot) return '';
+      const [left, top, right, bottom] = spot.area;
+      const label = escapeHtml(l.label);
+      return `<button type="button" class="minimap-hotspot" data-map-landmark="${l.id}" aria-label="Travel to ${label}" aria-describedby="minimap-tooltip" style="left:${left}%;top:${top}%;width:${right-left}%;height:${bottom-top}%"></button>`;
+    }).join('');
+
+    let hovered: string | null = null;
+    let focused: string | null = null;
+    let touched: string | null = null;
+    let touchTimer = 0;
+    const refresh = () => {
+      const id = touched ?? hovered ?? focused;
+      this.activeMinimapSpot = id;
+      const mark = LANDMARKS.find((l) => l.id === id);
+      tooltip.hidden = !mark;
+      tooltip.textContent = mark ? mark.label : '';
+      spots.querySelectorAll<HTMLButtonElement>('[data-map-landmark]').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.mapLandmark === id);
+      });
+    };
+    this.clearMinimapTooltip = () => {
+      window.clearTimeout(touchTimer);
+      hovered = focused = touched = null;
+      refresh();
+    };
+
+    let lastPointerType = '';
+    spots.querySelectorAll<HTMLButtonElement>('[data-map-landmark]').forEach((btn) => {
+      const id = btn.dataset.mapLandmark!;
+      btn.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch') return;
+        hovered = id;
+        refresh();
+      });
+      btn.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'touch') return;
+        if (hovered === id) hovered = null;
+        refresh();
+      });
+      btn.addEventListener('pointerdown', (e) => {
+        lastPointerType = e.pointerType;
+      });
+      btn.addEventListener('focus', () => {
+        if (btn.matches(':focus-visible')) {
+          focused = id;
+          refresh();
         }
-      }
-      if (bestD < 70) this.onLandmark(best.id);
+      });
+      btn.addEventListener('blur', () => {
+        if (focused === id) focused = null;
+        refresh();
+      });
+      btn.addEventListener('keydown', (e) => {
+        lastPointerType = '';
+        if (e.code === 'Space' || e.code === 'Enter') {
+          // Keep native button activation; the walking controls otherwise cancel Space.
+          e.stopPropagation();
+        }
+        if (e.code === 'Escape') this.clearMinimapTooltip();
+      });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.onLandmark(id);
+        if (lastPointerType === 'touch') {
+          touched = id;
+          window.clearTimeout(touchTimer);
+          touchTimer = window.setTimeout(() => {
+            touched = null;
+            refresh();
+          }, 1600);
+          refresh();
+        }
+        lastPointerType = '';
+      });
     });
+
+    // Isolate the map from the 3D view, while still allowing a drag begun on the scene to end.
+    let mapGesture = false;
+    const isolate = [
+      'pointerdown', 'pointermove', 'pointerup', 'pointercancel',
+      'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick', 'auxclick',
+      'touchstart', 'touchmove', 'touchend', 'touchcancel', 'wheel', 'contextmenu',
+    ];
+    for (const type of isolate) {
+      wrap.addEventListener(type, (e) => {
+        if (type === 'pointerdown') mapGesture = true;
+        if ((type === 'pointerup' || type === 'pointercancel') && !mapGesture) return;
+        if (type === 'pointermove' && (e as PointerEvent).buttons !== 0 && !mapGesture) return;
+        if (type === 'click' && this.settingsOpen()) this.toggleSettings(false);
+        e.stopPropagation();
+      });
+    }
+    window.addEventListener('pointerdown', () => { mapGesture = false; }, true);
   }
 
   showChrome(): void {
-    for (const id of ['hud-top', 'landmarks', 'minimap-wrap', 'hint']) {
+    for (const id of ['hud-top', 'minimap-wrap', 'hint']) {
       document.getElementById(id)?.classList.remove('hidden');
     }
+    this.landmarksEl.classList.toggle('hidden', this.landmarksEl.childElementCount === 0);
     if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 900) {
       document.getElementById('touch-pad')?.classList.remove('hidden');
     }
@@ -286,6 +388,9 @@ export class Hud {
     todBtn?.classList.toggle('hidden', inside);
     evBtn?.classList.toggle('hidden', inside);
     document.getElementById('minimap-wrap')?.classList.toggle('hidden', inside);
+    this.landmarksEl.classList.toggle('hidden', !inside);
+    this.landmarksEl.setAttribute('aria-label', 'Courthouse navigation');
+    this.clearMinimapTooltip();
 
     const hint = document.getElementById('hint');
     if (hint) {
@@ -303,9 +408,7 @@ export class Hud {
         '<button type="button" data-interior-action="exit">Exit to Square</button>',
       ].join('');
     } else {
-      this.landmarksEl.innerHTML = LANDMARKS.map(
-        (l) => `<button type="button" data-landmark="${l.id}">${l.label}</button>`,
-      ).join('');
+      this.landmarksEl.innerHTML = '';
     }
   }
 
@@ -671,6 +774,7 @@ export class Hud {
             <ul>
               <li><strong>Walk:</strong> WASD or arrow keys. On touch screens, use the on-screen pad.</li>
               <li><strong>Look:</strong> drag with the mouse or a finger. The Settings gear switches look mode between drag and pointer lock, and sets graphics quality.</li>
+              <li><strong>Quick travel:</strong> click or tap a marked section of the corner map to travel to that part of the Square.</li>
               <li><strong>Overview:</strong> lifts the camera above the Square.</li>
               <li><strong>Time of day:</strong> cycles Daylight, Golden Hour, and 1925 Evening.</li>
             </ul>
@@ -720,9 +824,23 @@ export class Hud {
   drawMinimap(px: number, pz: number, heading: number): void {
     const ctx = this.minimap.getContext('2d');
     if (!ctx) return;
-    const w = this.minimap.width;
-    const h = this.minimap.height;
-    const to = (x: number, z: number) => [((x + 230) / 460) * w, ((z + 230) / 460) * h] as const;
+    const w = this.minimap.clientWidth;
+    const h = this.minimap.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (this.minimap.width !== bw) this.minimap.width = bw;
+    if (this.minimap.height !== bh) this.minimap.height = bh;
+    ctx.setTransform(bw / w, 0, 0, bh / h, 0, 0);
+
+    const margin = 5;
+    const scale = (Math.min(w, h) - margin * 2) / (MINIMAP_HALF * 2);
+    const to = (x: number, z: number) => [
+      w / 2 + (x - MINIMAP_CX) * scale,
+      h / 2 + (z - MINIMAP_CZ) * scale,
+    ] as const;
+
     ctx.fillStyle = '#d8c8a4';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#6a8a48';
@@ -736,6 +854,32 @@ export class Hud {
       const [x1, z1] = to(b.x1, b.z1);
       ctx.fillRect(x0, z0, x1 - x0, z1 - z0);
     }
+
+    // Subtle brass-colored highlights mark the four sides, the center, and the theatre.
+    for (const l of LANDMARKS) {
+      const spot = MINIMAP_SPOTS[l.id];
+      if (!spot) continue;
+      const active = this.activeMinimapSpot === l.id;
+      ctx.fillStyle = active ? 'rgba(255, 235, 166, 0.72)' : 'rgba(244, 220, 151, 0.38)';
+      for (const b of BUILDINGS) {
+        const relevant =
+          (l.id === 'bank' && b.side === 'north') ||
+          (l.id === 'hudson' && b.side === 'east') ||
+          (l.id === 'ward' && b.side === 'south') ||
+          (l.id === 'nolen' && b.side === 'west') ||
+          (l.id === 'capitol' && b.id === 'capitol');
+        if (!relevant) continue;
+        const [x0, z0] = to(b.x0, b.z0);
+        const [x1, z1] = to(b.x1, b.z1);
+        ctx.fillRect(x0, z0, x1 - x0, z1 - z0);
+      }
+      if (active) {
+        const [left, top, right, bottom] = spot.area;
+        ctx.fillStyle = 'rgba(255, 244, 207, 0.22)';
+        ctx.fillRect(w * left / 100, h * top / 100, w * (right-left) / 100, h * (bottom-top) / 100);
+      }
+    }
+
     ctx.fillStyle = '#e8d8c0';
     ctx.beginPath();
     COURTHOUSE_OUTLINE.forEach(([x, z], i) => {
@@ -744,25 +888,61 @@ export class Hud {
     });
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#8b2e2e';
+
+    const radius = w < 180 ? 6.5 : 7.5;
     for (const l of LANDMARKS) {
-      const [x, z] = to(l.lookX, l.lookZ);
+      const spot = MINIMAP_SPOTS[l.id];
+      if (!spot) continue;
+      const [x, z] = to(spot.x, spot.z);
+      const active = this.activeMinimapSpot === l.id;
+      const r = radius + (active ? 1.5 : 0);
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(x, z, 3.5, 0, Math.PI * 2);
+      if (l.id === 'courthouse') {
+        ctx.moveTo(x, z - r);
+        ctx.lineTo(x + r, z);
+        ctx.lineTo(x, z + r);
+        ctx.lineTo(x - r, z);
+        ctx.closePath();
+      } else {
+        ctx.arc(x, z, r, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = active ? '#6f2b22' : '#493522';
+      ctx.strokeStyle = active ? '#fff4cc' : '#f1dfb4';
+      ctx.lineWidth = 1.3;
       ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f6e8c5';
+      if (l.id === 'courthouse') {
+        ctx.beginPath();
+        ctx.arc(x, z, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.font = `bold ${w < 180 ? 8.5 : 9.5}px Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(spot.mark, x, z + 0.5);
+      }
+      ctx.restore();
     }
-    const [pxm, pzm] = to(px, pz);
+
+    const [rawX, rawZ] = to(px, pz);
+    const pxm = Math.max(6, Math.min(w - 6, rawX));
+    const pzm = Math.max(7, Math.min(h - 7, rawZ));
     ctx.save();
     ctx.translate(pxm, pzm);
     // heading: 0 = looking North (-z, up on the minimap), +PI/2 = East (right).
     // The triangle tip is drawn at (0, -7), pointing up at heading 0.
     ctx.rotate(heading);
     ctx.fillStyle = '#1c2418';
+    ctx.strokeStyle = '#f6eedb';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, -7);
     ctx.lineTo(5, 6);
     ctx.lineTo(-5, 6);
     ctx.closePath();
+    ctx.stroke();
     ctx.fill();
     ctx.restore();
   }
