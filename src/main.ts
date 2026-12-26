@@ -14,7 +14,7 @@ import { INTERIOR_NPCS, NPCS, type NpcSpec } from './data/npcs';
 import { pickTownsfolkRemark } from './data/townsfolkRemarks';
 import type { Pedestrian } from './scene/people';
 import { LocalHistoricalDialogue } from './dialogue/provider';
-import { nextTime, timeLabel } from './scene/atmosphere';
+import { nextTime } from './scene/atmosphere';
 import { Soundscape } from './audio/soundscape';
 import { BuildingHighlight } from './scene/buildingHighlight';
 import type { BuildingSpec } from './data/layout';
@@ -396,7 +396,7 @@ document.getElementById('btn-tod')?.addEventListener('click', () => {
   const tod = nextTime(world.tod);
   world.setTime(tod, renderer);
   interior.setTime(tod);
-  hud.setTimeLabel(timeLabel(tod));
+  hud.setTimeLabel(tod);
 });
 document.getElementById('btn-evidence')?.addEventListener('click', () => {
   world.setEvidence(!world.evidenceOn);
@@ -634,7 +634,7 @@ window.addEventListener('resize', () => {
 
 hud.hideLoading();
 hud.showChrome();
-hud.setTimeLabel(timeLabel(world.tod));
+hud.setTimeLabel(world.tod);
 
 const timer = new THREE.Timer();
 const soundDir = new THREE.Vector3();
@@ -738,7 +738,7 @@ window.__benton = {
   setTime: (tod) => {
     world.setTime(tod, renderer);
     interior.setTime(tod);
-    hud.setTimeLabel(timeLabel(tod));
+    hud.setTimeLabel(tod);
   },
   jump: (id) => hud.onLandmark(id),
   overview: () => {

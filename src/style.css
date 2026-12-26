@@ -44,6 +44,32 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   background: #3a3224;
 }
 
+/* Time-of-day icon button only: minimalist frosted translucent-white glass (other HUD buttons unchanged). */
+.hud-btn.hud-tod {
+  display: inline-grid; place-items: center;
+  width: 2.35rem; height: 2.35rem; padding: 0; align-self: center; flex: 0 0 auto;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.hud-btn.hud-tod:hover, .hud-btn.hud-tod:focus-visible {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+.hud-btn.hud-tod:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+.hud-tod .tod-icon {
+  display: none; width: 22px; height: 22px;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.hud-tod[data-tod="day"] .tod-day,
+.hud-tod[data-tod="golden"] .tod-golden,
+.hud-tod[data-tod="evening"] .tod-evening { display: block; }
+
 .landmarks {
   position: fixed; left: 0.8rem; top: 4.6rem; z-index: 5;
   display: flex; flex-direction: column; gap: 0.35rem; max-width: 240px;

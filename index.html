@@ -28,7 +28,20 @@
         <div class="hud-actions">
           <button type="button" id="btn-interior" class="hud-btn">Enter Courthouse</button>
           <button type="button" id="btn-mode" class="hud-btn">Overview</button>
-          <button type="button" id="btn-tod" class="hud-btn">Daylight</button>
+          <button type="button" id="btn-tod" class="hud-btn hud-tod" data-tod="day" title="Time of day: Daylight (click for Sunset)" aria-label="Time of day: Daylight (click for Sunset)">
+            <svg class="tod-icon tod-day" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.35 5.35l1.5 1.5M17.15 17.15l1.5 1.5M18.65 5.35l-1.5 1.5M6.85 17.15l-1.5 1.5"/>
+            </svg>
+            <svg class="tod-icon tod-golden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M2.8 17.2h18.4"/>
+              <path d="M7.6 17.2a4.4 4.4 0 0 1 8.8 0"/>
+              <path d="M12 5.4v2.3M5.1 8.6l1.6 1.6M18.9 8.6l-1.6 1.6"/>
+            </svg>
+            <svg class="tod-icon tod-evening" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z"/>
+            </svg>
+          </button>
           <button type="button" id="btn-sound" class="hud-btn" aria-pressed="false" title="Toggle the 1925 spatial soundscape">Sound: Off</button>
           <button type="button" id="btn-gfx" class="hud-btn" title="Graphics quality">Graphics: Auto</button>
           <button type="button" id="btn-evidence" class="hud-btn">Evidence</button>

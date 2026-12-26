@@ -240,9 +240,19 @@ export class Hud {
     if (btn) btn.textContent = orbit ? 'Walk' : 'Overview';
   }
 
-  setTimeLabel(label: string): void {
+  /** Icon-only time-of-day button: swap the visible SVG and refresh the hover/screen-reader label. */
+  setTimeLabel(tod: TimeOfDay): void {
     const btn = document.getElementById('btn-tod');
-    if (btn) btn.textContent = label;
+    if (!btn) return;
+    btn.dataset.tod = tod;
+    const label =
+      tod === 'day'
+        ? 'Time of day: Daylight (click for Sunset)'
+        : tod === 'golden'
+          ? 'Time of day: Sunset (click for Night)'
+          : 'Time of day: Night (click for Daylight)';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
   }
 
   setEvidenceLabel(on: boolean): void {
