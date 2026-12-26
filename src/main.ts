@@ -446,6 +446,10 @@ applyGraphics(gfxMode);
 function openNpcChat(npc: NpcSpec): void {
   world.activeDialoguePedestrianId = null;
   world.activeDialogueNpcId = npc.id;
+  if (npc.id === 'town_chronicler') {
+    hud.openChronicler(npc);
+    return;
+  }
   hud.openDialogue(npc, dialogue, world.tod);
 }
 

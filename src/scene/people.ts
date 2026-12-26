@@ -500,6 +500,12 @@ function polishRealisticMaterials(root: THREE.Object3D, app?: CharacterAppearanc
     const remap = (orig: THREE.Material): THREE.Material => {
       const m = orig.clone() as THREE.MeshStandardMaterial;
       const n = (m.name || '').toLowerCase();
+      if (app?.chroniclerHair && (n.includes('opacity') || n.includes('hair')) && m.map) {
+        m.map = getChroniclerHairTexture(m.map);
+        m.color.set(0xffffff);
+      } else if (app?.lightBlueShirt && n.includes('body') && m.map) {
+        m.map = getChroniclerBodyTexture(m.map);
+      }
       if (n.includes('opacity') || n.includes('hair')) {
         m.transparent = false;
         m.alphaTest = 0.35;
@@ -679,6 +685,10 @@ interface CharacterAppearance {
   mustache?: { style: 'trimmed' | 'chevron' | 'walrus'; color: number };
   goldTrim?: boolean;
   heightScale?: number;
+  /** Town Chronicler: hide the avatar's own hair and add sculpted salt-and-pepper feathered hair. */
+  chroniclerHair?: boolean;
+  /** Town Chronicler: recolor the shirt to crisp light blue. */
+  lightBlueShirt?: boolean;
 }
 
 function labelSprite(name: string, role: string): THREE.Sprite {
@@ -1570,6 +1580,88 @@ function lerpYaw(current: number, target: number, alpha: number): number {
 }
 
 
+
+/**
+ * The Town Chronicler: sculpted tousled, feathered salt-and-pepper hair with a center part
+ * and a slight lift at the crown. Coordinates are Head-bone-relative world feet (suit-01).
+ */
+const chroniclerTexCache = new Map<string, THREE.CanvasTexture>();
+
+/** Recolor the Rocketbox hair cards to salt-and-pepper (gray with darker pepper strands). */
+function getChroniclerHairTexture(baseTex: THREE.Texture): THREE.Texture {
+  const key = 'hair:' + baseTex.uuid;
+  const cached = chroniclerTexCache.get(key);
+  if (cached) return cached;
+  const img = baseTex.image as CanvasImageSource & { width?: number; height?: number };
+  if (!img || !img.width || !img.height) return baseTex;
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  const data = ctx.getImageData(0, 0, c.width, c.height);
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    const v = Math.min(255, Math.round(70 + lum * 520));
+    d[i] = Math.min(255, v + 4);
+    d[i + 1] = Math.min(255, v + 2);
+    d[i + 2] = v;
+  }
+  ctx.putImageData(data, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = baseTex.flipY;
+  tex.needsUpdate = true;
+  chroniclerTexCache.set(key, tex);
+  return tex;
+}
+
+/**
+ * The Town Chronicler wardrobe: dark charcoal blazer, crisp light-blue shirt, and the
+ * red tie recolored to the shirt blue so the collar reads as an open, tie-free collar.
+ */
+function getChroniclerBodyTexture(baseTex: THREE.Texture): THREE.Texture {
+  const key = 'body:' + baseTex.uuid;
+  const cached = chroniclerTexCache.get(key);
+  if (cached) return cached;
+  const img = baseTex.image as CanvasImageSource & { width?: number; height?: number };
+  if (!img || !img.width || !img.height) return baseTex;
+  const size = 1024;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, size, size);
+  const data = ctx.getImageData(0, 0, size, size);
+  const d = data.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (isSkinPixel(r, g, b)) continue;
+    const isRedTie = r > 70 && r > g * 1.6 && r > b * 1.6;
+    const isShirt = lum > 0.42 && Math.abs(r - b) < 40 && Math.abs(r - g) < 40;
+    if (isRedTie || isShirt) {
+      const f = Math.min(1.25, Math.max(0.45, lum / (isRedTie ? 0.42 : 0.78)));
+      d[i] = Math.min(255, Math.round(168 * f));
+      d[i + 1] = Math.min(255, Math.round(198 * f));
+      d[i + 2] = Math.min(255, Math.round(232 * f));
+    } else if (lum >= 0.02) {
+      const v = Math.round(Math.min(70, 22 + lum * 90));
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = Math.min(255, v + 5);
+    }
+  }
+  ctx.putImageData(data, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = baseTex.flipY;
+  tex.needsUpdate = true;
+  chroniclerTexCache.set(key, tex);
+  return tex;
+}
+
 function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
   switch (spec.id) {
     case 'sheriff':
@@ -1774,6 +1866,17 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         tintStrength: 0.5,
         hat: 'cloche',
         hatColor: 0x4c3e50,
+      };
+    case 'town_chronicler':
+      // The Town Chronicler (Benton's Storyteller): same face, hair and presence in every era.
+      return {
+        model: 'suit-01',
+        coat: 0x1f2026,
+        tintStrength: 0.55,
+        hat: 'none',
+        chroniclerHair: true,
+        lightBlueShirt: true,
+        heightScale: 1.0,
       };
     case 'lawn_farmer':
       return {

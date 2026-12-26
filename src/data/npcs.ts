@@ -22,6 +22,11 @@ export interface NpcSpec {
   badge?: boolean;
   paperBag?: boolean;
   hairColor?: number;
+  /**
+   * Storyteller era styling. 'timeless' keeps the same face, hair and presence in every era;
+   * '1925' is the period-dressed variant. Defaults to '1925' for historical neighbors.
+   */
+  era?: '1925' | 'timeless';
   mustache?: boolean;
   goldTrim?: boolean;
   patrol?: ReadonlyArray<readonly [number, number]>;
@@ -535,6 +540,24 @@ export const NPCS: NpcSpec[] = [
     hatColor: 0x4c3e50,
     dress: true,
     hairColor: 0x3a281c,
+  },
+  {
+    id: 'town_chronicler',
+    gender: 'male',
+    portrait: 'portraits/chronicler.webp',
+    portraitKind: 'illustrated',
+    name: 'The Town Chronicler',
+    role: "Benton's Storyteller · Public Square",
+    // Courthouse lawn near the NW / Rea corner, clear of benches, trees and lampposts.
+    x: -92,
+    z: -104,
+    y: 0.42,
+    yaw: 0.62,
+    coat: 0x23242a,
+    hat: 'none',
+    dress: false,
+    hairColor: 0x9a9792,
+    era: 'timeless',
   },
 ];
 

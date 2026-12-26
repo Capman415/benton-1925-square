@@ -378,6 +378,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1926–29: S. C. D. Rea Realty, 301 Public Square.",
       "1920 War History: Rea Bros. Realty was in the “old quarters of the First National Bank” (Baird & Frier p. 327).",
       "Founded in 1911 by S. C. D. Rea (S. C. D. Rea & Sons agency history).",
+      "Full name: S. C. D. Rea was Spruel Camden DeKalb Rea.",
     ],
     after1925: [
       "The agency S. C. D. Rea founded in 1911 continued as a four-generation family business, later S. C. D. Rea & Son and S. C. D. Rea & Sons.",
@@ -404,6 +405,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Archival photo: 1991 Sesquicentennial book shows it in the 1920s draped in bunting with Model Ts parked nose-in around the Square (“the square was beset by traffic problems in those days too”).",
       "1920 War History: the six-story fireproof building had a 19-ft ground floor and a 50 × 90 ft bank room. By 1920 the bank reported $100,000 capital, $100,000 surplus, and $1,375,196.62 in resources (Baird & Frier pp. 288–289).",
       "White Row: before this bank, the lot held the “White Row”—a frame house on Lot 24, later joined by buildings east to the alley across the fronts of Lots 23 and 24 (Goodspeed, 1887, p. 408).",
+      "Confirmed 1925 upstairs suite directory: W. P. Seeber (203), Logan (210), Hickmans (403/404), Pickard (417), Stilley (508), Pulverman & Cantrell (605), Nello (606–608), Dr. Johnson (eye, ear, nose & throat), Purcell (6th floor), plus Moore Hospital.",
     ],
     noteBullets: [
       "September 1925 Sanborn: 6 stories, 75 ft tall, fireproof concrete and tile.",
@@ -512,6 +514,9 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'The September 1925 Sanborn map labels this front only “S” (store) and no 1924–26 ad ties a proprietor to it, so the sign shows the Sanborn use rather than an invented business name.',
     evidence: 'C', sign: 'STORE', awning: false, canopy: false, brick: 0xa05640,
     notes: 'Low 1-story shop at the east end of the north row.',
+    businessBullets: [
+      "September 1925 Sanborn: 107 Public Square is one story only, so no upstairs existed here in 1925.",
+    ],
   }),
 
   west({
@@ -538,6 +543,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925–26 Scarab: Browning-Threewitt Undertaking Co., Northwest Corner Square, Phone 358.",
       "History: G. E. Browning (born 1878) was one partner; partnership formed between 1920 and 1925 and sold in August 1928 to W. W. Drake.",
       "Verification: exact northwest-corner door is uncertain.",
+      "Disambiguation: Browning-Threewitt Undertaking Co. (G. E. Browning & Threewitt) is a different business from J. L. Browning’s Book Store in the Browning Building.",
     ],
     after1925: [
       "Sold to W. W. Drake in August 1928, becoming Drake Funeral Home.",
@@ -557,6 +563,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "February 1925 Benton Evening News ad: spring coats, dresses, ensemble suits, and “The Latest Creations in Hats” — “Christy’s, West Side Square.”",
       "January 1925 news item: reported a Christy store that bought the remaining stock of the Ligon store.",
       "Verification: West side verified; exact door not printed, so placement next to Woolworth’s at 504 is tentative.",
+      "Proprietor: an April 1925 Benton Evening News society item identifies the proprietor as Mrs. Christy — “Mrs. Christy is in St. Louis today buying stock for her store.”",
     ],
   }),
   west({
@@ -571,6 +578,8 @@ export const BUILDINGS: BuildingSpec[] = [
       "Grand opening: opened for inspection Friday, April 24, 1925, and held its grand opening Saturday, April 25, 1925 at 8 a.m., with orchestra music and balloons for the children.",
       "Address verification: exact Sanborn address (504) verified. (The Sesquicentennial caption notes Woolworth later occupied the Hart Building at 602, but the April 1925 ad places the new store at 504.)",
       "Former occupant: Benton Hardware & Furniture Co. was organized in June 1918, with M. G. Monroe president. The 1920 War History places it at the northwest corner on West Main Street, in the former Burkett store (Baird & Frier p. 320).",
+      "Store manager: H. R. Haycroft, formerly manager of Woolworth stores at Hopkinsville, Ky., managed Woolworth Store No. 1386 at its April 25, 1925 opening.",
+      "Upstairs use: an April 1925 news story says that on the second floor “is located the stock room and the ladies’ rest room” — stock and customer space, not living quarters.",
     ],
   }),
   west({
@@ -593,6 +602,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Verification: West side verified; exact Sanborn number of the Browning Building is not stated, so placement at 505 (the wide west-side front with iron posts) is tentative.",
       "Browning corner: the 1920 War History associates Thomas S. Browning with the Levi Browning Building, the “old Browning corner” (Baird & Frier p. 327).",
       "Early hotel prices: William R. Browning kept Benton’s first hotel, charging 10 cents a meal and 25 cents for supper, lodging, and breakfast (Aiken p. 85; Goodspeed p. 408). That hotel stood on Lot 39, west of the public square, not necessarily in this bookstore.",
+      "Disambiguation: J. L. Browning’s Book Store is a different business from Browning-Threewitt Undertaking Co. at 502 Public Square.",
     ],
     photoRefs: BROWNING_BOOK_STORE_PHOTOS,
   }),
@@ -626,6 +636,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1912 archival photo (1991 Sesquicentennial book): shows this 2-story, 3-bay brick building as Nolen Mercantile Co., with window lettering “LADIES READY-TO-WEAR, DRY GOODS, SHOES” and “MENS FURNISHINGS, GROCERIES, FURNITURE.”",
       "Hart & Hart, Lawyers: 1918–1920 Scarab ads list “Hart Building, West Side of Square.” Founded by William Henry Hart (b. 1862; admitted to the bar late 1880s, county judge 1898), with son William W. as junior member c. 1920 and City Attorney Marion Hart in the January 1925 Illinois Firemen’s Convention delegation.",
       "Later & 1923 occupants: 1923 lists Dr. Hart’s Drug Store (“New Building, W. Side Square”); Sesquicentennial notes it later housed F. W. Woolworth and, by 1991, Hart & Hart Attorneys and Hart’s Hallmark.",
+      "Owner residence: William H. Hart did not live above the Hart Building; he lived off the Square at 803 South Main St., Benton. The building held the law offices of Hart & Hart; no residential quarters are confirmed.",
     ],
     noteBullets: [
       "Sanborn: 2 stories, 28 ft, corner on West Main; 2 rows of iron posts, lot 46.",
@@ -714,6 +725,8 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1920 Scarab & 1921–27 ads: Metropolitan Candy Company advertised East Side of Square (“The Only Confectionery In Town For Home Made Candies”).",
       "Verification: East side verified; exact door number is not printed.",
+      "Proprietors: the 1920 Franklin County War History (p. 322) names Tom Bastas, George Kladis, and Spiras Bastas as proprietors, who arrived in June 1919.",
+      "Residence: Tom and Laura Bastas later lived in a separate two-story house next door to attorney Sid Ward, not above the store.",
     ],
     photoRefs: METROPOLITAN_CANDY_PHOTOS,
   }),
@@ -809,6 +822,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1925–27: Stegmeyer-Woolard Drug Company, East Side Square, Phone Main 493 — Drugs, Victrola Shop, ice cream.",
       "Verification: probable match to the Sanborn drug store at 1102.",
+      "Proprietors: G. S. Stegmeyer and F. W. (Ford) Woolard, who rented the store from A. M. and Rosella Duncan (Duppe v. Duncan, 277 Ill. App. 41, 1934).",
     ],
   }),
   east({
@@ -823,6 +837,8 @@ export const BUILDINGS: BuildingSpec[] = [
       "1919 Scarab ad: Campbell Hardware Co., Phone 37 — “Big Furniture Room on E. Main St.; Hardware Room S. E. Cor. Public Square.”",
       "Neighboring SE corner listing: Pope’s / Capitol Cafe also advertised the S. E. corner in 1925.",
       "Odd Fellows’ Block: built about 1886 on the southeast corner and associated with Campbell Hardware (Aiken pp. 89, 91; Baird & Frier p. 298).",
+      "Opening: W. E. Campbell Hardware & Furniture opened February 10, 1913; Campbell’s son Maurice was associated with the business (Southern Illinoisan, Feb. 13, 1977).",
+      "Odd Fellows: the structure was originally built by the Odd Fellows around 1886. Whether an Odd Fellows hall was still active here in 1925 is not confirmed, so none is shown.",
     ],
     photoRefs: CAMPBELL_HARDWARE_PHOTOS,
   }),
@@ -854,6 +870,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "August 1855: encouraged by his friend Sam K. Casey, A. D. Jackson opened a small harness store in Benton, when “Benton was then a small town just starting to grow” (Smith, 1912, Vol. II, p. 810).",
       "Fire loss: Smith’s 1912 history dates the fire to 1897, a $40,000 loss with no insurance, and says the firm rebuilt covering practically a city block. Aiken’s 1918 history dates the burning of the old frame buildings to 1896.",
       "Werner Bros. Meat Market: established about 1887 “on the square,” with ammonia cold storage (Baird & Frier, 1920, p. 325). An early reminiscence places Jackson’s saddlery east of Werner’s Meat Market.",
+      "Upstairs use: the September 1925 Sanborn map writes “FACTORY” across the saddlery block, and the 1910 Sanborn labels the second floor “Factory 2nd” — saddlery factory and stock space, not a family flat.",
     ],
     photoRefs: JACKSON_SADDLERY_PHOTOS,
   }),
@@ -864,6 +881,9 @@ export const BUILDINGS: BuildingSpec[] = [
     evidence: 'B', sign: '', awning: true, canopy: true, brick: 0x74382c,
     notes: '2 stories, 32 ft.',
     photoRefs: JACKSON_SADDLERY_PHOTOS,
+    businessBullets: [
+      "Upstairs use: the September 1925 Sanborn map writes “FACTORY” across the saddlery block, and the 1910 Sanborn labels the second floor “Factory 2nd” — saddlery factory and stock space, not a family flat.",
+    ],
   }),
   south({
     id: 's804', address: '804 Public Square', title: 'A. D. Jackson Saddlery', x0: -85.4, x1: -66.2,
@@ -872,6 +892,9 @@ export const BUILDINGS: BuildingSpec[] = [
     evidence: 'B', sign: '', awning: true, canopy: true, brick: 0x7e3e30,
     notes: '2-story brick.',
     photoRefs: JACKSON_SADDLERY_PHOTOS,
+    businessBullets: [
+      "Upstairs use: the September 1925 Sanborn map writes “FACTORY” across the saddlery block, and the 1910 Sanborn labels the second floor “Factory 2nd” — saddlery factory and stock space, not a family flat.",
+    ],
   }),
   south({
     id: 's806', address: '806 Public Square', title: 'A. D. Jackson Saddlery', x0: -66.2, x1: -46.7,
@@ -880,6 +903,9 @@ export const BUILDINGS: BuildingSpec[] = [
     evidence: 'B', sign: 'SADDLERY', awning: true, canopy: true, brick: 0x6e342a,
     notes: '2-story brick.',
     photoRefs: JACKSON_SADDLERY_PHOTOS,
+    businessBullets: [
+      "Upstairs use: the September 1925 Sanborn map writes “FACTORY” across the saddlery block, and the 1910 Sanborn labels the second floor “Factory 2nd” — saddlery factory and stock space, not a family flat.",
+    ],
   }),
   south({
     id: 's807', address: '807 Public Square', title: 'O. Q. Wilson jeweler / 807', x0: -46.7, x1: -25.3,
@@ -917,7 +943,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessNote: 'Largest building on the square. Benton’s first Public Library opened here August 15, 1924, in rooms 27–29, under librarian Miss Helen S. Dickson. The 1916–1920 yearbook ads name many lawyers, abstract companies and a dentist with offices in the Ward Building. The 1948 directory lists the Ward Building at 904–906 Public Square with the Masonic Temple upstairs.',
     tenantSource: '1925 roster: the Public Library (opened here August 1924) and the American Legion club room (recorded December 1925). Other offices were advertised in the 1916 Notneb, 1917–1918 yearbooks and 1919–1920 Scarab and are not confirmed here for 1925.',
     tenants: [
-      { name: 'Benton Public Library', detail: 'Rooms 27–29, opened August 15, 1924 · librarian Miss Helen S. Dickson (hired spring 1924 at $1,500/yr)', source: '1924 records' },
+      { name: 'Benton Public Library', detail: 'Rooms 27–29, leased January 13, 1924, opened August 15, 1924 · librarian Miss Helen S. Dickson (hired spring 1924 at $1,500/yr)', source: '1924 records' },
       { name: 'American Legion Post 280', detail: 'Club room in the Ward Building (Dec. 1925)', source: 'Legion Centennial Archive' },
       { name: 'Hudson & Stilley', detail: 'Room 31 · Complete abstracts of title', source: '1916 Notneb' , era: 'earlier' },
       { name: 'Henry Hudson', detail: 'Room 32 · Abstracts, titles to land or lots', source: '1920 Scarab' , era: 'earlier' },
@@ -940,6 +966,8 @@ export const BUILDINGS: BuildingSpec[] = [
       "Family memorial: Robert R. Ward and his brother erected a large business block in honor of their father, William R. Ward (Smith, 1912, Vol. II, p. 1002).",
       "Southeast corner store: Aiken’s 1918 history says the Ward Building housed C. E. Seeber’s store in the southeast corner.",
       "First brick stores: Aiken (1918) calls Moore & Moore, built by John J. St. Clair on the south side, the first brick store on the Square, dated 1870. Goodspeed (1887, pp. 409–410) says the first brick business houses were the St. Clair & Cantrell block on the north side and the Ward & Moore block on the south side, both built in 1869.",
+      "Confirmed upstairs tenants: Benton Public Library (Rooms 27–29, leased January 13, 1924; librarian Miss Helen S. Dickson, $1,500/yr), the Stanley McCollum American Legion Post 280 club room (from February 7, 1921), and the third-floor hall.",
+      "Owner residence: Robert R. Ward did not live in the Ward Building; he lived off the Square on North McLeansboro St., Benton.",
     ],
     after1925: [
       "The public library later left Rooms 27–29 for 502 S. Main Street, where the new library was dedicated on September 20, 1930. The Cleveland home that housed it later burned in 1955.",

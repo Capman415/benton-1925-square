@@ -6,6 +6,7 @@ import { archivalPhotos, evidenceLabel, type ArchivalPhoto, type BuildingSpec } 
 import type { DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from '../scene/atmosphere';
+import { queryChronicle, type ChronicleResult } from '../data/chronicleSearch';
 
 function renderTenants(spec: BuildingSpec): string {
   if (!spec.tenants || spec.tenants.length === 0) return '';
@@ -415,8 +416,113 @@ export class Hud {
     };
   }
 
+
+  /** The Town Chronicler Q&A drawer: local, zero-API search over the Living Benton Chronicle. */
+  openChronicler(npc: NpcSpec): void {
+    this.closeInspect();
+    const chips = [
+      'Who was Circuit Clerk in 1925?',
+      'What happened to the Malkovich family?',
+      'Whatever happened to the Capitol Theatre?',
+      'Tell me about the 1925 tornado',
+      'What stood here before the 1912 Courthouse?',
+    ];
+    const portraitHtml = npc.portrait
+      ? `<figure class="portrait-card">
+            <div class="portrait-frame">
+              <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="Illustrated portrait of ${npc.name}" width="512" height="640" decoding="async" />
+            </div>
+            <figcaption class="portrait-tag">Storyteller Portrait</figcaption>
+          </figure>`
+      : '';
+    this.dialogueEl.innerHTML = `
+      <div class="dialogue-head">
+        ${portraitHtml}
+        <div class="dialogue-title">
+          <p class="eyebrow">Benton’s Storyteller</p>
+          <h2>${npc.name}</h2>
+          <p class="chronicler-greeting">Welcome, friend! Pull up a chair on the courthouse lawn. Ask me anything about Benton’s Public Square — its stores, its neighbors, and the stories the old records still tell.</p>
+        </div>
+        <button type="button" class="drawer-close" data-close="dialogue">Close</button>
+      </div>
+      <div class="chronicler-chips" aria-label="Starter questions">
+        ${chips.map((c) => `<button type="button" class="chronicler-chip" data-question="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
+      </div>
+      <form class="chronicler-form" autocomplete="off">
+        <input type="text" class="chronicler-input" name="question" maxlength="200" placeholder="Ask The Town Chronicler a question…" aria-label="Ask The Town Chronicler a question" />
+        <button type="submit" class="chronicler-ask">Ask</button>
+      </form>
+      <div class="chronicler-answer hidden" aria-live="polite"></div>
+    `;
+    this.dialogueEl.classList.remove('hidden');
+    this.dialogueEl.classList.add('chronicler-open');
+
+    const input = this.dialogueEl.querySelector<HTMLInputElement>('.chronicler-input')!;
+    const answerEl = this.dialogueEl.querySelector<HTMLElement>('.chronicler-answer')!;
+    const form = this.dialogueEl.querySelector<HTMLFormElement>('.chronicler-form')!;
+
+    const showAnswer = (question: string) => {
+      const q = question.trim();
+      if (!q) return;
+      const result: ChronicleResult = queryChronicle(q);
+      const images = result.entries
+        .filter((e) => e.image)
+        .map(
+          (e) => `<figure class="chronicler-photo">
+              <img src="${assetUrl(e.image!)}" alt="${e.title.replace(/"/g, '&quot;')}" loading="lazy" decoding="async" />
+              <figcaption>${e.title}</figcaption>
+            </figure>`,
+        )
+        .join('');
+      let body: string;
+      if (!result.matched) {
+        body = `<p class="chronicler-text">${result.answer}</p>`;
+      } else {
+        const cards = result.entries
+          .map((e) => {
+            const eraTag = e.era === 'after-1925' ? 'After 1925' : e.era === 'pre-1925' ? 'Before 1925' : '1925';
+            return `<article class="chronicler-entry">
+                <h3>${e.title} <span class="chronicler-era">${eraTag}</span></h3>
+                <p>${e.summary}</p>
+                <p class="chronicler-source"><strong>Source:</strong> ${e.source}</p>
+              </article>`;
+          })
+          .join('');
+        const lead = result.entries.length > 1 ? 'Let me tell you what the records say.' : 'Here’s what the records tell us.';
+        body = `<p class="chronicler-text">${lead}</p>${cards}`;
+      }
+      answerEl.innerHTML = `<p class="chronicler-asked">You asked: “${q.replace(/</g, '&lt;')}”</p>${images}${body}`;
+      answerEl.classList.remove('hidden');
+      answerEl.classList.toggle('chronicler-fallback', !result.matched);
+      answerEl.scrollTop = 0;
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      showAnswer(input.value);
+    });
+    // Keep typing inside the question box from reaching game shortcuts.
+    input.addEventListener('keydown', (e) => { if (e.code !== 'Escape') e.stopPropagation(); });
+    input.addEventListener('keyup', (e) => e.stopPropagation());
+
+    this.dialogueEl.onclick = (e) => {
+      const target = e.target as HTMLElement;
+      const close = target.closest('[data-close="dialogue"]');
+      if (close) {
+        this.closeDialogue();
+        return;
+      }
+      const chip = target.closest<HTMLElement>('.chronicler-chip');
+      if (chip?.dataset.question) {
+        input.value = chip.dataset.question;
+        showAnswer(chip.dataset.question);
+      }
+    };
+  }
+
   closeDialogue(): void {
     this.dialogueEl.classList.add('hidden');
+    this.dialogueEl.classList.remove('chronicler-open');
     this.onCloseDialogue();
   }
 
