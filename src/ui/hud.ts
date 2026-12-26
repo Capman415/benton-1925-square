@@ -304,13 +304,14 @@ export class Hud {
     btn?.classList.toggle('active', on);
   }
 
+  /** Icon-only sound button: swap the muted/unmuted SVG and refresh the hover/screen-reader label. */
   setSoundLabel(on: boolean): void {
     const btn = document.getElementById('btn-sound');
-    if (btn) {
-      btn.textContent = on ? 'Sound: On' : 'Sound: Off';
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
-    btn?.classList.toggle('active', on);
+    if (!btn) return;
+    btn.dataset.sound = on ? 'on' : 'off';
+    btn.title = on ? 'Sound: On (click to mute)' : 'Sound: Off (click to turn on)';
+    btn.setAttribute('aria-label', on ? 'Sound: On' : 'Sound: Off');
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
 
   setLockLabel(locked: boolean): void {
