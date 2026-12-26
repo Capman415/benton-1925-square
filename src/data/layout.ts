@@ -121,6 +121,11 @@ export interface BuildingSpec {
   tenants?: BuildingTenant[];
   /** Short source note shown under the tenant roster heading. */
   tenantSource?: string;
+  /**
+   * Verified post-1925 fate of this building. Shown only inside a collapsed
+   * "After 1925" section on the building card, never in NPC speech.
+   */
+  after1925?: string[];
 }
 
 export function evidenceLabel(level: EvidenceLevel): string {

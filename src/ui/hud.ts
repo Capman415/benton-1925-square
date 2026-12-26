@@ -46,6 +46,17 @@ const SUBMIT_FORM_BASE =
   'https://docs.google.com/forms/d/e/1FAIpQLScjIGrLQude0OIGSaFPvsV8EtFj5JFA8wKTvrJOvKpKSdANZA/viewform?usp=pp_url&entry.1868000717=';
 
 /** Pre-filled Google Form link so visitors can send a photo, memory, or correction for this building. */
+/** Collapsed-by-default later history, kept below the 1925 card facts. */
+function renderAfter1925(spec: BuildingSpec): string {
+  const items = (spec.after1925 ?? []).map((s) => s.trim()).filter(Boolean);
+  if (items.length === 0) return '';
+  return `
+      <details class="after-1925">
+        <summary>After 1925</summary>
+        <ul>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
+      </details>`;
+}
+
 function renderSubmitMemory(spec: BuildingSpec): string {
   const address = (spec.address ?? '').trim();
   const label = address ? `${spec.title} (${address})` : spec.title;
@@ -276,6 +287,7 @@ export class Hud {
       ${renderTenants(spec)}
       ${renderFactList(spec.noteBullets, spec.notes, 'card-notes')}
       ${spec.id === 'courthouse' ? '<button type="button" class="hud-btn" data-enter-courthouse="1" style="margin-top:0.6rem;width:100%">Enter 1925 Courthouse Interior</button>' : ''}
+      ${renderAfter1925(spec)}
       ${renderSubmitMemory(spec)}
     `;
     this.inspectEl.classList.remove('hidden');

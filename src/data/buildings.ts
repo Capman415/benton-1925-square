@@ -308,6 +308,12 @@ export const BUILDINGS: BuildingSpec[] = [
       "Replaced Benton’s earlier 1845 brick courthouse with the 1874–75 Franklin County Courthouse.",
       "Construction: on January 6, 1874, the county board adopted plans and specifications by Peter Hyate (transcribed as “Peter Ityate” / Ryan) of Benton and contracted with Benton builder John J. St. Clair for $23,750 with furniture; formally accepted September 1, 1875 (total cost under $25,000; county officers moved in September 2, 1875).",
       "Architecture: stepped-cross (cruciform) Second Empire brick-and-stone-trim building measuring 84 ft East–West × 92 ft North–South (285,000 cu ft), with 14-ft ceilings on both stories, an open attic (90 × 80 × 11 ft), a South entrance tower mezzanine Highway Commissioner’s Office (10 × 12 × 24 ft), and no bell tower or cupola.",
+      "Square founding: commissioners marked the center of the public square with a stake at the root of a forked hickory tree. John Ewing and Walter S. Akin donated the town-site land (Goodspeed, 1887, p. 363; Aiken, 1918, pp. 82–84).",
+      "First town-lot sale: 33 lots brought $2,620.62 in all. Lot 38, with a well, sold for $235; typical lots brought $15–$50. Goodspeed dates that sale to October 28, 1839 (p. 364); Aiken’s account is grouped with the 1841 opening of court.",
+      "First courthouse: a small frame courthouse and clerk’s office, contracted for $539.50, was put up on the square in the spring of 1841; court opened April 19, 1841. The 1845 brick courthouse was Benton’s first brick building (Aiken pp. 82–84; Goodspeed pp. 365–366).",
+      "Railroads: the first locomotive to reach Benton, the “General Gibson,” arrived September 23, 1879 (Aiken pp. 118–119).",
+      "World War I: the local draft board moved to Judge Thomas J. Myers’s law office on the north side of the Square. With 13,936 registrants, about one-third foreign-born, it was the fifth-largest draft board in Illinois (Baird & Frier, 1920, p. 55).",
+      "May 30, 1920: on Decoration Day, Pvt. Walter Z. Baker of the U.S. Marines lay in state in the courthouse yard. At 2:15 p.m., 250 uniformed veterans and the Benton Concert Band formed the procession on the Public Square (Baird & Frier, 1920, pp. 228–229).",
     ],
     noteBullets: [
       "Primary source: 1941 WPA Inventory of the County Archives of Illinois, No. 28: Franklin County (pp. 78–90), with measured floor plans (Basement, First Floor, Second Floor, Attic/Mezzanine) and dimension tables confirming “no material changes were ever made to this building” across 65 years—matching 1925.",
@@ -315,6 +321,9 @@ export const BUILDINGS: BuildingSpec[] = [
       "First Floor (14-ft ceilings): full North–South central hall flanked at the South entrance by twin curved walnut spiral staircases. West side: West Wash Room (14×13×7), County Clerk’s Office (14×20×18, 4 windows), County Clerk’s East & West Vaults (12×18×21 & 12×21×21, concrete floors), and Tax Commission Office / Co. Clerk’s Workroom. East side: East Wash Room (14×13×7), Circuit Clerk’s Office (14×20×18, 4 windows), Circuit Clerk’s South & East Vaults (12×18×11 & 14×21×12), Sheriff’s Office (14×14×18), and Sheriff’s South Room (14×18×6).",
       "Second Floor (14-ft+ ceiling): grand central Court Room flanked by North Jurors’ Room (14×26×12, 3 windows) + small washroom, West Jurors’ Room (14×21×13, 4 windows), and Judges’ Room (east wing, 4 windows), plus the Highway Commissioner’s Office (10×12×24, 4 windows) on the South tower mezzanine.",
       "Streetscape: 1912 Prospects notes the Square and thoroughfares were newly paved; the c. 1916 postcard shows 3-globe cast-iron entrance lamps and the tall white south-lawn flagpole.",
+    ],
+    after1925: [
+      "The 1875 courthouse was demolished in August 2020. A new Franklin County courthouse was inaugurated April 22, 2022.",
     ],
     photoRefs: COURTHOUSE_PHOTOS,
   },
@@ -363,6 +372,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1920–21: Rea Bros. Realty Co., Real Estate & General Insurance, 301 North Side Square.",
       "1926–29: S. C. D. Rea Realty, 301 Public Square.",
+      "1920 War History: Rea Bros. Realty was in the “old quarters of the First National Bank” (Baird & Frier p. 327).",
     ],
     photoRefs: REA_REALTY_PHOTOS,
   }),
@@ -378,14 +388,21 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "Founding & leadership: First National Bank of Benton opened April 17, 1902; W. W. McFall (first vice-president) served as president from 1912. 1920 Scarab: capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources exceeded $1,600,000.",
       "Building (1918–20): six-story fireproof bank and office building erected on the lot of the old “White Row”—called “the highest and best building in Southern Illinois” in the 1920 county history.",
-      "Interior features: 45 office suites (nine per floor) on five upper floors, elevator service, banking room with brown mahogany woodwork, marble floor, concrete-and-steel vault with an 8½-ton door, lobby Western Union office and cigar stand, plus a 20 × 90 ft ground-floor restaurant room.",
+      "Interior features: 45 office suites (nine per floor) on five upper floors, elevator service, banking room with brown mahogany woodwork, marble floor, concrete-and-steel vault with an 8½-ton door and triple time lock, lobby Western Union office and cigar stand, plus a 20 × 90 ft ground-floor restaurant room.",
       "Moore Hospital: Benton’s first official hospital opened on the sixth floor in 1920 and ran there until 1926, when Dr. John Beverly Moore moved it to a standalone hospital on North Main Street.",
       "Name & address verification: September 1925 Sanborn (Sheet 2) numbers it 204–205 Public Square (207 Public Square in the 1948 City Directory). Charter #6136 closed in 1930; renamed the Wood Building only after 1935 and by 1945 (1935 Scarab still says First National Bank Building; 1945 Scarab and 1948 Directory say Wood Building).",
       "Archival photo: 1991 Sesquicentennial book shows it in the 1920s draped in bunting with Model Ts parked nose-in around the Square (“the square was beset by traffic problems in those days too”).",
+      "1920 War History: the six-story fireproof building had a 19-ft ground floor and a 50 × 90 ft bank room. By 1920 the bank reported $100,000 capital, $100,000 surplus, and $1,375,196.62 in resources (Baird & Frier pp. 288–289).",
+      "White Row: before this bank, the lot held the “White Row”—a frame house on Lot 24, later joined by buildings east to the alley across the fronts of Lots 23 and 24 (Goodspeed, 1887, p. 408).",
     ],
     noteBullets: [
       "September 1925 Sanborn: 6 stories, 75 ft tall, fireproof concrete and tile.",
       "Upper-floor detailing: four bays of paired Chicago-style windows per floor, belt courses above the 1st and 5th floors, and a heavy bracketed cornice matching the 1920s archival photograph.",
+    ],
+    after1925: [
+      "Moore Hospital remained on the sixth floor until 1926, when Dr. John Beverly Moore moved it to North Main Street.",
+      "The national-bank charter closed in 1930. The building was renamed the Wood Building only after 1935 and by 1945.",
+      "The building was restored in 2006–2009.",
     ],
     tenantSource: 'Sources: 1925 Scarab and 1925 Benton Evening News for tenants confirmed in 1925; 1920 Scarab (plus the 1923 Moonlight Cafe ad) for earlier listings. Entries marked “(1920 listing)” are documented only in 1920 and are not confirmed for 1925. Suite numbers are given only where the source printed them.',
     tenants: [
@@ -440,6 +457,8 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925 Scarab ad: “If It’s Anything in Hardware, Tinware or Furniture and House Furnishings We Have It — McFall Hardware Co.” (no side printed in 1925).",
       "Earlier yearbook ads: 1917–1919 ads place McFall Hardware Co. on the North Side Square promoting “EDISON’S New Diamond Disc Machine — Music’s Recreation” (1916 ad: hardware, furniture, rugs, household furnishings; 1920 ad gives North Main Street).",
       "Verification: North side verified in 1924; exact door not printed, so placement on 202 is tentative.",
+      "1897: W. W. McFall went into general hardware and implements and incorporated the McFall Hardware Company, with McFall as president and A. L. Eskew as vice-president and general manager — called the largest of its kind in Franklin County (Smith, 1912, Vol. III, p. 1323).",
+      "North-side block: the 1918 county history places the McFall Hardware brick block on the north side, about 1894 (Aiken pp. 89, 91).",
     ],
     photoRefs: MCFALL_HARDWARE_PHOTOS,
   }),
@@ -492,6 +511,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1925: Union House Furnishing Co., N. W. Corner Square, Nolen Building.",
       "Verification: Browning-Threewitt Undertaking Co. also advertised the northwest corner; which storefront was which is not certain.",
+      "E. B. Nolen: the 1918 county history places E. B. Nolen’s department store on the west side; the undertaking business was established about 1908 (Aiken p. 89; Baird & Frier p. 315).",
     ],
   }),
   west({
@@ -531,6 +551,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Previous occupant: an April 1925 news item states Woolworth Store No. 1386 opened in the building formerly occupied by the Benton Hardware and Furniture Company on the west side of the square.",
       "Grand opening: opened for inspection Friday, April 24, 1925, and held its grand opening Saturday, April 25, 1925 at 8 a.m., with orchestra music and balloons for the children.",
       "Address verification: exact Sanborn address (504) verified. (The Sesquicentennial caption notes Woolworth later occupied the Hart Building at 602, but the April 1925 ad places the new store at 504.)",
+      "Former occupant: Benton Hardware & Furniture Co. was organized in June 1918, with M. G. Monroe president. The 1920 War History places it at the northwest corner on West Main Street, in the former Burkett store (Baird & Frier p. 320).",
     ],
   }),
   west({
@@ -550,6 +571,8 @@ export const BUILDINGS: BuildingSpec[] = [
       "June 1925 Benton Evening News ad: “J. L. BROWNING’S BOOK STORE — Browning Bldg., W. Side Square.”",
       "Earlier yearbook ads: 1917–1918 ads list “Browning’s Book Store — West Side Square — School Supplies, Magazines, Fine Stationery, Spaulding Athletic Goods”; 1919 Scarab adds “WE ALL GO THERE.”",
       "Verification: West side verified; exact Sanborn number of the Browning Building is not stated, so placement at 505 (the wide west-side front with iron posts) is tentative.",
+      "Browning corner: the 1920 War History associates Thomas S. Browning with the Levi Browning Building, the “old Browning corner” (Baird & Frier p. 327).",
+      "Early hotel prices: William R. Browning kept Benton’s first hotel, charging 10 cents a meal and 25 cents for supper, lodging, and breakfast (Aiken p. 85; Goodspeed p. 408). That hotel stood on Lot 39, west of the public square, not necessarily in this bookstore.",
     ],
     photoRefs: BROWNING_BOOK_STORE_PHOTOS,
   }),
@@ -626,6 +649,10 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925 status: September 1925 Sanborn shows the HUDSON HOTEL as a 3-story block, operating in 1925 under proprietor Amy Groverman.",
       "Ground-floor & building tenants: W. B. Martin & Co. (1921–22), Epstein’s shoes (1922), Pope’s shoes (1926–27).",
       "Later history: fire destroyed the 72-room hotel in March 1950 (Benton News photo, March 11, 1950).",
+      "Nearby cafes: Aiken’s 1918 history names Allen’s cafe on East Street and Jed’s cafe in the McCreery block, on the southeast corner, as leading cafes near the Hudson Hotel.",
+    ],
+    after1925: [
+      "A Benton News photograph of March 11, 1950, shows the ruins after fire destroyed the 72-room hotel.",
     ],
     noteBullets: [
       "Only 3-story row on the east side north of East Main.",
@@ -706,7 +733,13 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1925 Sanborn: labels this storefront as a bank.",
       "Mercantile Bank & Trust Co. ads: advertised “on the square” without naming a side—1917 yearbook (“EDUCATION and FINANCE”), 1919 Scarab (“Plant Your Dollars in This Institution of Finance and Cultivate Your Account”), 1920 Scarab (4% on time certificates and savings).",
-      "Verification: which east-side bank front was Mercantile Bank in 1925 is not confirmed.",
+      "Verification: which east-side bank front was Mercantile Bank in 1925 is not confirmed. The storefront window on this front is lettered “Benton State Bank.”",
+      "Benton State Bank, east side: grew out of Ward & Moore, the county’s first bank, begun on the south side in 1875. The bank moved to a dedicated building in 1883, incorporated January 2, 1898, and occupied the east side from 1902 (Baird & Frier, 1920, pp. 292–293; Aiken pp. 90, 92). Earlier ads say “Incorporated 1897.”",
+      "World War I: the Franklin County Red Cross kept its headquarters room in the Benton State Bank (Baird & Frier, 1920, p. 37).",
+      "1920 standing: $50,000 capital in 1918; resources of $1,119,524.07 on June 30, 1920 (Baird & Frier p. 293; Aiken p. 90).",
+    ],
+    after1925: [
+      "The Benton State Bank failed on October 19, 1929, and was placed in receivership on May 5, 1932.",
     ],
     photoRefs: MERCANTILE_BANK_PHOTOS,
   }),
@@ -754,6 +787,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1923–27: W. E. Campbell Hardware & Furniture — hardware at S. E. Corner Square, furniture on Main, plus radios and radio supplies.",
       "1919 Scarab ad: Campbell Hardware Co., Phone 37 — “Big Furniture Room on E. Main St.; Hardware Room S. E. Cor. Public Square.”",
       "Neighboring SE corner listing: Pope’s / Capitol Cafe also advertised the S. E. corner in 1925.",
+      "Odd Fellows’ Block: built about 1886 on the southeast corner and associated with Campbell Hardware (Aiken pp. 89, 91; Baird & Frier p. 298).",
     ],
     photoRefs: CAMPBELL_HARDWARE_PHOTOS,
   }),
@@ -782,6 +816,9 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925 Sanborn: labels A. D. Jackson Saddlery Co. across the block, noting steam heat, electric lights, auto sprinklers, and city water.",
       "Yearbook ads: mark the firm’s founding (“1855 — 65 Years — 1920”), selling harness, collars, saddles, carriage robes, and horse blankets — “Everything for the Horse.”",
       "History (1918 county history & reminiscences): organized by A. D. Jackson “in a very early day” east of Werner’s Meat Market; old frame buildings burned in 1896, rebuilt in 1897–98, manufacturing “more harness and collars than any institution of its kind in the Middle West.”",
+      "August 1855: encouraged by his friend Sam K. Casey, A. D. Jackson opened a small harness store in Benton, when “Benton was then a small town just starting to grow” (Smith, 1912, Vol. II, p. 810).",
+      "Fire loss: Smith’s 1912 history dates the fire to 1897, a $40,000 loss with no insurance, and says the firm rebuilt covering practically a city block. Aiken’s 1918 history dates the burning of the old frame buildings to 1896.",
+      "Werner Bros. Meat Market: established about 1887 “on the square,” with ammonia cold storage (Baird & Frier, 1920, p. 325). An early reminiscence places Jackson’s saddlery east of Werner’s Meat Market.",
     ],
     photoRefs: JACKSON_SADDLERY_PHOTOS,
   }),
@@ -859,6 +896,14 @@ export const BUILDINGS: BuildingSpec[] = [
       "Benton Public Library: Benton’s first Public Library opened upstairs in rooms 27–29 on August 15, 1924, under librarian Miss Helen S. Dickson.",
       "Upstairs offices (1916–1920 yearbooks): housed numerous lawyers, abstract companies (including Franklin County Abstract Co., Room 33), and a dentist.",
       "Later directory: 1948 directory lists the Ward Building at 904–906 Public Square with the Masonic Temple upstairs.",
+      "Library lease: the library board leased Rooms 27–29 in January 1924; the library opened to the public on August 15, 1924.",
+      "Family memorial: Robert R. Ward and his brother erected a large business block in honor of their father, William R. Ward (Smith, 1912, Vol. II, p. 1002).",
+      "Southeast corner store: Aiken’s 1918 history says the Ward Building housed C. E. Seeber’s store in the southeast corner.",
+      "First brick stores: Aiken (1918) calls Moore & Moore, built by John J. St. Clair on the south side, the first brick store on the Square, dated 1870. Goodspeed (1887, pp. 409–410) says the first brick business houses were the St. Clair & Cantrell block on the north side and the Ward & Moore block on the south side, both built in 1869.",
+    ],
+    after1925: [
+      "The public library later moved from Rooms 27–29 to the Cleveland home, which burned in 1955.",
+      "The 1948 directory lists the Masonic Temple upstairs in the Ward Building.",
     ],
     noteBullets: [
       "Photo-verified: 1912 Prospects of Franklin County (“A Street Scene in Benton Today”, PDF p. 4) confirms the carved WARD BUILDING frieze, round 3rd-floor bullseye window, corbeled cornice, and sidewalk canopy.",
@@ -945,6 +990,10 @@ export const BUILDINGS: BuildingSpec[] = [
     noteBullets: [
       "Sanborn: 3 stories, 40 ft at the west office portion.",
       "Theatre features: stage at the east end with asbestos curtain; marquee on the north wall.",
+    ],
+    after1925: [
+      "Fox bought the Capitol and the Star around 1929.",
+      "The Capitol was damaged by a February 1952 fire in an adjacent building, later demolished. The site is now Capitol Park.",
     ],
     photoRefs: CAPITOL_PHOTOS,
   },

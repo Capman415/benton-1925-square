@@ -98,6 +98,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'How is Benton growing these days?', nextId: 'growth' },
         { label: 'What about the rivalry with West Frankfort?', nextId: 'rivalry' },
         { label: 'Who founded Benton?', nextId: 'founders' },
+        { label: 'What do the old records say about the Square?', nextId: 'square_founding' },
       ],
     },
     founders: {
@@ -141,6 +142,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Ask about something else', nextId: 'root' },
       ],
     },
+
+    square_founding: {
+      id: 'square_founding',
+      text: 'The old county histories say the center of the public square was marked by a stake at the root of a forked hickory tree. Walter S. Akin and John Ewing gave the town-site land. At the first sale of town lots, thirty-three lots brought $2,620.62 altogether—Lot 38, the one with a well, sold for $235. The first courthouse was only a small frame building, put up in 1841 for $539.50.',
+      choices: [
+        { label: 'Who founded Benton?', nextId: 'founders' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
   },
 
   saddler: {
@@ -151,6 +161,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Do farmers still bring horse teams in 1925?', nextId: 'teams' },
         { label: 'Are Model Ts hurting the harness trade?', nextId: 'cars' },
         { label: 'What’s the word from the county farms?', nextId: 'farms' },
+        { label: 'Tell me about your father’s shop', nextId: 'family' },
       ],
     },
     teams: {
@@ -176,6 +187,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Ask about something else', nextId: 'root' },
       ],
     },
+
+    family: {
+      id: 'family',
+      text: 'Father opened his little harness store in August 1855, at the urging of his friend Sam K. Casey, when Benton was just starting to grow. I was born in 1866, so that beginning is his story, not mine. Folks still tell that he was one of the few men around here who voted for Lincoln in 1860 and 1864, in a county that leaned Democratic. I do remember the fire of 1897: the store burned, a $40,000 loss with no insurance, and we rebuilt it covering practically a city block. I married Daisy Webster, daughter of the druggist Byron Webster, and later Carrie Layman, sister of Thomas J. Layman.',
+      choices: [
+        { label: 'Do farmers still bring horse teams in 1925?', nextId: 'teams' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
   },
 
   clerk: {
@@ -186,6 +206,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Tell me about the inside of the courthouse', nextId: 'interior' },
         { label: 'What records keep you busiest?', nextId: 'records' },
         { label: 'Who else works around the Square?', nextId: 'square' },
+        { label: 'How was this Square first laid out?', nextId: 'founding' },
       ],
     },
     interior: {
@@ -209,6 +230,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Sheriff Watkins keeps watch right across the steps, Mayor Lampley is often over on the north walk, and the attorneys have offices upstairs in First National Bank and the Ward Building.',
       choices: [
         { label: 'Ask about something else', nextId: 'root' },
+      ],
+    },
+
+    founding: {
+      id: 'founding',
+      text: 'The old records say the center of the public square was marked by a stake at the root of a forked hickory tree. The first town-lot sale brought $2,620.62 in all. The first courthouse was a small frame building, contracted for $539.50 and put up on the square in 1841. Court opened here on April 19, 1841. This brick courthouse came later, in 1874 and 1875.',
+      choices: [
+        { label: 'What records keep you busiest?', nextId: 'records' },
+        { label: 'Back to other topics', nextId: 'root' },
       ],
     },
   },
@@ -492,6 +522,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
         { label: 'What was it like being mayor?', nextId: 'mayor' },
         { label: 'What does your realty office handle?', nextId: 'realty' },
+        { label: 'What do the old lot records say?', nextId: 'lots' },
       ],
     },
     coal: {
@@ -524,6 +555,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     realty: {
       id: 'realty',
       text: 'S. C. D. Rea Realty, 301 Public Square. A few years back the sign read Rea Bros. Realty, “301 North Side Square.” We handle lots, houses, business property and insurance. If you’re looking to buy in Benton, you’ve come to the right corner.',
+      choices: [
+        { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+
+    lots: {
+      id: 'lots',
+      text: 'The old county history tells of Abraham Rea, an early settler here. At the first sale of town lots he bid on Lot 38, the one with a well, and it was struck off to him for $235. He put up a round log house, fourteen by sixteen feet, to keep a grocery—the first improvement in the town aside from the county buildings. I deal in lots myself, so I like that story, though the books do not say how our family lines connect.',
       choices: [
         { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -577,6 +617,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Tell me about the Benton State Bank', nextId: 'bank' },
         { label: 'What is upstairs in the Ward Building?', nextId: 'library' },
         { label: 'Who else has offices here?', nextId: 'tenants' },
+        { label: 'Tell me about your family and the bank', nextId: 'family' },
       ],
     },
     bank: {
@@ -604,6 +645,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
+
+    family: {
+      id: 'family',
+      text: 'My father, William R. Ward, and Captain C. Moore started the Exchange Bank of Ward and Moore, the first bank in Franklin County. Father was president of the Benton State Bank until he died in March 1905. My brother and I put up this Ward Building in honor of his memory. I married Terzie Kirkpatrick in 1905; her father, R. D. Kirkpatrick, served in the legislature. During the war the county Red Cross kept its headquarters room in the Benton State Bank. Across the Square, the First National Bank, with W. W. McFall as president, is the other big bank in town.',
+      choices: [
+        { label: 'Tell me about the Benton State Bank', nextId: 'bank' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
   },
 
   hart: {
@@ -614,6 +664,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'How did you come to the law?', nextId: 'law' },
         { label: 'Tell me about the coal business', nextId: 'coal' },
         { label: 'Tell me about the Hart Building', nextId: 'building' },
+        { label: 'Who were your neighbors in the law?', nextId: 'neighbors' },
       ],
     },
     law: {
@@ -637,6 +688,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     building: {
       id: 'building',
       text: 'A two-story brick block with three wide window bays upstairs and striped awnings—you can see it in the 1912 photograph. Nolen Mercantile kept its department store here. Mrs. Hart and I were among those who petitioned the city for a public library back in 1916, and I’m glad to see Benton has one now.',
+      choices: [
+        { label: 'How did you come to the law?', nextId: 'law' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+
+    neighbors: {
+      id: 'neighbors',
+      text: 'I read law under Daniel M. Browning, then went into the office of Browning and Cantrell until Mr. Browning became Commissioner of Indian Affairs. Later I practiced with W. S. Spiller until I was elected county judge in 1898. George Hickman read law in the Hart and Spiller office and afterward took up that practice. Payton Pope’s son-in-law, George Powers, worked for the Hart and Williams Coal Company. And I have served as counsel for the Benton State Bank, even while First National, under W. W. McFall, stands across on the North Side.',
       choices: [
         { label: 'How did you come to the law?', nextId: 'law' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -726,6 +786,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'What do you remember of the old Square?', nextId: 'olddays' },
         { label: 'What happened to the old wooden stores?', nextId: 'fire' },
         { label: 'What do you sell at Webster’s?', nextId: 'goods' },
+        { label: 'Were there other Websters in the drug trade?', nextId: 'byron' },
       ],
     },
     olddays: {
@@ -748,6 +809,15 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     goods: {
       id: 'goods',
       text: 'Drugs and sundries, of course, and fine stationery—Highland Linen and Crane’s Linen Lawn—and Parker pens, a fine gift for a graduate or a young fellow starting out.',
+      choices: [
+        { label: 'What do you remember of the old Square?', nextId: 'olddays' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+
+    byron: {
+      id: 'byron',
+      text: 'Before my own years on this corner, Byron Webster was known as a leading druggist of Benton and a veteran of the Civil War. His daughter Daisy married Charles A. Jackson of the saddlery on the South Side. The old photograph of the northwest corner shows Webster’s Drug Store looking out over the unpaved Square.',
       choices: [
         { label: 'What do you remember of the old Square?', nextId: 'olddays' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -1007,6 +1077,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       choices: [
         { label: 'Have you always practiced here?', nextId: 'office' },
         { label: 'Have you held public office?', nextId: 'office_held' },
+        { label: 'Who are your people here in Benton?', nextId: 'family' },
       ],
     },
     office: {
@@ -1025,7 +1096,16 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
+    family: {
+      id: 'family',
+      text: 'My mother was Florence Pope, daughter of Benjamin Pope. I read law in the office of Flannigan and Cantrell. I married Elfie Harrison. William Spiller married Ella Harrison, so the Spillers and I are connected through the Harrison family.',
+      choices: [
+        { label: 'Have you held public office?', nextId: 'office_held' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
   },
+
   browning: {
     root: {
       id: 'root',
@@ -1033,6 +1113,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       choices: [
         { label: 'What do you sell?', nextId: 'stock' },
         { label: 'Who used to have offices upstairs?', nextId: 'upstairs' },
+        { label: 'What do old-timers say about the Brownings?', nextId: 'oldtimers' },
       ],
     },
     stock: {
@@ -1051,7 +1132,16 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
+    oldtimers: {
+      id: 'oldtimers',
+      text: 'Old-timers say William R. Browning kept the first hotel in Benton, and a meal cost ten cents—twenty-five cents for supper, lodging, and breakfast. They also say Levi Browning, back in the 1840s, made trips to St. Louis on horseback and hauled goods home by ox team. Those are old stories of the Browning name, from long before this book store.',
+      choices: [
+        { label: 'What do you sell?', nextId: 'stock' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
   },
+
   woolworth_shopper: {
     root: {
       id: 'root',
@@ -1111,6 +1201,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       choices: [
         { label: 'What’s the courthouse like inside?', nextId: 'court' },
         { label: 'How has coal changed the county?', nextId: 'coal' },
+        { label: 'What old stories do folks tell about the Square?', nextId: 'stories' },
       ],
     },
     court: {
@@ -1126,6 +1217,14 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Franklin County used to be mostly farm country. Then the shaft mines came—Orient, Old Ben, Zeigler—and miners and their families came in by the hundreds. Now on a Saturday the Square is full of both.',
       choices: [
         { label: 'What’s the courthouse like inside?', nextId: 'court' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    stories: {
+      id: 'stories',
+      text: 'Old-timers say the first locomotive, the “General Gibson,” came into Benton on September 23, 1879. I was here myself on Decoration Day, May 30, 1920, when Private Walter Z. Baker lay in state in the courthouse yard. At a quarter past two, the veterans and the Benton Concert Band formed up right here on the Square.',
+      choices: [
+        { label: 'How has coal changed the county?', nextId: 'coal' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },

@@ -294,6 +294,45 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   .dialogue h2 { font-size: 1.05rem; }
 }
 
+
+/* Collapsed later-history note at the bottom of selected building cards */
+.after-1925 {
+  margin: 0.75rem 0 0;
+  border: 1px solid #c8b48a;
+  background: #fbf4e3;
+  color: #4a3418;
+}
+.after-1925 summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.38rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #4a3418;
+  background: #efe1bf;
+}
+.after-1925 summary::-webkit-details-marker { display: none; }
+.after-1925 summary::before {
+  content: '▸';
+  display: inline-block;
+  width: 0.9rem;
+  color: #8a6a32;
+}
+.after-1925[open] summary::before { content: '▾'; }
+.after-1925 ul {
+  margin: 0;
+  padding: 0.4rem 0.7rem 0.5rem 1.45rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #4a3c28;
+}
+.after-1925 li { margin: 0.18rem 0; }
+@media (max-width: 600px) {
+  .after-1925 summary { font-size: 0.78rem; padding: 0.36rem 0.55rem; }
+  .after-1925 ul { font-size: 0.76rem; }
+}
+
 /* Community submission link at the bottom of every building info card */
 .submit-memory {
   margin: 0.9rem 0 0;
