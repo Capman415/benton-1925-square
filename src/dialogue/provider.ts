@@ -343,7 +343,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     rivalry: {
       id: 'rivalry',
-      text: 'Our Benton High “Red Devils”—the Maroon and White—beat West Frankfort 9–6 on Thanksgiving ’24 even with Capt. R. Z. Hickman out! Carmi “Cat” Ross scored all nine points with a field goal and a late touchdown. Then in March ’25 Frankfort edged us 13–10 in the district basketball final—closest game you ever saw!',
+      text: 'Our Benton High “Red Devils”—the Maroon and White—beat West Frankfort 9–6 on Thanksgiving ’24 even with Capt. R. Z. Hickman out! Carmi “Cat” Ross scored all nine points with a field goal and a late touchdown. Then in March ’25 Frankfort edged us 13–10 in the district basketball final—closest game you ever saw! And last Christmas Day a fire hit J. E. Pope’s shoe store—the papers said it started from an oil stove.',
       choices: [
         { label: 'Tell me about our track & regional heroes', nextId: 'heroes' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -379,7 +379,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     gossip: {
       id: 'gossip',
-      text: 'Everybody’s talking about two things at the counter: who’s buying a new radio set to pull in Chicago jazz, and whether Florida land prices can really keep climbing forever. Back in April the whole town turned out for Woolworth’s grand opening over at 504 West Side Square—orchestra music and balloons for every kid. Oh—and the young folks all gather here before walking down to the Capitol Theatre.',
+      text: 'Everybody’s talking about two things at the counter: who’s buying a new radio set to pull in Chicago jazz, and whether Florida land prices can really keep climbing forever. Back in April the whole town turned out for Woolworth’s grand opening over at 504 West Side Square—orchestra music and balloons for every kid. Oh—and the young folks all gather here before walking down to the Capitol Theatre. We still hand out Wampole’s ink blotters stamped “Abney Drug Company / N.E. Cor. Square / Benton, Illinois.”',
       choices: [
         { label: 'Tell me about travelers passing through', nextId: 'travelers' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -422,7 +422,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     books: {
       id: 'books',
-      text: 'New books and periodicals keep coming in, and the children especially love Saturday afternoons. Farmers\' wives stop in after market, and the high school students come by for their lessons. Every shelf we fill feels like a small victory.',
+      text: 'We opened with about three thousand books, and new books and periodicals keep coming in. The children especially love Saturday afternoons. Farmers\' wives stop in after market, and the high school students come by for their lessons. Every shelf we fill feels like a small victory.',
       choices: [
         { label: 'When did the library open?', nextId: 'opened' },
         { label: 'What\'s it like on this corner?', nextId: 'corner' },
@@ -459,7 +459,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     patients: {
       id: 'patients',
-      text: 'Mostly Franklin County mining and farming families\u2014a miner hurt at the shaft, a farmhand with a broken arm, mothers bringing in sick children. The Evening News often mentions folks recovering "at the Moore hospital."',
+      text: 'Mostly Franklin County mining and farming families\u2014a miner hurt at the shaft, a farmhand with a broken arm, mothers bringing in sick children. Since 1923 I have treated a good many injured miners from the Black Star Coal Company mine at Logan, and when their insurance carrier went under this summer I was still owed $999.40 for that care. And on March 18th, when the tornado filled West Frankfort’s Union Hospital, the overflow of injured was brought up here to the sixth floor. The Evening News often mentions folks recovering "at the Moore hospital."',
       choices: [
         { label: 'A hospital on the sixth floor?', nextId: 'floor' },
         { label: 'How long have you been here?', nextId: 'history' },
@@ -554,7 +554,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     realty: {
       id: 'realty',
-      text: 'S. C. D. Rea Realty, 301 Public Square. A few years back the sign read Rea Bros. Realty, “301 North Side Square.” We handle lots, houses, business property and insurance. If you’re looking to buy in Benton, you’ve come to the right corner.',
+      text: 'S. C. D. Rea Realty, 301 Public Square. A few years back the sign read Rea Bros. Realty, “301 North Side Square.” We handle lots, houses, business property and insurance. I founded the business in 1911. If you’re looking to buy in Benton, you’ve come to the right corner.',
       choices: [
         { label: 'Tell me about these brick business blocks', nextId: 'blocks' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -630,7 +630,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     library: {
       id: 'library',
-      text: 'Benton’s first Public Library opened upstairs here on August 15th, 1924, in rooms 27 to 29, with Miss Helen S. Dickson as librarian. You’ll see her about the building. It pleases me to see children and grown folks climbing those stairs for books.',
+      text: 'Benton’s first Public Library opened upstairs here on August 15th, 1924, in rooms 27 to 29, with Miss Helen S. Dickson as librarian and about three thousand books on the shelves. You’ll see her about the building. It pleases me to see children and grown folks climbing those stairs for books.',
       choices: [
         { label: 'Who else has offices here?', nextId: 'tenants' },
         { label: 'Tell me about the Benton State Bank', nextId: 'bank' },
@@ -639,7 +639,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     tenants: {
       id: 'tenants',
-      text: 'Lawyers, abstract companies, insurance men—the Ward Building has housed plenty of them over the years. The American Legion Auxiliary keeps a club room here too. And J. V. Walker & Sons, the clothiers, were in the Ward Building back in 1922; you’ll find them just west of here on the South Side now.',
+      text: 'Lawyers, abstract companies, insurance men—the Ward Building has housed plenty of them over the years. The American Legion Auxiliary keeps a club room here too—the Legion Women’s Auxiliary was organized in that club room on February 7th, 1921. And J. V. Walker & Sons, the clothiers, were in the Ward Building back in 1922; you’ll find them just west of here on the South Side now.',
       choices: [
         { label: 'What is upstairs in the Ward Building?', nextId: 'library' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -648,7 +648,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
 
     family: {
       id: 'family',
-      text: 'My father, William R. Ward, and Captain C. Moore started the Exchange Bank of Ward and Moore, the first bank in Franklin County. Father was president of the Benton State Bank until he died in March 1905. My brother and I put up this Ward Building in honor of his memory. I married Terzie Kirkpatrick in 1905; her father, R. D. Kirkpatrick, served in the legislature. During the war the county Red Cross kept its headquarters room in the Benton State Bank. Across the Square, the First National Bank, with W. W. McFall as president, is the other big bank in town.',
+      text: 'My father, William R. Ward, and Captain C. Moore started the Exchange Bank of Ward and Moore, the first bank in Franklin County. Father was president of the Benton State Bank until he died in March 1905. My brother and I put up this Ward Building in honor of his memory. I married Terzie Kirkpatrick in 1905; her father, R. D. Kirkpatrick, served in the legislature. During the war the county Red Cross kept its headquarters room in the Benton State Bank. Across the Square, the First National Bank is the other big bank in town. W. W. McFall was its president for years, until he died in December 1922.',
       choices: [
         { label: 'Tell me about the Benton State Bank', nextId: 'bank' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -696,7 +696,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
 
     neighbors: {
       id: 'neighbors',
-      text: 'I read law under Daniel M. Browning, then went into the office of Browning and Cantrell until Mr. Browning became Commissioner of Indian Affairs. Later I practiced with W. S. Spiller until I was elected county judge in 1898. George Hickman read law in the Hart and Spiller office and afterward took up that practice. Payton Pope’s son-in-law, George Powers, worked for the Hart and Williams Coal Company. And I have served as counsel for the Benton State Bank, even while First National, under W. W. McFall, stands across on the North Side.',
+      text: 'I read law under Daniel M. Browning, then went into the office of Browning and Cantrell until Mr. Browning became Commissioner of Indian Affairs. Later I practiced with W. S. Spiller until I was elected county judge in 1898. George Hickman read law in the Hart and Spiller office and afterward took up that practice. Payton Pope’s son-in-law, George Powers, worked for the Hart and Williams Coal Company. And I have served as counsel for the Benton State Bank, even while First National stands across on the North Side. W. W. McFall was president of First National for years, until he died in December 1922.',
       choices: [
         { label: 'How did you come to the law?', nextId: 'law' },
         { label: 'Back to other topics', nextId: 'root' },
@@ -724,7 +724,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     saturday: {
       id: 'saturday',
-      text: 'Saturday is the day. The miners come in from the shafts with their pay, and the South Side fills up—clothing, shoes, candy, jewelry, all along this walk. George McReynolds sells men’s and boys’ clothing down the block, and there’s plenty of trade for everybody.',
+      text: 'Saturday is the day. The miners come in from the shafts with their pay, and the South Side fills up—clothing, shoes, candy, jewelry, all along this walk. George McReynolds sells men’s and boys’ clothing down the block, and Cline-Vick Drug, the Rexall store, opened on this South Side last year, in 1924. There’s plenty of trade for everybody.',
       choices: [
         { label: 'What are men wearing in 1925?', nextId: 'fashion' },
         { label: 'Where was your store before?', nextId: 'history' },
@@ -1118,7 +1118,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     stock: {
       id: 'stock',
-      text: 'Books, school supplies, magazines, fine stationery, and Spaulding athletic goods. The school yearbooks have carried our advertisement for years—“We all go there,” the 1919 Scarab said.',
+      text: 'Books, school supplies, magazines, fine stationery, and Spaulding athletic goods—general, news, educational, juvenile, and gift books. The Publishers’ Weekly directory lists us as Benton’s only bookstore. The school yearbooks have carried our advertisement for years—“We all go there,” the 1919 Scarab said.',
       choices: [
         { label: 'Who used to have offices upstairs?', nextId: 'upstairs' },
         { label: 'Back to other topics', nextId: 'root' },

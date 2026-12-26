@@ -373,6 +373,10 @@ export const BUILDINGS: BuildingSpec[] = [
       "1920–21: Rea Bros. Realty Co., Real Estate & General Insurance, 301 North Side Square.",
       "1926–29: S. C. D. Rea Realty, 301 Public Square.",
       "1920 War History: Rea Bros. Realty was in the “old quarters of the First National Bank” (Baird & Frier p. 327).",
+      "Founded in 1911 by S. C. D. Rea (S. C. D. Rea & Sons agency history).",
+    ],
+    after1925: [
+      "The agency S. C. D. Rea founded in 1911 continued as a four-generation family business, later S. C. D. Rea & Son and S. C. D. Rea & Sons.",
     ],
     photoRefs: REA_REALTY_PHOTOS,
   }),
@@ -382,14 +386,16 @@ export const BUILDINGS: BuildingSpec[] = [
     x0: 25.6, x1: 74.5, stories: 6, height: 78, material: 'fireproof', depth: 86,
     occupancy: 'Bank Bldg. Built 1919. Fireproof. Brick walls, reinforced concrete frame.',
     business: 'First National Bank',
-    businessNote: 'The First National Bank of Benton opened for business on April 17, 1902; W. W. McFall, its first vice-president, was president from 1912. Its six-story fireproof bank and office building was erected in 1918–20 on the lot of the old “White Row,” and the 1920 county history called it “the highest and best building in Southern Illinois.” It had 45 office suites (nine per floor) on its five upper floors, elevator service, and a banking room with brown mahogany woodwork, a marble floor and a concrete-and-steel vault with an 8½-ton door. A Western Union office and a cigar stand sat in the lobby, and the ground floor included a restaurant room 20 × 90 ft. Moore Hospital, Benton’s first official hospital, opened on the sixth floor in 1920 and ran there until 1926, when Dr. John Beverly Moore moved it to a standalone hospital on North Main Street. In 1925 the September Sanborn map (Sheet 2) numbers the building 204–205 Public Square; 207 Public Square is its later address in the 1948 City Directory. The First National Bank of Benton (Charter #6136) closed in 1930, In 1925 it was the First National Bank Building; it was renamed the Wood Building only later, sometime after 1935 and by 1945 (the 1935 Scarab still calls it the First National Bank Building, while the 1945 Scarab lists the same tenant in the Wood Building). The 1991 Sesquicentennial book shows it in the 1920s draped in bunting for a special occasion, with Model Ts parked nose-in around the Square; the caption notes “the square was beset by traffic problems in those days too.” A later postcard is labeled “WOOD BLD’G BENTON, ILL.” and the 1948 City Directory lists it as 207 Public Square, Wood Building (formerly First National Bank Building). 1920 Scarab: First National Bank capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources over $1,600,000.',
+    businessNote: 'The First National Bank of Benton opened for business on April 17, 1902; W. W. McFall, its first vice-president, was president from 1912 until his death on December 22, 1922. Its six-story fireproof bank and office building was erected in 1918–20 on the lot of the old “White Row,” and the 1920 county history called it “the highest and best building in Southern Illinois.” It had 45 office suites (nine per floor) on its five upper floors, elevator service, and a banking room with brown mahogany woodwork, a marble floor and a concrete-and-steel vault with an 8½-ton door. A Western Union office and a cigar stand sat in the lobby, and the ground floor included a restaurant room 20 × 90 ft. Moore Hospital, Benton’s first official hospital, opened on the sixth floor in 1920 and ran there until 1926, when Dr. John Beverly Moore moved it to a standalone hospital on North Main Street. In 1925 the September Sanborn map (Sheet 2) numbers the building 204–205 Public Square; 207 Public Square is its later address in the 1948 City Directory. The First National Bank of Benton (Charter #6136) closed in 1930, In 1925 it was the First National Bank Building; it was renamed the Wood Building only later, sometime after 1935 and by 1945 (the 1935 Scarab still calls it the First National Bank Building, while the 1945 Scarab lists the same tenant in the Wood Building). The 1991 Sesquicentennial book shows it in the 1920s draped in bunting for a special occasion, with Model Ts parked nose-in around the Square; the caption notes “the square was beset by traffic problems in those days too.” A later postcard is labeled “WOOD BLD’G BENTON, ILL.” and the 1948 City Directory lists it as 207 Public Square, Wood Building (formerly First National Bank Building). 1920 Scarab: First National Bank capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources over $1,600,000.',
     evidence: 'A', sign: 'FIRST NATIONAL BANK', awning: true, canopy: false, brick: 0x5a322c,
     notes: 'Tallest building on the square. Six stories, four bays of paired windows, classical stone ground floor, dentilled cornice, and a light-brick east side wall. The 1920 Scarab ads and the 1925 Scarab and Benton Evening News name the lawyers, doctors, dentists, shops and the Moonlight Cafe that kept offices in the building (see roster).',
     businessBullets: [
-      "Founding & leadership: First National Bank of Benton opened April 17, 1902; W. W. McFall (first vice-president) served as president from 1912. 1920 Scarab: capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources exceeded $1,600,000.",
+      "Founding & leadership: First National Bank of Benton opened April 17, 1902; W. W. McFall (first vice-president) served as president from 1912 until his death on December 22, 1922 (Daily American, Dec. 28, 1922). 1920 Scarab: capital, surplus and undivided profits $250,000; W. W. McFall, president; Geo. A. Powers, cashier. 1925 resources exceeded $1,600,000.",
       "Building (1918–20): six-story fireproof bank and office building erected on the lot of the old “White Row”—called “the highest and best building in Southern Illinois” in the 1920 county history.",
       "Interior features: 45 office suites (nine per floor) on five upper floors, elevator service, banking room with brown mahogany woodwork, marble floor, concrete-and-steel vault with an 8½-ton door and triple time lock, lobby Western Union office and cigar stand, plus a 20 × 90 ft ground-floor restaurant room.",
       "Moore Hospital: Benton’s first official hospital opened on the sixth floor in 1920 and ran there until 1926, when Dr. John Beverly Moore moved it to a standalone hospital on North Main Street.",
+      "March 18, 1925 Tri-State Tornado: when West Frankfort’s Union Hospital reached capacity, overflow casualties were brought to Moore Hospital on the sixth floor (America’s Deadliest Twister: The Tri-State Tornado of 1925).",
+      "Logan miners: from 1923 to July 1, 1925, Dr. John Beverly Moore treated injured employees of the Black Star Coal Co. mine at Logan, Illinois, at the request of its workers’ compensation carrier; when the carrier became insolvent about July 1, 1925, he was owed $999.40 (Moore v. Black Star Coal Co., 249 Ill. App. 313).",
       "Name & address verification: September 1925 Sanborn (Sheet 2) numbers it 204–205 Public Square (207 Public Square in the 1948 City Directory). Charter #6136 closed in 1930; renamed the Wood Building only after 1935 and by 1945 (1935 Scarab still says First National Bank Building; 1945 Scarab and 1948 Directory say Wood Building).",
       "Archival photo: 1991 Sesquicentennial book shows it in the 1920s draped in bunting with Model Ts parked nose-in around the Square (“the square was beset by traffic problems in those days too”).",
       "1920 War History: the six-story fireproof building had a 19-ft ground floor and a 50 × 90 ft bank room. By 1920 the bank reported $100,000 capital, $100,000 surplus, and $1,375,196.62 in resources (Baird & Frier pp. 288–289).",
@@ -401,12 +407,13 @@ export const BUILDINGS: BuildingSpec[] = [
     ],
     after1925: [
       "Moore Hospital remained on the sixth floor until 1926, when Dr. John Beverly Moore moved it to North Main Street.",
-      "The national-bank charter closed in 1930. The building was renamed the Wood Building only after 1935 and by 1945.",
+      "The First National Bank failed to open on November 28, 1930, with about $2,000,000 in resources; G. C. Cantrell was president and George A. Powers cashier. The closing temporarily left Benton, a city of about 8,000, without a bank (Belleville News-Democrat, Nov. 28, 1930).",
+      "The building was renamed the Wood Building only after 1935 and by 1945.",
       "The building was restored in 2006–2009.",
     ],
     tenantSource: 'Sources: 1925 Scarab and 1925 Benton Evening News for tenants confirmed in 1925; 1920 Scarab (plus the 1923 Moonlight Cafe ad) for earlier listings. Entries marked “(1920 listing)” are documented only in 1920 and are not confirmed for 1925. Suite numbers are given only where the source printed them.',
     tenants: [
-      { name: 'First National Bank', detail: 'Ground floor · Banking rooms; capital, surplus & undivided profits $250,000. Opened April 17, 1902; W. W. McFall, president from 1912', source: '1920 Scarab; 1920 Franklin County War History' },
+      { name: 'First National Bank', detail: 'Ground floor · Banking rooms; capital, surplus & undivided profits $250,000. Opened April 17, 1902; W. W. McFall, president from 1912 until his death on December 22, 1922', source: '1920 Scarab; 1920 Franklin County War History; Daily American, Dec. 28, 1922' },
       { name: 'Moonlight Cafe', detail: 'Probably the ground floor in 1925 (in the building in 1920, 1921 and 1923 ads; still operating in Benton in March 1925, but its 1925 location in this building is probable, not proven) · Zougles Bros., props.; “The Best and Most Sanitary Place in Southern Illinois.” Opened January 1920 by Theodore Zougles, a Greek immigrant from Argos who had served four years in the Greek army; still operating in 1925', source: '1920 & 1923 Scarab; 1920 Franklin County War History; 1925 Benton Evening News' },
       { name: 'Moore Hospital', detail: 'Sixth floor · Benton’s first official hospital, opened 1920 by Dr. John Beverly Moore Jr. and his brothers; still operating here in 1925 and moved to North Main Street in 1926', source: 'Franklin Hospital history; 1925 Benton Evening News' },
       { name: 'J. A. Logan, Attorney', detail: 'Suite 210', source: '1925 Scarab' },
@@ -458,6 +465,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Earlier yearbook ads: 1917–1919 ads place McFall Hardware Co. on the North Side Square promoting “EDISON’S New Diamond Disc Machine — Music’s Recreation” (1916 ad: hardware, furniture, rugs, household furnishings; 1920 ad gives North Main Street).",
       "Verification: North side verified in 1924; exact door not printed, so placement on 202 is tentative.",
       "1897: W. W. McFall went into general hardware and implements and incorporated the McFall Hardware Company, with McFall as president and A. L. Eskew as vice-president and general manager — called the largest of its kind in Franklin County (Smith, 1912, Vol. III, p. 1323).",
+      "Founder: W. W. McFall died December 22, 1922 (Daily American, Dec. 28, 1922). The store kept the McFall Hardware Co. name in its 1924 and 1925 Scarab ads.",
       "North-side block: the 1918 county history places the McFall Hardware brick block on the north side, about 1894 (Aiken pp. 89, 91).",
     ],
     photoRefs: MCFALL_HARDWARE_PHOTOS,
@@ -482,6 +490,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925 & 1927 Scarab: “Abney Drug Co., N. E. Cor. Square, Phone 715.”",
       "Signage & scope: only “Abney Drug Co. / N. E. Cor. Square / Phone 715” is documented for 1925; no source names its owner or pharmacist, and none mentions a soda fountain or Kodak counter there.",
       "Neighboring NE corner business: Lovan & Williams Barber Shop also advertised the northeast corner alongside Abney Drug in 1925.",
+      "Advertising blotters: surviving Wampole’s ink blotters are imprinted “Abney Drug Company / N.E. Cor. Square / Benton, Illinois.”",
       "Later & earlier records: 1948 directory lists the Martin Building with Abney Drug Co. at 101 Public Square; an early scrapbook photo shows a canvas-topped cafe on this corner run by Louie Martin’s parents with 25-cent steak on the bill of fare.",
     ],
   }),
@@ -526,6 +535,12 @@ export const BUILDINGS: BuildingSpec[] = [
       "History: G. E. Browning (born 1878) was one partner; partnership formed between 1920 and 1925 and sold in August 1928 to W. W. Drake.",
       "Verification: exact northwest-corner door is uncertain.",
     ],
+    after1925: [
+      "Sold to W. W. Drake in August 1928, becoming Drake Funeral Home.",
+      "Lowell Hobbs joined in 1938, and the firm became Drake-Hobbs Funeral Home.",
+      "Charles M. Johnson Jr. bought the Drake interest in 1963, and it became Hobbs-Johnson Funeral Home.",
+      "Pate Funeral Home took over the business in December 2015.",
+    ],
   }),
   west({
     id: 'w503', address: '503 Public Square', title: 'Christy’s / 503', z0: -118.6, z1: -98.4,
@@ -569,6 +584,7 @@ export const BUILDINGS: BuildingSpec[] = [
     notes: 'Blue Sanborn strip at the front; iron posts inside.',
     businessBullets: [
       "June 1925 Benton Evening News ad: “J. L. BROWNING’S BOOK STORE — Browning Bldg., W. Side Square.”",
+      "1925 Publishers’ Weekly directory: lists “Browning’s Book Store (J. L. Browning)” as Benton’s only bookstore, under General, News, Educational, Juvenile, and Gift.",
       "Earlier yearbook ads: 1917–1918 ads list “Browning’s Book Store — West Side Square — School Supplies, Magazines, Fine Stationery, Spaulding Athletic Goods”; 1919 Scarab adds “WE ALL GO THERE.”",
       "Verification: West side verified; exact Sanborn number of the Browning Building is not stated, so placement at 505 (the wide west-side front with iron posts) is tentative.",
       "Browning corner: the 1920 War History associates Thomas S. Browning with the Levi Browning Building, the “old Browning corner” (Baird & Frier p. 327).",
@@ -652,7 +668,8 @@ export const BUILDINGS: BuildingSpec[] = [
       "Nearby cafes: Aiken’s 1918 history names Allen’s cafe on East Street and Jed’s cafe in the McCreery block, on the southeast corner, as leading cafes near the Hudson Hotel.",
     ],
     after1925: [
-      "A Benton News photograph of March 11, 1950, shows the ruins after fire destroyed the 72-room hotel.",
+      "A three-building fire on March 10, 1950, destroyed the 72-room Hudson Hotel; firefighters battled it for nine hours, and two guests died (The Bend Bulletin, Mar. 10, 1950, p. 6).",
+      "A Benton News photograph of March 11, 1950, shows the ruins afterward.",
     ],
     noteBullets: [
       "Only 3-story row on the east side north of East Main.",
@@ -665,6 +682,10 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'Hudson Hotel Building', businessNote: 'Part of the 3-story Hudson Hotel block.',
     evidence: 'B', sign: 'HUDSON HOTEL', awning: true, canopy: false, brick: 0x74382e,
     notes: '3 stories, 40 ft.',
+    after1925: [
+      "A three-building fire on March 10, 1950, destroyed the 72-room Hudson Hotel; firefighters battled it for nine hours, and two guests died (The Bend Bulletin, Mar. 10, 1950, p. 6).",
+      "A Benton News photograph of March 11, 1950, shows the ruins afterward.",
+    ],
   }),
   east({
     id: 'e1205', address: '1205 Public Square', title: 'Pope’s shoes / Hudson Hotel', z0: -138.8, z1: -118.3,
@@ -676,6 +697,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925 Scarab ad: “POPE’S — ‘We Fit Feet’ — The Place To Buy GOOD SHOES — Hudson Hotel Bldg., East Side Sq.”",
       "April 1925 Benton Evening News: also places “J. Pope’s Shoe Store” in the Hudson Hotel Building.",
       "Verification: building verified; which Hudson Hotel storefront is not stated.",
+      "Christmas Day 1924: wire reports say a fire believed to have started from an oil stove destroyed a business block on East Main Street in Benton, hitting the J. E. Pope shoe store, the Central Illinois Public Service office, Crista Ladies Wear, and H. A. Vise grocery (Quincy Daily Herald, Dec. 26, 1924; Murphysboro Daily Independent, Dec. 27, 1924). Those reports name East Main Street rather than the Public Square.",
     ],
   }),
   east({
@@ -739,7 +761,10 @@ export const BUILDINGS: BuildingSpec[] = [
       "1920 standing: $50,000 capital in 1918; resources of $1,119,524.07 on June 30, 1920 (Baird & Frier p. 293; Aiken p. 90).",
     ],
     after1925: [
-      "The Benton State Bank failed on October 19, 1929, and was placed in receivership on May 5, 1932.",
+      "Which east-side bank occupied 1103 and which occupied 1106 is still unconfirmed, so these later fates are not assigned to a specific front.",
+      "Mercantile Bank & Trust Co. closed on September 30, 1927 (People v. Ohle, 345 Ill. 405).",
+      "Benton State Bank became insolvent after its president, Robert R. Ward, died on October 19, 1929; its liabilities exceeded $1,000,000 (Branhorst v. Stamper, 271 Ill. App. 296).",
+      "The successor Illinois Bank & Trust Co. operated from March 21 to September 24, 1930.",
     ],
     photoRefs: MERCANTILE_BANK_PHOTOS,
   }),
@@ -763,6 +788,12 @@ export const BUILDINGS: BuildingSpec[] = [
     business: 'Bank', businessNote: 'Sanborn labels a bank; 1925 name not confirmed.',
     evidence: 'C', sign: 'BANK', awning: false, canopy: false, brick: 0x6a3c30,
     notes: '2-story bank front.',
+    after1925: [
+      "Which east-side bank occupied 1103 and which occupied 1106 is still unconfirmed, so these later fates are not assigned to a specific front.",
+      "Mercantile Bank & Trust Co. closed on September 30, 1927 (People v. Ohle, 345 Ill. 405).",
+      "Benton State Bank became insolvent after its president, Robert R. Ward, died on October 19, 1929; its liabilities exceeded $1,000,000 (Branhorst v. Stamper, 271 Ill. App. 296).",
+      "The successor Illinois Bank & Trust Co. operated from March 21 to September 24, 1930.",
+    ],
   }),
   east({
     id: 'e1102', address: '1102 Public Square', title: 'Stegmeyer-Woolard Drug', z0: 112.9, z1: 131.8,
@@ -869,6 +900,9 @@ export const BUILDINGS: BuildingSpec[] = [
       "1925–26: J. V. Walker & Sons — men’s clothing, South Side Square, Phone 374.",
       "Earlier location: Walker was in the Ward Building in 1922.",
     ],
+    after1925: [
+      "The final J. V. Walker & Sons stores, in Benton, Marion, and Herrin, were liquidated and closed on January 20, 1979 (Marion Daily Republican, Jan. 11, 1979).",
+    ],
     photoRefs: SOUTH_MAIN_PHOTOS,
   }),
   south({
@@ -893,7 +927,8 @@ export const BUILDINGS: BuildingSpec[] = [
     notes: '3 stories, 50 ft. Matched to 1912 Prospects of Franklin County street photo: carved WARD BUILDING limestone band above storefronts, round 3rd-floor bullseye window, wide Chicago-style window bays, and corbeled brick cornice.', depth: 92,
     businessBullets: [
       "Landmark scale: largest building on the Public Square (3 stories, 50 ft tall).",
-      "Benton Public Library: Benton’s first Public Library opened upstairs in rooms 27–29 on August 15, 1924, under librarian Miss Helen S. Dickson.",
+      "Benton Public Library: Benton’s first Public Library opened upstairs in rooms 27–29 on August 15, 1924, under librarian Miss Helen S. Dickson, with about 3,000 books.",
+      "American Legion Women’s Auxiliary: organized in the Ward Building club room on February 7, 1921.",
       "Upstairs offices (1916–1920 yearbooks): housed numerous lawyers, abstract companies (including Franklin County Abstract Co., Room 33), and a dentist.",
       "Later directory: 1948 directory lists the Ward Building at 904–906 Public Square with the Masonic Temple upstairs.",
       "Library lease: the library board leased Rooms 27–29 in January 1924; the library opened to the public on August 15, 1924.",
@@ -902,7 +937,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "First brick stores: Aiken (1918) calls Moore & Moore, built by John J. St. Clair on the south side, the first brick store on the Square, dated 1870. Goodspeed (1887, pp. 409–410) says the first brick business houses were the St. Clair & Cantrell block on the north side and the Ward & Moore block on the south side, both built in 1869.",
     ],
     after1925: [
-      "The public library later moved from Rooms 27–29 to the Cleveland home, which burned in 1955.",
+      "The public library later left Rooms 27–29 for 502 S. Main Street, where the new library was dedicated on September 20, 1930. The Cleveland home that housed it later burned in 1955.",
       "The 1948 directory lists the Masonic Temple upstairs in the Ward Building.",
     ],
     noteBullets: [
@@ -933,6 +968,11 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "1925 Scarab: “Dr. C. N. Stilley, Dentist, Located at Cline-Vick Drug Store, So. Side Square.”",
       "Verification: South side verified; exact door not printed (the 905–906 front previously had no sign; placement tentative).",
+      "Opening: the Cline-Vick chain added its Benton store in 1924.",
+    ],
+    after1925: [
+      "Charles Leich & Co. bought the Illinois Cline-Vick stores for $183,781.61, and they passed to H. A. Woods, Inc. in March 1929 (Charles Leich & Co. v. United States, 210 F.2d 901).",
+      "On August 15, 1931, the stores were resold to a new Cline-Vick corporation.",
     ],
     photoRefs: WARD_BLOCK_PHOTOS,
   }),
@@ -992,8 +1032,10 @@ export const BUILDINGS: BuildingSpec[] = [
       "Theatre features: stage at the east end with asbestos curtain; marquee on the north wall.",
     ],
     after1925: [
-      "Fox bought the Capitol and the Star around 1929.",
-      "The Capitol was damaged by a February 1952 fire in an adjacent building, later demolished. The site is now Capitol Park.",
+      "Reid, Yemm & Hayes sold their theatre chain, including the Capitol, to Fox West Coast on October 26, 1929, for $1.5 million.",
+      "The 1951 Film Daily Yearbook lists the Capitol with 1,160 seats.",
+      "During the January 25, 1952 Ward Building fire, the Capitol suffered heavy smoke and water damage and its electric sign was destroyed, but a firewall saved the auditorium. The theatre closed on February 27, 1952, for remodeling.",
+      "The Capitol was later demolished. The site is now Capitol Park.",
     ],
     photoRefs: CAPITOL_PHOTOS,
   },
