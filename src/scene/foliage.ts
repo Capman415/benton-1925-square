@@ -109,8 +109,7 @@ export function courthouseLawnTexture(o: LawnOptions): THREE.CanvasTexture {
     [0, W, D - lw, D],
     [0, lw, lw, D - lw],
     [W - lw, W, lw, D - lw],
-    [-4 - o.lawnWest, 4 - o.lawnWest, 0, D], // N–S entrance walk
-    [0, W, 4 - o.lawnNorth, 12 - o.lawnNorth], // E–W entrance walk
+    [-4 - o.lawnWest, 4 - o.lawnWest, 0, D], // N–S entrance walk (north & south entries only)
   ];
   const distToWalks = (x: number, z: number): number => {
     let best = 1e9;
@@ -713,7 +712,7 @@ function insideOutline(x: number, z: number): boolean {
  * Every piece of lawn foliage must sit strictly on grass. Concrete surfaces on and around
  * the courthouse lawn:
  *  - the raised perimeter sidewalk ring around the lawn (LW = 6 ft),
- *  - the N–S entrance walk (x −4..4) and the E–W entrance walk (z 4..12),
+ *  - the N–S entrance walk (x −4..4) to the north & south hallway doors (no east/west lawn walks),
  *  - the storefront sidewalks (well outside the lawn).
  * TREE_CLEARANCE: trunk / mulch-ring outer edge stays ≥ 6 ft from any concrete.
  * PLANT_CLEARANCE: shrub / tuft outer edge stays ≥ 3 ft from any concrete.
@@ -736,7 +735,6 @@ function concreteRects(): Rect[] {
     [lW, lW + P, lN, lS],
     [lE - P, lE, lN, lS],
     [-4, 4, lN, lS],
-    [lW, lE, 4, 12],
   ];
 }
 
@@ -823,9 +821,8 @@ export function buildLawnLandscaping(
       if (insideOutline(x, z)) continue;
       const d = distToOutline(x, z);
       if (d < 1.6 || d > 4.2) continue;
-      // keep entrance walks clear: N–S walk |x|<4, E–W walk 4<z<12
+      // keep the north & south entrance walks clear: N–S walk |x|<4
       if (Math.abs(x) < 6.5) continue;
-      if (z > 1.5 && z < 14.5) continue;
       if (rnd() < 0.45) continue;
       const big = rnd();
       const sx0 = x + (rnd() - 0.5) * 0.5;
@@ -871,7 +868,6 @@ export function buildLawnLandscaping(
   }
   for (let z = lN; z < lS; z += 5) {
     for (const x of [lW + 3.6, lE - 3.6]) {
-      if (z > 2 && z < 14) continue;
       if (rnd() < 0.5) tufts.push({ x: x + (rnd() - 0.5) * 0.6, z: z + rnd() * 2, w: 1.5 + rnd(), h: 0.9 + rnd() * 0.6 });
     }
   }

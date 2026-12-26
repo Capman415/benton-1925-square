@@ -818,7 +818,10 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   const lawnCurb = (x0: number, x1: number, z0: number, z1: number) =>
     slab(group, curbMat, x0, x1, z0, z1, 0, LAWN_WALK_TOP + 0.05, 6, true);
   const gapsNS: Array<[number, number]> = [[-6.5, 6.5]]; // N-S entrance walk (x -4..4) crossing
-  const gapsEW: Array<[number, number]> = [[2, 14]]; // E-W walk at z = 8 (z 4..12)
+  // East & west lawn curbs are continuous: the 1875 Courthouse had entrances only on the
+  // north and south ends of the central hallway (1941 WPA First Floor Plan, 1912 photo),
+  // so there are no east/west lawn entry walks and no curb cuts on those sides.
+  const gapsEW: Array<[number, number]> = [];
   const split = (a: number, b: number, gaps: Array<[number, number]>): Array<[number, number]> => {
     let segs: Array<[number, number]> = [[a, b]];
     for (const [g0, g1] of gaps) {
@@ -846,9 +849,10 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
   }
 
   // straight 90-degree entrance walks across the lawn (1912 Prospects: perimeter walk + straight entry walks, no diagonal corner walks)
+  // Only the north and south entry walks exist (to the north & south hallway doors); the east and west
+  // lawn sides are clean grass up to the West/East Vault foundation plantings.
   const pathMat = walk;
   slab(group, pathMat, -4, 4, lN, lS, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
-  slab(group, pathMat, lW, lE, 4, 12, LAWN_Y - 0.01, LAWN_WALK_TOP + 0.01, SIDEWALK_TILE_FT);
   const trees: Array<[number, number, number]> = [
     [-70, -70, 1.1], [70, -68, 1.05], [-78, 70, 1.15], [74, 78, 1.0],
     [-40, -90, 0.95], [42, -88, 1.0], [-48, 100, 1.1], [50, 108, 0.92],
