@@ -550,7 +550,7 @@ export class CourthouseInterior {
     }
   }
 
-  /** Sync interior NPC schedule: Sheriff Henry Dorris (1925 sheriff) is in his office by day; former Sheriff Robert S. Watkins stands on the lawn at dusk/night. */
+  /** Sync interior NPC schedule: Sheriff Henry Dorris (1925 sheriff) is in his office by day; at dusk/night he patrols the Courthouse lawn outdoors. */
   setTime(tod: TimeOfDay): void {
     this.tod = tod;
     const isDay = tod === 'day';

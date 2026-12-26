@@ -19,7 +19,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   sheriff: {
     root: {
       id: 'root',
-      text: 'Afternoon. Step on into the Sheriff’s Office—Henry Dorris, Franklin County Sheriff. I handle warrants and desk business in here by day. Come dusk you may see Robert S. Watkins, who was sheriff back in 1917 and 1918, out on the courthouse lawn. What brings you by?',
+      text: 'Afternoon. Step on into the Sheriff’s Office—Henry Dorris, Franklin County Sheriff. I handle warrants and desk business in here by day, and come dusk I like to walk the courthouse lawn and keep an eye on the Square. What brings you by?',
       choices: [
         { label: 'How is law and order in 1925?', nextId: 'prohibition' },
         { label: 'Hear anything about Charlie Birger?', nextId: 'birger' },
@@ -29,10 +29,10 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     root_dusk: {
       id: 'root_dusk',
-      text: 'Evening. Robert S. Watkins—I wore the sheriff’s badge back in 1917 and 1918. Henry Dorris is our sheriff now, and I still like to keep an eye on this lawn. See that black touring car idling by the south curb across the Square? That’s Charlie Birger and two of his boys, up from his Shady Rest roadhouse over in Williamson County. I mean for him to know Franklin County has eyes wide open.',
+      text: 'Evening. Sheriff Henry Dorris—I keep the Sheriff’s Office inside by day, and of an evening I walk this courthouse lawn to keep an eye on the Square. See that black touring car idling by the south curb across the Square? That’s Charlie Birger and two of his boys, up from his Shady Rest roadhouse over in Williamson County. I mean for him to know Franklin County has eyes wide open.',
       choices: [
         { label: 'What’s Charlie Birger doing in Benton tonight?', nextId: 'birger_dusk' },
-        { label: 'You wore the badge yourself once?', nextId: 'background_dusk' },
+        { label: 'How long have you been sheriff?', nextId: 'background_dusk' },
         { label: 'How is law and order holding up in 1925?', nextId: 'prohibition' },
       ],
     },
@@ -41,13 +41,13 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Just showing the flag and grinning like a medicine-show man. Back in March, Judge Hartwell down in Marion turned him loose from a year’s liquor sentence after he paid his fine. Now he’s got that Shady Rest roadhouse wide open and a handshake with the Shelton boys. Trouble from Williamson County never stays across the county line for long.',
       choices: [
         { label: 'Have you got a warrant on him tonight?', nextId: 'jail' },
-        { label: 'Tell me about your years wearing a badge', nextId: 'background_dusk' },
+        { label: 'Tell me about your work as sheriff', nextId: 'background_dusk' },
         { label: 'Back to other topics', nextId: 'root_dusk' },
       ],
     },
     background: {
       id: 'background',
-      text: 'The sheriff’s office is right here on the east side of the first-floor hall, and my deputies stay busy between Saturday crowds, traffic on the Square, and Prohibition liquor cases. Robert S. Watkins, sheriff back in 1917 and 1918, still comes around the courthouse lawn of an evening.',
+      text: 'The sheriff’s office is right here on the east side of the first-floor hall, and my deputies stay busy between Saturday crowds, traffic on the Square, and Prohibition liquor cases. Come dusk you’ll usually find me out walking the courthouse lawn.',
       choices: [
         { label: 'What about Charlie Birger?', nextId: 'birger' },
         { label: 'How is Prohibition around Benton?', nextId: 'prohibition' },
@@ -56,7 +56,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     background_dusk: {
       id: 'background_dusk',
-      text: 'I did. Before I was sheriff I served eight years as constable over in Cave Township, and five years as Night Deputy Warden down at the Southern Illinois Penitentiary at Chester. You learn to read a man’s intentions from across a public square. Henry Dorris has the office now, and I’m glad to lend an old lawman’s eye.',
+      text: 'Long enough to know this Square. Back in March of 1922, when I was a deputy sheriff, I led the roundup that caught the gang planning to rob the Benton State Bank—they had nitro-glycerin, acetylene torches, and a safecracking kit with them. You learn to read a man’s intentions from across a public square, and an evening walk around this lawn keeps me close to whatever’s stirring.',
       choices: [
         { label: 'What about Charlie Birger?', nextId: 'birger_dusk' },
         { label: 'How is Prohibition around Benton?', nextId: 'prohibition' },
@@ -487,11 +487,11 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   birger: {
     root: {
       id: 'root',
-      text: 'Evening, old boy—how you doin’? Nice night to take the air on Benton’s Square, ain’t it? Just pulled the touring car up to stretch our legs and say hello to a few friends. Don’t mind old Watkins over yonder on the courthouse grass—he was sheriff here back in ’17 and ’18, and he still likes to keep an eye on things.',
+      text: 'Evening, old boy—how you doin’? Nice night to take the air on Benton’s Square, ain’t it? Just pulled the touring car up to stretch our legs and say hello to a few friends. Don’t mind Sheriff Dorris over yonder on the courthouse grass—he likes to walk that lawn of an evening and keep an eye on things.',
       choices: [
         { label: 'Heard you just got out of county jail, Charlie?', nextId: 'jail' },
         { label: 'How’s business down at Shady Rest?', nextId: 'shady_rest' },
-        { label: 'Watkins is watching you pretty close.', nextId: 'watkins' },
+        { label: 'Sheriff Dorris is watching you pretty close.', nextId: 'sheriff_watch' },
       ],
     },
     jail: {
@@ -499,7 +499,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Ha—news travels fast up Route 37, friend. That Klan raider S. Glenn Young got me hauled up before federal court in Danville late last year—twenty-five hundred dollar fine and a stretch in the Vermilion County lockup. I paid my freight and walked right back out the front door. Believe me, old boy, I’ve seen all the county jails I ever care to see.',
       choices: [
         { label: 'And S. Glenn Young isn’t raiding anymore?', nextId: 'shady_rest' },
-        { label: 'What do you make of Watkins over there?', nextId: 'watkins' },
+        { label: 'What do you make of Sheriff Dorris over there?', nextId: 'sheriff_watch' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
@@ -508,12 +508,12 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
       text: 'Wide open and jumping every night, friend! Built Shady Rest out of good Illinois logs last year just west of the Saline line—barbecue, music, and a dry throat never goes home thirsty. Now that Young and Ora Thomas settled their score down in Herrin back in January, Carl Shelton and his brothers and I shook hands to keep Southern Illinois smooth and peaceful.',
       choices: [
         { label: 'Sounds like you feel pretty untouchable in 1925.', nextId: 'jail' },
-        { label: 'Think Watkins agrees?', nextId: 'watkins' },
+        { label: 'Think Sheriff Dorris agrees?', nextId: 'sheriff_watch' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
-    watkins: {
-      id: 'watkins',
+    sheriff_watch: {
+      id: 'sheriff_watch',
       text: 'Let him watch—a man likes a good audience, and folks say I favor Tom Mix in the picture shows anyway. Always treat a county lawman polite, old boy—and Sheriff Dorris keeps his office right inside that courthouse. Benton’s a fine little town to pass through at dusk, and long as a fellow minds his manners, nobody’s got a thing to fret about.',
       choices: [
         { label: 'Tell me about getting out of lockup', nextId: 'jail' },
@@ -968,7 +968,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
     sheriff: {
       id: 'sheriff',
-      text: 'During the daytime Sheriff Henry Dorris works downstairs in the First Floor Sheriff’s Office on the east side of the hall. Come dusk—especially when Charlie Birger’s black touring car shows up on the Square—you may see Robert S. Watkins, sheriff back in 1917 and 1918, out on the courthouse lawn.',
+      text: 'During the daytime Sheriff Henry Dorris works downstairs in the First Floor Sheriff’s Office on the east side of the hall. Come dusk—especially when Charlie Birger’s black touring car shows up on the Square—you’ll often find Sheriff Dorris out walking the courthouse lawn, keeping an eye on things.',
       choices: [
         { label: 'Back to other topics', nextId: 'root' },
       ],
@@ -1249,6 +1249,45 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     },
   },
 
+
+  benton_mother: {
+    root: {
+      id: 'root',
+      text: 'Good day! Just doing my Saturday shopping for the house. Flour, sugar, a bit of calico for the children’s school clothes, and pencils and tablets for school. Have you seen the prices lately?',
+      choices: [
+        { label: 'Are prices really that high?', nextId: 'prices' },
+        { label: 'How many are you feeding at home?', nextId: 'family' },
+        { label: 'Where do you do your shopping?', nextId: 'shops' },
+      ],
+    },
+    prices: {
+      id: 'prices',
+      text: 'Mercy, yes. A sack of flour, a pound of coffee, even a spool of thread—everything costs more than it did a few years back. A dollar doesn’t stretch near as far as it used to, and I count every penny before I hand it over the counter.',
+      choices: [
+        { label: 'How many are you feeding at home?', nextId: 'family' },
+        { label: 'Where do you do your shopping?', nextId: 'shops' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    family: {
+      id: 'family',
+      text: 'Four hungry children and my husband, and every one of them ready for supper the minute they walk in the door. I bake our bread myself and put up peaches and beans every summer, but there’s always something that has to come from the store.',
+      choices: [
+        { label: 'Are prices really that high?', nextId: 'prices' },
+        { label: 'Where do you do your shopping?', nextId: 'shops' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    shops: {
+      id: 'shops',
+      text: 'Groceries and dry goods along this side of the Square, and the new Woolworth’s for notions, thread, and school supplies—five and ten cents goes a long way when you’re feeding a family. Then it’s home to start supper.',
+      choices: [
+        { label: 'Are prices really that high?', nextId: 'prices' },
+        { label: 'How many are you feeding at home?', nextId: 'family' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+  },
 };
 
 const FALLBACK_NODE: DialogueNode = {

@@ -452,7 +452,7 @@ function openNpcChat(npc: NpcSpec): void {
 function openPedestrianChat(ped: Pedestrian): string {
   world.activeDialogueNpcId = null;
   world.activeDialoguePedestrianId = ped.id;
-  const remark = pickTownsfolkRemark(ped.isStudent);
+  const remark = pickTownsfolkRemark(ped.isStudent, ped.gender);
   hud.openTownsfolkRemark(ped.displayName, ped.role, remark);
   return remark;
 }

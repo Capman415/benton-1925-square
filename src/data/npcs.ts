@@ -1,7 +1,11 @@
 export type HatStyle = 'boater' | 'fedora' | 'cap' | 'cloche' | 'sodacap' | 'ushercap' | 'none';
 
+export type NpcGender = 'male' | 'female';
+
 export interface NpcSpec {
   id: string;
+  /** Explicit sex of this character; must match the 3D model, portrait, attire and every dialogue line. */
+  gender: NpcGender;
   name: string;
   role: string;
   x: number;
@@ -27,40 +31,43 @@ export interface NpcSpec {
   portraitKind?: 'archival' | 'portrait' | 'illustrated';
   /** Only visible during Golden Hour / 1925 Evening (hidden in bright daylight). */
   duskOnly?: boolean;
-  /** Alternate stationary post during Golden Hour / 1925 Evening (e.g., former Sheriff Robert S. Watkins on the Courthouse lawn at dusk). */
+  /** Alternate stationary post during Golden Hour / 1925 Evening. */
   duskPos?: { x: number; z: number; y?: number; yaw: number };
 }
 
 export const NPCS: NpcSpec[] = [
   {
     id: 'sheriff',
+    gender: 'male',
     portrait: 'portraits/sheriff.webp',
     portraitKind: 'portrait',
-    name: 'Robert S. Watkins',
-    role: 'Former Franklin County Sheriff (1917–1918) · Courthouse Lawn at Dusk',
-    x: -2.6,
-    z: 54.5,
+    name: 'Sheriff Henry Dorris',
+    role: 'Franklin County Sheriff · Courthouse Lawn Patrol at Dusk',
+    x: -34,
+    z: 96,
     y: 0.42,
-    yaw: 0.15,
+    yaw: -0.16,
     coat: 0x242830,
     pants: 0x1c1e24,
     vest: 0x2e323c,
     hat: 'fedora',
     hatColor: 0x22201e,
     dress: false,
-    badge: false, // former sheriff (1917–1918): no active 1925 star badge
+    badge: true, // active 1925 Franklin County sheriff star badge
     hairColor: 0xd0d0cc,
     mustache: true,
     patrol: [
-      [-2.6, 48],
-      [-2.6, 68],
-      [-2.6, 48],
+      [-34, 86],
+      [-34, 108],
+      [-22, 108],
+      [-22, 86],
+      [-34, 86],
     ],
     duskOnly: true,
-    duskPos: { x: -34, z: 96, y: 0.42, yaw: -0.16 },
   },
   {
     id: 'mayor',
+    gender: 'male',
     portrait: 'portraits/mayor.webp',
     portraitKind: 'archival',
     name: 'Mayor George N. Lampley',
@@ -83,6 +90,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'saddler',
+    gender: 'male',
     portrait: 'portraits/saddler.webp',
     portraitKind: 'portrait',
     name: 'Charles A. Jackson',
@@ -101,6 +109,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'clerk',
+    gender: 'male',
     portrait: 'portraits/clerk.webp',
     portraitKind: 'portrait',
     name: 'Courthouse Clerk',
@@ -118,6 +127,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'usher',
+    gender: 'male',
     portrait: 'portraits/usher.webp',
     portraitKind: 'portrait',
     name: 'Capitol Theatre Usher',
@@ -136,6 +146,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'miner',
+    gender: 'male',
     portrait: 'portraits/miner.webp',
     portraitKind: 'portrait',
     name: 'Off-Shift Coal Miner',
@@ -159,6 +170,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'newsboy',
+    gender: 'male',
     portrait: 'portraits/newsboy.webp',
     portraitKind: 'portrait',
     name: 'Benton Evening News Paperboy',
@@ -177,6 +189,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'sodajerk',
+    gender: 'male',
     portrait: 'portraits/sodajerk.webp',
     portraitKind: 'portrait',
     name: 'Abney Drug Soda Jerk',
@@ -194,6 +207,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'librarian',
+    gender: 'female',
     name: 'Miss Helen S. Dickson',
     role: 'Librarian · Benton Public Library, Ward Building',
     x: 66,
@@ -210,6 +224,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'doctor',
+    gender: 'male',
     name: 'Dr. John B. Moore',
     role: 'Moore Hospital · First National Bank Building',
     x: 34.0,
@@ -230,6 +245,7 @@ export const NPCS: NpcSpec[] = [
   // ---- Seven highest-history 1925 Square figures (TR-47) ----
   {
     id: 'rea',
+    gender: 'male',
     portrait: 'portraits/rea.webp',
     portraitKind: 'archival',
     name: 'S. C. D. Rea',
@@ -245,6 +261,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'jsmithmoore',
+    gender: 'male',
     portrait: 'portraits/jsmithmoore.webp',
     portraitKind: 'archival',
     name: 'J. Smith Moore',
@@ -260,6 +277,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'ward',
+    gender: 'male',
     portrait: 'portraits/ward.webp',
     portraitKind: 'illustrated',
     name: 'Robert R. Ward',
@@ -275,6 +293,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'hart',
+    gender: 'male',
     portrait: 'portraits/hart.webp',
     portraitKind: 'illustrated',
     name: 'William H. Hart',
@@ -290,6 +309,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'walker',
+    gender: 'male',
     portrait: 'portraits/walker.webp',
     portraitKind: 'illustrated',
     name: 'J. V. Walker & Sons Clerk',
@@ -306,6 +326,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'campbell',
+    gender: 'male',
     portrait: 'portraits/campbell.webp',
     portraitKind: 'illustrated',
     name: 'W. E. Campbell',
@@ -321,6 +342,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'webster',
+    gender: 'male',
     portrait: 'portraits/webster.webp',
     portraitKind: 'illustrated',
     name: 'J. E. Webster',
@@ -337,6 +359,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'birger',
+    gender: 'male',
     name: 'Charlie Birger',
     role: 'Shady Rest Roadhouse, Williamson County · Rare Passing Visitor at Dusk',
     x: -44,
@@ -357,6 +380,7 @@ export const NPCS: NpcSpec[] = [
   // ---- Outdoor Square life: documented 1925 locals + period townsfolk ----
   {
     id: 'august_cavalli',
+    gender: 'male',
     portrait: 'portraits/august-cavalli.webp',
     portraitKind: 'archival',
     name: 'August Cavalli',
@@ -374,6 +398,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'netta_cavalli',
+    gender: 'female',
     portrait: 'portraits/netta-cavalli.webp',
     portraitKind: 'archival',
     name: 'Netta Cavalli',
@@ -389,6 +414,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'vise',
+    gender: 'male',
     portrait: 'portraits/vise.webp',
     portraitKind: 'illustrated',
     name: 'Dr. H. A. Vise',
@@ -407,6 +433,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'seeber',
+    gender: 'male',
     portrait: 'portraits/seeber.webp',
     portraitKind: 'illustrated',
     name: 'W. P. Seeber',
@@ -425,6 +452,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'browning',
+    gender: 'male',
     portrait: 'portraits/browning.webp',
     portraitKind: 'illustrated',
     name: 'J. L. Browning',
@@ -442,6 +470,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'woolworth_shopper',
+    gender: 'female',
     portrait: 'portraits/shopper.webp',
     portraitKind: 'illustrated',
     name: 'Woolworth Shopper',
@@ -458,6 +487,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'capitol_moviegoer',
+    gender: 'female',
     portrait: 'portraits/moviegoer.webp',
     portraitKind: 'illustrated',
     name: 'Capitol Theatre Moviegoer',
@@ -474,6 +504,7 @@ export const NPCS: NpcSpec[] = [
   },
   {
     id: 'lawn_farmer',
+    gender: 'male',
     portrait: 'portraits/farmer.webp',
     portraitKind: 'illustrated',
     name: 'Farmer on the Courthouse Lawn',
@@ -488,12 +519,30 @@ export const NPCS: NpcSpec[] = [
     dress: false,
     hairColor: 0x6a6258,
   },
+  {
+    id: 'benton_mother',
+    gender: 'female',
+    portrait: 'portraits/mother.webp',
+    portraitKind: 'illustrated',
+    name: 'Benton Mother',
+    role: 'Shopping for Her Family · West Side Square',
+    x: -155.6,
+    z: -104,
+    y: 0.5,
+    yaw: Math.PI / 2,
+    coat: 0x5a4a5e,
+    hat: 'cloche',
+    hatColor: 0x4c3e50,
+    dress: true,
+    hairColor: 0x3a281c,
+  },
 ];
 
 /** Clickable 1925 Franklin County Courthouse interior workers & courtroom visitors. */
 export const INTERIOR_NPCS: NpcSpec[] = [
   {
     id: 'sheriff',
+    gender: 'male',
     portrait: 'portraits/sheriff.webp',
     portraitKind: 'portrait',
     name: 'Sheriff Henry Dorris',
@@ -513,6 +562,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
   },
   {
     id: 'county_clerk',
+    gender: 'male',
     portrait: 'portraits/clerk.webp',
     portraitKind: 'portrait',
     name: 'Deputy County Clerk',
@@ -530,6 +580,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
   },
   {
     id: 'circuit_clerk',
+    gender: 'male',
     portrait: 'portraits/clerk.webp',
     portraitKind: 'portrait',
     name: 'Deputy Circuit Clerk',
@@ -547,6 +598,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
   },
   {
     id: 'court_judge',
+    gender: 'male',
     portrait: 'portraits/doctor.webp',
     portraitKind: 'portrait',
     name: 'Circuit Judge Charles H. Miller',
@@ -565,6 +617,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
   },
   {
     id: 'court_bailiff',
+    gender: 'male',
     portrait: 'portraits/sheriff.webp',
     portraitKind: 'portrait',
     name: 'Court Bailiff',
@@ -583,6 +636,7 @@ export const INTERIOR_NPCS: NpcSpec[] = [
   },
   {
     id: 'court_visitor',
+    gender: 'male',
     portrait: 'portraits/saddler.webp',
     portraitKind: 'portrait',
     name: 'Franklin County Farmer',

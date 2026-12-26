@@ -640,6 +640,8 @@ export interface Pedestrian {
   displayName: string;
   role: string;
   isStudent: boolean;
+  /** Explicit sex, derived from the rigged Rocketbox model (woman-* models are female). */
+  gender: 'male' | 'female';
   rig: SkeletalRig;
   schedule: CrowdSchedule;
   path: ReadonlyArray<readonly [number, number]>;
@@ -1765,6 +1767,14 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
         hat: 'cloche',
         hatColor: 0x5c6858,
       };
+    case 'benton_mother':
+      return {
+        model: 'woman-dress-02',
+        coat: 0x5a4a5e,
+        tintStrength: 0.5,
+        hat: 'cloche',
+        hatColor: 0x4c3e50,
+      };
     case 'lawn_farmer':
       return {
         model: 'workwear-14',
@@ -2314,6 +2324,7 @@ export function buildCrowd(): CrowdSystem {
       displayName,
       role,
       isStudent,
+      gender: isWoman ? 'female' : 'male',
       rig,
       schedule: d.schedule,
       path: d.path,
