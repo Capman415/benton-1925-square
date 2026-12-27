@@ -112,10 +112,10 @@ function makeFace(hm: THREE.SkinnedMesh): void {
   mat.map = tex;
   mat.color.set(0xffffff);
   mat.roughness = 0.76;
-  mat.normalScale.set(0.35, 0.35);
+  mat.normalScale.set(0.55, 0.55);
   mat.needsUpdate = true;
 
-  // Dedicated atlas derived from The Town Chronicler's portrait.
+  // Dedicated painterly atlas with a gentle smile, aligned to the model's native features.
   const face = new Image();
   face.decoding = 'async';
   face.onload = () => {
@@ -131,15 +131,15 @@ function makeFace(hm: THREE.SkinnedMesh): void {
     const set = (name: string, value: number): void => {
       if (dict[name] !== undefined) inf[dict[name]] = value;
     };
-    set('AK_44_MouthSmileLeft', 0.85);
-    set('AK_45_MouthSmileRight', 0.85);
-    set('AK_07_CheekSquintLeft', 0.30);
-    set('AK_08_CheekSquintRight', 0.30);
-    set('AK_19_EyeSquintLeft', 0.18);
-    set('AK_20_EyeSquintRight', 0.18);
-    set('AK_25_JawOpen', 0.10);
-    set('AK_04_BrowOuterUpLeft', 0.18);
-    set('AK_05_BrowOuterUpRight', 0.18);
+    set('AK_44_MouthSmileLeft', 0.80);
+    set('AK_45_MouthSmileRight', 0.80);
+    set('AK_07_CheekSquintLeft', 0.22);
+    set('AK_08_CheekSquintRight', 0.22);
+    set('AK_19_EyeSquintLeft', 0.30);
+    set('AK_20_EyeSquintRight', 0.30);
+    set('AK_09_EyeBlinkLeft', 0.22);
+    set('AK_10_EyeBlinkRight', 0.22);
+    set('AK_25_JawOpen', 0);
   }
 }
 
@@ -297,15 +297,17 @@ function makeHair(hm: THREE.SkinnedMesh, anchor: THREE.Group): void {
     const dir = p.clone().sub(center).normalize();
     const top = smooth(0.40, 0.64, p.y);
     const front = smooth(-0.15, 0.30, p.z);
-    const edge = smooth(0, 0.16, 1 - t);
-    const ridge = Math.sin(angle * 15 + t * 5.0 + Math.sin(angle * 3) * 1.4);
-    const volume = 0.012 + top * (0.035 + 0.040 * front) + 0.010 * top * ridge;
-    // Slightly lift the front locks upward and backward.
-    p.addScaledVector(dir, 0.004 + edge * (volume + extra));
-    // Lift the front hair up and sweep it backward, away from the forehead.
+    const edge = smooth(0, 0.22, 1 - t);
+    const ridge = Math.sin(angle * 11 + t * 5.0 + Math.sin(angle * 3) * 1.4);
+    const wave = 0.5 + 0.5 * Math.sin(t * 9.0 + angle * 2.0);
+    const volume = 0.003 + top * (0.015 + 0.014 * front) + 0.003 * top * ridge + 0.002 * top * wave;
+    // Short, close-fitting hair with a gentle wave and tapered sides.
+    p.addScaledVector(dir, 0.0025 + edge * (volume + extra));
     const quiff = Math.exp(-(((t - 0.72) / 0.22) ** 2)) * Math.pow(Math.max(0, Math.cos(angle)), 2);
-    p.y += 0.035 * quiff;
-    p.z -= 0.018 * quiff;
+    p.y += 0.008 * quiff;
+    p.z -= 0.006 * quiff;
+    const sides = 1 - smooth(0.48, 0.68, p.y);
+    p.x -= Math.sign(p.x) * 0.003 * sides * Math.abs(Math.sin(angle));
     return p;
   };
 
@@ -323,7 +325,8 @@ function makeHair(hm: THREE.SkinnedMesh, anchor: THREE.Group): void {
     for (let c = 0; c <= cols; c++) {
       const u = c / cols;
       const angle = -Math.PI + u * Math.PI * 2;
-      const shade = 0.91 + 0.09 * Math.sin(angle * 15 + t * 5);
+      const hairlineShade = 1 - 0.24 * smooth(0.86, 1.0, t);
+      const shade = (0.94 + 0.06 * Math.sin(angle * 11 + t * 5)) * hairlineShade;
       add(lifted(t, u),
         u * 2.0 + 0.13 * Math.sin(angle * 1.0) * Math.sin(t * Math.PI)
           + 0.08 * Math.cos(angle) * (1 - t) * Math.sin(angle * 2),
@@ -351,7 +354,7 @@ function makeHair(hm: THREE.SkinnedMesh, anchor: THREE.Group): void {
     const sweep = (Math.sin(angle) >= 0 ? -1 : 1) * (0.025 + rnd() * 0.035);
     const seg = 18, across = 6;
     const baseIndex = positions.length / 3;
-    const lift = 0.008 + rnd() * 0.012 + Math.max(0, front) * 0.012;
+    const lift = 0.004 + rnd() * 0.004 + Math.max(0, front) * 0.003;
     const texOffset = rnd();
     for (let j = 0; j <= seg; j++) {
       const f = j / seg;
@@ -362,9 +365,9 @@ function makeHair(hm: THREE.SkinnedMesh, anchor: THREE.Group): void {
         const w = a / across * 2 - 1;
         const u = u0 + bend + w * width * (0.25 + 0.75 * taper);
         const profile = Math.max(0, 1 - w * w);
-        const height = -0.003 + lift * profile * taper;
+        const height = -0.002 + lift * profile * taper;
         const p = lifted(t, ((u % 1) + 1) % 1, height);
-        const shade = 0.82 + 0.18 * profile;
+        const shade = (0.90 + 0.10 * profile) * (1 - 0.20 * smooth(0.86, 1.0, t));
         add(p, texOffset + (w + 1) * 0.055, f * 0.9, shade);
       }
     }
@@ -833,7 +836,7 @@ export function restyleChronicler(root: THREE.Object3D, headAnchor: THREE.Group)
     const cheek = Math.exp(-(((ax - 0.135) / 0.060) ** 2) - ((p.y - 0.180) / 0.065) ** 2);
     if (corner < 0.01 && cheek < 0.01) continue;
     const q = p.clone();
-    q.y += 0.012 * corner + 0.004 * cheek;
+    q.y += 0.007 * corner + 0.003 * cheek;
     q.x += Math.sign(p.x) * 0.006 * corner;
     q.z += 0.006 * cheek;
     changes.set(i, q);
