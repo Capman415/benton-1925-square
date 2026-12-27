@@ -971,3 +971,10 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 }
 
 .portrait-tag[data-npc="roy_c_martin"] { white-space: normal; letter-spacing: 0.02em; }
+
+/* Courthouse Maps Archive */
+.archive-map-sheet { margin: 0 0 .4rem; font-size: .8rem; font-style: italic; color: #7a3b2a; }
+#courthouse-maps .archive-lightbox-stage { touch-action: pan-x pan-y; }
+@media (max-width: 600px) {
+  #courthouse-maps .archive-lightbox-caption { max-height: 18vh; }
+}

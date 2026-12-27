@@ -6,6 +6,7 @@ import { signTexture } from './textures';
 import { assetUrl } from '../assetUrl';
 import { buildFamilyLineageChart } from './familyLineageChart';
 import { ARCHIVAL_STATIONS, buildArchivalStation } from './archivalStations';
+import { attachMapsArchive, MAPS_ARCHIVE_POSITION } from './courthouseMapsArchive';
 import { buildCourthouseWashrooms } from './courthouseWashrooms';
 
 export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
@@ -1133,7 +1134,7 @@ export class CourthouseInterior {
     y: number,
     z: number,
     rotY = 0,
-  ): void {
+  ): THREE.Group {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = rotY;
@@ -1145,6 +1146,7 @@ export class CourthouseInterior {
     face.position.set(0, 0, 0.21);
     g.add(face);
     parent.add(g);
+    return g;
   }
 
   private addGavelAndBlotter(parent: THREE.Object3D, x: number, y: number, z: number): void {
@@ -1507,10 +1509,14 @@ export class CourthouseInterior {
     this.addBankersLamp(g, -21.5, 2.66, -15.4);
     this.addFilingCabinet(g, -10.0, 0, -29.6, 0);
     this.addFilingCabinet(g, -12.0, 0, -29.6, 0);
-    this.addCoatRack(g, -9.2, 0, -12.2);
+    this.addCoatRack(g, -8.2, 0, -13.4);
+    // The decorative coat rack must not intercept clicks on the maps archive.
+    g.children[g.children.length - 1].traverse((o) => { o.raycast = () => undefined; });
     this.addWastebasket(g, -22.2, 0, -21.5);
     this.addWallClock(g, -7.68, 8.6, -14.5, -Math.PI / 2);
-    this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY, ILL. · 1925'), 4.6, 3.4, -11.3, 6.8, -11.18, Math.PI);
+    const mapsArchive = this.addFramedWallArt(g, countyMapTexture('FRANKLIN COUNTY, ILL. · 1925'), 4.6, 3.4, MAPS_ARCHIVE_POSITION.x, MAPS_ARCHIVE_POSITION.y, MAPS_ARCHIVE_POSITION.z, Math.PI);
+    attachMapsArchive(mapsArchive, 4.6, 3.4, this.mats);
+    this.pickables.push(mapsArchive);
 
     // Circuit Clerk's Office decor
     this.addOpenLedger(g, 13.0, 3.69, -21.4, -Math.PI / 2);

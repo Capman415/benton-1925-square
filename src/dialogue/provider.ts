@@ -829,8 +829,9 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   county_clerk: {
     root: {
       id: 'root',
-      text: 'Good day—welcome to the Franklin County Clerk’s Office. County Clerk Fred Bagley heads this office, and we keep the official land deeds, coal-mineral leases, marriage licenses, and county tax rolls right behind this counter and inside our fireproof west vaults.',
+      text: 'Good day—welcome to the Franklin County Clerk’s Office. County Clerk Fred Bagley heads this office, and we keep the official land deeds, coal-mineral leases, marriage licenses, and county tax rolls right behind this counter and inside our fireproof west vaults. If you’re looking for maps, the framed Franklin County, Ill. · 1925 map on the wall here opens the Courthouse Maps Archive.',
       choices: [
+        { label: 'Where can I browse historical maps?', nextId: 'maps' },
         { label: 'What’s stored inside those iron-door vaults?', nextId: 'vaults' },
         { label: 'How busy is the Clerk’s office in 1925?', nextId: 'busy' },
         { label: 'Tell me about this 1875 courthouse', nextId: 'building' },
@@ -855,6 +856,13 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
     building: {
       id: 'building',
       text: 'Plans were adopted in January 1874 and builder John J. St. Clair finished her in September 1875 for about twenty-five thousand dollars. Fourteen-foot ceilings keep these offices cool in a Southern Illinois summer.',
+      choices: [
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    maps: {
+      id: 'maps',
+      text: 'Right here in this office, look for the framed Franklin County, Ill. · 1925 map with the Courthouse Maps Archive plaque beneath it. There you can browse the September 1925 Sanborn sheets, earlier Sanborn maps, the 1938 aerial photographs, and the 1941 Courthouse floor plans.',
       choices: [
         { label: 'Back to other topics', nextId: 'root' },
       ],
@@ -1288,6 +1296,9 @@ const FALLBACK_NODE: DialogueNode = {
   choices: [],
 
 };
+
+export const CHRONICLER_MAPS_NOTE =
+  'Historical maps — the 1925 Sanborn sheets, aerial photographs, and Courthouse floor plans — are kept at the Courthouse Maps Archive, on the framed Franklin County, Ill. · 1925 map in the County Clerk’s Office.';
 
 export class LocalHistoricalDialogue implements DialogueProvider {
   getNode(npcId: string, nodeId = 'root', tod?: TimeOfDay): DialogueNode {

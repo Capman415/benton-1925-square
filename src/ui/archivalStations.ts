@@ -2,6 +2,20 @@ import { assetUrl } from '../assetUrl';
 import { HISTORICAL_PHOTOS, PHOTO_CATEGORIES, type HistoricalPhoto } from '../data/historicalPhotos';
 import { COURTHOUSE_RECORDS, DIRECTORY_1921_SQUARE, RECORD_CATEGORIES, type CourthouseRecord } from '../data/courthouseRecords';
 import type { ArchivalStationId } from '../scene/archivalStations';
+import { ACTIVE_MAP_CATEGORIES, COURTHOUSE_MAPS } from '../data/courthouseMaps';
+
+type ViewerPhoto = Omit<HistoricalPhoto, 'category'> & { category: string; sheet?: string; thumbnail?: string };
+const MAP_VIEWER_ITEMS: ViewerPhoto[] = COURTHOUSE_MAPS.map((m) => ({
+  id: m.id,
+  title: m.title,
+  category: m.category,
+  date: m.date,
+  sheet: m.sheet,
+  caption: m.note,
+  image: m.image,
+  thumbnail: m.thumbnail,
+  sources: m.sources,
+}));
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -31,20 +45,20 @@ export class ArchivalStationModal {
   private returnFocus: HTMLElement | null = null;
   private category = 'All';
   private query = '';
-  private photos: HistoricalPhoto[] = [];
+  private photos: ViewerPhoto[] = [];
   private lightIndex = -1;
   private zoom = 1;
   private lightReturn: HTMLElement | null = null;
 
-  private readonly kind: ArchivalStationId;
-  constructor(kind: ArchivalStationId) { this.kind = kind; }
+  private readonly kind: ArchivalStationId | 'maps';
+  constructor(kind: ArchivalStationId | 'maps') { this.kind = kind; }
 
   get isOpen(): boolean {
     return !!this.el && !this.el.classList.contains('hidden');
   }
 
   private get title(): string {
-    return this.kind === 'photos' ? 'Historical Photos File' : 'Courthouse Records';
+    return this.kind === 'photos' ? 'Historical Photos File' : this.kind === 'maps' ? 'Courthouse Maps Archive' : 'Courthouse Records';
   }
 
   open(): void {
@@ -75,27 +89,28 @@ export class ArchivalStationModal {
   }
 
   private build(): void {
-    const photos = this.kind === 'photos';
-    const categories: readonly string[] = photos ? PHOTO_CATEGORIES : RECORD_CATEGORIES;
+    const maps = this.kind === 'maps';
+    const photos = this.kind === 'photos' || maps;
+    const categories: readonly string[] = maps ? ACTIVE_MAP_CATEGORIES : photos ? PHOTO_CATEGORIES : RECORD_CATEGORIES;
     const el = document.createElement('div');
-    el.id = photos ? 'historical-photos' : 'courthouse-records';
+    el.id = maps ? 'courthouse-maps' : photos ? 'historical-photos' : 'courthouse-records';
     el.className = 'modal lineage-modal archive-modal hidden';
     el.innerHTML = `
       <div class="lineage-panel archive-panel" role="dialog" aria-modal="true" aria-labelledby="${el.id}-title">
         <div class="lineage-top">
           <div class="lineage-heading">
             <div>
-              <p class="lineage-kicker">Franklin County Courthouse · Records Room</p>
+              <p class="lineage-kicker">${maps ? 'Franklin County Courthouse · County Clerk’s Office' : 'Franklin County Courthouse · Records Room'}</p>
               <h2 id="${el.id}-title">${esc(this.title)}</h2>
             </div>
             <button type="button" class="lineage-close archive-close" aria-label="Close ${esc(this.title)}">Close</button>
           </div>
           <input type="search" class="archive-search" autocomplete="off"
-            placeholder="${photos ? 'Search photos, places, dates, or sources…' : 'Search records, people, dates, or the 1921 directory…'}"
+            placeholder="${maps ? 'Search maps, sheets, dates, or sources…' : photos ? 'Search photos, places, dates, or sources…' : 'Search records, people, dates, or the 1921 directory…'}"
             aria-label="Search ${esc(this.title)}" />
           <div class="lineage-filter-row">
             <div class="lineage-filters" role="group" aria-label="Filter ${esc(this.title)}">
-              ${['All', ...categories].map((c) => `<button type="button" data-archive-category="${esc(c)}" aria-pressed="${c === 'All'}">${esc(c)}</button>`).join('')}
+              ${['All', ...categories].map((c) => `<button type="button" data-archive-category="${esc(c)}" aria-pressed="${c === 'All'}">${esc(maps && c === 'All' ? 'All Maps' : c)}</button>`).join('')}
             </div>
             <span class="lineage-count archive-count" aria-live="polite"></span>
           </div>
@@ -103,7 +118,7 @@ export class ArchivalStationModal {
         <div class="lineage-body archive-body"></div>
       </div>
       ${photos ? `
-      <div class="archive-lightbox hidden" role="dialog" aria-modal="true" aria-label="Full-view photograph">
+      <div class="archive-lightbox hidden" role="dialog" aria-modal="true" aria-label="${maps ? 'Full-view historical map' : 'Full-view photograph'}">
         <div class="archive-lightbox-bar">
           <div class="archive-lightbox-title"></div>
           <div class="archive-lightbox-tools">
@@ -173,6 +188,41 @@ export class ArchivalStationModal {
       this.query = (e.target as HTMLInputElement).value;
       this.render();
     });
+
+    if (maps) {
+      const stage = el.querySelector<HTMLElement>('.archive-lightbox-stage')!;
+      stage.addEventListener('wheel', (e) => {
+        if (this.lightIndex < 0) return;
+        e.preventDefault();
+        if (e.deltaY !== 0) this.setZoom(this.zoom + (e.deltaY < 0 ? 0.5 : -0.5));
+      }, { passive: false });
+
+      // Two-finger pinch zoom on touch screens; one finger keeps native scrolling.
+      const touches = new Map<number, { x: number; y: number }>();
+      let pinch: { distance: number; zoom: number } | null = null;
+      const distance = () => {
+        const [a, b] = Array.from(touches.values());
+        return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+      };
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'touch') return;
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touches.size === 2) pinch = { distance: distance(), zoom: this.zoom };
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!touches.has(e.pointerId)) return;
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && touches.size === 2 && pinch.distance > 0) {
+          this.setZoom(pinch.zoom * distance() / pinch.distance);
+        }
+      });
+      const endTouch = (e: PointerEvent) => {
+        touches.delete(e.pointerId);
+        if (touches.size < 2) pinch = null;
+      };
+      window.addEventListener('pointerup', endTouch);
+      window.addEventListener('pointercancel', endTouch);
+    }
 
     if (photos) {
       const stage = el.querySelector<HTMLElement>('.archive-lightbox-stage')!;
@@ -254,20 +304,26 @@ export class ArchivalStationModal {
     });
     const body = el.querySelector<HTMLElement>('.archive-body')!;
     const count = el.querySelector<HTMLElement>('.archive-count')!;
-    const empty = `<div class="lineage-empty"><p>No ${this.kind === 'photos' ? 'images' : 'records'} match this search.</p><button type="button" class="hud-btn" data-archive-reset>Show all</button></div>`;
+    const empty = `<div class="lineage-empty"><p>No ${this.kind === 'photos' ? 'images' : this.kind === 'maps' ? 'maps' : 'records'} match this search.</p><button type="button" class="hud-btn" data-archive-reset>Show all</button></div>`;
 
-    if (this.kind === 'photos') {
-      this.photos = HISTORICAL_PHOTOS.filter(
+    if (this.kind === 'photos' || this.kind === 'maps') {
+      const maps = this.kind === 'maps';
+      const items: readonly ViewerPhoto[] = maps ? MAP_VIEWER_ITEMS : HISTORICAL_PHOTOS;
+      const noun = maps ? 'maps' : 'images';
+      this.photos = items.filter(
         (p) =>
           (this.category === 'All' || p.category === this.category) &&
-          matches([p.title, p.category, p.date, p.caption, ...p.sources.map((s) => s.label)].join(' '), terms),
+          matches([p.title, p.category, p.date, p.sheet ?? '', p.caption, ...p.sources.map((s) => s.label)].join(' '), terms),
       );
       count.textContent =
-        this.photos.length === HISTORICAL_PHOTOS.length
-          ? `${this.photos.length} images`
-          : `${this.photos.length} of ${HISTORICAL_PHOTOS.length} images`;
-      body.innerHTML = '<p class="lineage-intro">Photographs, aerial views, maps, and advertisements from the Benton archive. Select an image to view it full size.</p>' +
-        (this.photos.length ? `<div class="archive-photo-grid">${this.photos.map((p, i) => this.photoCard(p, i)).join('')}</div>` : empty);
+        this.photos.length === items.length
+          ? `${this.photos.length} ${noun}`
+          : `${this.photos.length} of ${items.length} ${noun}`;
+      const intro = maps
+        ? 'Historical maps, aerial photographs, and Courthouse floor plans of Benton and Franklin County. Each item carries the date of its own source. Select a map to zoom in and read its details.'
+        : 'Photographs, aerial views, maps, and advertisements from the Benton archive. Select an image to view it full size.';
+      body.innerHTML = '<p class="lineage-intro">' + intro + '</p>' +
+        (this.photos.length ? '<div class="archive-photo-grid">' + this.photos.map((p, i) => this.photoCard(p, i)).join('') + '</div>' : empty);
     } else {
       const records = COURTHOUSE_RECORDS.filter((r) => {
         if (this.category !== 'All' && r.category !== this.category) return false;
@@ -285,15 +341,16 @@ export class ArchivalStationModal {
     body.scrollTop = 0;
   }
 
-  private photoCard(p: HistoricalPhoto, i: number): string {
+  private photoCard(p: ViewerPhoto, i: number): string {
     return `<article class="archive-photo" data-photo="${esc(p.id)}">
       <button type="button" class="archive-photo-open" data-photo-open="${esc(p.id)}" aria-label="View ${esc(p.title)} full size">
-        <img src="${esc(assetUrl(p.image))}" alt="${esc(p.title)} (${esc(p.date)})" loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async" />
+        <img src="${esc(assetUrl(p.thumbnail ?? p.image))}" alt="${esc(p.title)} (${esc(p.date)})" loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async" />
         <span class="archive-photo-zoom" aria-hidden="true">View full size</span>
       </button>
       <div class="archive-photo-text">
         <div class="archive-meta"><span>${esc(p.date)}</span><span>${esc(p.category)}</span></div>
         <h3>${esc(p.title)}</h3>
+        ${p.sheet ? `<div class="archive-map-sheet">${esc(p.sheet)}</div>` : ''}
         <p>${esc(p.caption)}</p>
         <footer class="archive-sources"><strong>Source</strong><div>${sourceLinks(p.sources)}</div></footer>
       </div>
@@ -342,7 +399,7 @@ export class ArchivalStationModal {
     light.classList.remove('hidden');
     el.querySelector<HTMLElement>('.archive-panel')!.inert = true;
     light.querySelector('.archive-lightbox-title')!.innerHTML =
-      `<strong>${esc(p.title)}</strong><span>${esc(p.date)} · ${index + 1} of ${this.photos.length}</span>`;
+      `<strong>${esc(p.title)}</strong><span>${esc(p.date)}${p.sheet ? ' · ' + esc(p.sheet) : ''} · ${index + 1} of ${this.photos.length}</span>`;
     light.querySelector('.archive-lightbox-caption')!.innerHTML =
       `<p>${esc(p.caption)}</p><div class="archive-sources">${sourceLinks(p.sources)}</div>`;
     const img = light.querySelector<HTMLImageElement>('.archive-lightbox-img')!;
@@ -357,7 +414,8 @@ export class ArchivalStationModal {
 
   private setZoom(z: number): void {
     if (!this.el || this.lightIndex < 0) return;
-    this.zoom = Math.max(1, Math.min(4, z));
+    const maxZoom = this.kind === 'maps' ? 8 : 4;
+    this.zoom = Math.max(1, Math.min(maxZoom, z));
     const stage = this.el.querySelector<HTMLElement>('.archive-lightbox-stage')!;
     const img = this.el.querySelector<HTMLImageElement>('.archive-lightbox-img')!;
     const cx = stage.scrollWidth ? (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth : 0.5;
@@ -377,7 +435,7 @@ export class ArchivalStationModal {
       stage.scrollTop = 0;
     }
     this.el.querySelector<HTMLButtonElement>('[data-light="out"]')!.disabled = this.zoom <= 1;
-    this.el.querySelector<HTMLButtonElement>('[data-light="in"]')!.disabled = this.zoom >= 4;
+    this.el.querySelector<HTMLButtonElement>('[data-light="in"]')!.disabled = this.zoom >= maxZoom;
     this.el.querySelector<HTMLButtonElement>('[data-light="fit"]')!.textContent = this.zoom === 1 ? 'Fit' : Math.round(this.zoom * 100) + '% · Fit';
   }
 

@@ -5,7 +5,7 @@ import { BUILDINGS } from '../data/buildings';
 import { LANDMARKS } from '../data/landmarks';
 import { INTERIOR_VIEWS, type InteriorViewId } from '../scene/courthouseInterior';
 import { archivalPhotos, evidenceLabel, LAYOUT, COURTHOUSE_OUTLINE, type ArchivalPhoto, type BuildingSpec } from '../data/layout';
-import type { DialogueProvider } from '../dialogue/provider';
+import { CHRONICLER_MAPS_NOTE, type DialogueProvider } from '../dialogue/provider';
 import type { NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from '../scene/atmosphere';
 import { queryChronicle, type ChronicleEntry, type ChronicleResult } from '../data/chronicleSearch';
@@ -243,6 +243,7 @@ export class Hud {
   readonly archivalStations = {
     photos: new ArchivalStationModal('photos'),
     records: new ArchivalStationModal('records'),
+    maps: new ArchivalStationModal('maps'),
   };
   private hoverPillEl: HTMLElement | null = null;
   private galleryPhotos: ArchivalPhoto[] = [];
@@ -512,6 +513,12 @@ export class Hud {
       </dl>
       ${renderFactList(spec.businessBullets, spec.businessNote)}
       ${renderTenants(spec)}
+      ${spec.id === 'courthouse' ? '<section class="courthouse-archive-notes"><h3>Courthouse Archival Stations</h3><ul class="card-facts card-notes">' +
+        '<li><strong>Courthouse Maps Archive</strong> — County Clerk’s Office (First Floor West): select the framed Franklin County, Ill. · 1925 wall map to browse the 1925 and earlier Sanborn maps, 1938 aerial photographs, and 1941 Courthouse floor plans.</li>' +
+        '<li><strong>Historical Photos File</strong> — Courthouse Records Room: photographs, advertisements, and other archival images.</li>' +
+        '<li><strong>Courthouse Records</strong> — Courthouse Records Room: land, government, and vital records and the 1921 directory.</li>' +
+        '<li><strong>Benton Family Lineages</strong> — Courthouse Records Room: the framed chart of documented family histories.</li>' +
+        '</ul></section>' : ''}
       ${renderFactList(spec.noteBullets, spec.notes, 'card-notes')}
       ${spec.id === 'courthouse' ? '<button type="button" class="hud-btn" data-enter-courthouse="1" style="margin-top:0.6rem;width:100%">Enter 1925 Courthouse Interior</button>' : ''}
       ${renderAfter1925(spec)}
@@ -666,6 +673,7 @@ export class Hud {
           <p class="eyebrow">Benton’s Storyteller</p>
           <h2>${npc.name}</h2>
           <p class="chronicler-greeting">Welcome, friend! Pull up a chair here in the Courthouse Records Room, among the County Clerk’s vaults. Ask me anything about Benton’s Public Square — its stores, its neighbors, and the stories the old records still tell.</p>
+            <p class="chronicler-greeting">${CHRONICLER_MAPS_NOTE}</p>
         </div>
         <button type="button" class="drawer-close" data-close="dialogue">Close</button>
       </div>

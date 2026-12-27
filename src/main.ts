@@ -9,6 +9,7 @@ import {
 import { PlayerRig } from './controls/player';
 import { Hud } from './ui/hud';
 import { ARCHIVAL_STATIONS, type ArchivalStationId } from './scene/archivalStations';
+import { MAPS_ARCHIVE_POSITION } from './scene/courthouseMapsArchive';
 import { LANDMARKS } from './data/landmarks';
 import { buildingById } from './data/buildings';
 import { INTERIOR_NPCS, NPCS, type NpcSpec } from './data/npcs';
@@ -221,7 +222,37 @@ window.addEventListener('pointercancel', () => {
   hoverDirty = true;
 });
 
+function setMapsArchiveHighlight(on: boolean): void {
+  const highlightTrim = interior.scene.getObjectByName('archival-station-maps-highlight');
+  if (highlightTrim) highlightTrim.visible = on;
+}
+
+function nearMapsArchive(): boolean {
+  if (!inInterior || player.y >= 3) return false;
+  // Only inside the County Clerk's Office, not through the wall in the vaults or hallway.
+  if (player.x > -7.2 || player.z > -11.0 || player.z < -30.2) return false;
+  const d = Math.hypot(player.x - MAPS_ARCHIVE_POSITION.x, player.z - MAPS_ARCHIVE_POSITION.z);
+  if (d > 8) return false;
+  const npc = findNearestInteriorNpc(14);
+  if (npc) {
+    const npcDistance = Math.hypot(npc.x - player.x, npc.z - player.z);
+    if (npcDistance < 3 && npcDistance < d) return false;
+  }
+  return true;
+}
+
+function openMapsArchive(): void {
+  player.exitLock();
+  clearHover();
+  hud.closeDialogue();
+  hud.closeInspect();
+  hud.toggleHelp(false);
+  hud.toggleSettings(false);
+  hud.archivalStations.maps.open();
+}
+
 function clearHover(): void {
+  setMapsArchiveHighlight(false);
   hoverBuildingId = null;
   hoverOverNpc = false;
   highlight.setHover(null);
@@ -243,7 +274,7 @@ function updateHover(now: number): void {
       const hits = hoverRaycaster.intersectObjects(interior.pickables, true);
       let interiorKind: CursorKind = null;
       let interiorNpcId: string | null = null;
-      let interiorStation: ArchivalStationId | null = null;
+      let interiorStation: ArchivalStationId | 'maps' | null = null;
       for (const hit of hits) {
         if (!isEffectivelyVisible(hit.object)) continue;
         let obj: THREE.Object3D | null = hit.object;
@@ -251,7 +282,7 @@ function updateHover(now: number): void {
         while (obj) {
           if (obj.userData.archivalStation) {
             interiorKind = 'inspect';
-            interiorStation = obj.userData.archivalStation as ArchivalStationId;
+            interiorStation = obj.userData.archivalStation as ArchivalStationId | 'maps';
             found = true;
             break;
           }
@@ -277,10 +308,13 @@ function updateHover(now: number): void {
       }
       hoverOverNpc = interiorKind !== null;
       setCursorKind(interiorKind);
+      setMapsArchiveHighlight(interiorStation === 'maps');
       const coarseInterior = window.matchMedia('(pointer: coarse)').matches;
       const interiorNpc = interiorNpcId ? INTERIOR_NPCS.find((n) => n.id === interiorNpcId) : undefined;
       hud.setHoverPill(
-        interiorKind === 'inspect'
+        interiorStation === 'maps'
+          ? (coarseInterior ? 'Courthouse Maps Archive — Tap to browse Historical Maps' : 'Courthouse Maps Archive — Click or press E to browse Historical Maps')
+          : interiorKind === 'inspect'
           ? `${interiorStation ? ARCHIVAL_STATIONS[interiorStation].title : 'Benton Family Lineages'} — ${coarseInterior ? 'Tap' : 'Click'} to view`
           : interiorKind === 'door'
           ? `Exit to Public Square — ${coarseInterior ? 'Tap' : 'Click'} the doors`
@@ -406,6 +440,7 @@ function exitCourthouse(side: CourthouseSide = nearestInteriorExitSide()): void 
   hud.familyLineages.close();
   hud.archivalStations.photos.close();
   hud.archivalStations.records.close();
+  hud.archivalStations.maps.close();
   clearHover();
   camera.near = 0.25;
   camera.far = 4200;
@@ -426,6 +461,7 @@ function leaveInterior(): void {
   hud.familyLineages.close();
   hud.archivalStations.photos.close();
   hud.archivalStations.records.close();
+  hud.archivalStations.maps.close();
   clearHover();
   camera.near = 0.25;
   camera.far = 4200;
@@ -627,6 +663,10 @@ window.addEventListener('keydown', (e) => {
         exitCourthouse(player.z < 0 ? 'north' : 'south');
         return;
       }
+      if (nearMapsArchive()) {
+        openMapsArchive();
+        return;
+      }
       const nearIntNpc = findNearestInteriorNpc(14);
       if (nearIntNpc) openNpcChat(nearIntNpc.spec);
       return;
@@ -793,6 +833,12 @@ function frame(): void {
     const nearIntNpc = findNearestInteriorNpc(14);
     if (nearInteriorExit()) {
       hud.setPrompt('Press E or click doors to exit to Public Square');
+    } else if (nearMapsArchive()) {
+      hud.setPrompt(
+        window.matchMedia('(pointer: coarse)').matches
+          ? 'Tap to browse Courthouse Maps Archive'
+          : 'Press E or click to browse Courthouse Maps Archive',
+      );
     } else if (nearIntNpc) {
       hud.setPrompt(`Press E or click to speak with ${nearIntNpc.spec.name}`);
     } else {
@@ -973,7 +1019,7 @@ window.__benton = {
   archivalStationsScreen: () => {
     const out: Record<string, { x: number; y: number; left: number; right: number; top: number; bottom: number; visible: boolean } | null> = {};
     camera.updateMatrixWorld(true);
-    for (const id of ['photos', 'records', 'chronicler']) {
+    for (const id of ['photos', 'records', 'maps', 'chronicler']) {
       let obj: THREE.Object3D | undefined;
       if (id === 'chronicler') {
         interior.scene.traverse((o) => {
