@@ -327,34 +327,6 @@ export function addFittedHair(root: THREE.Object3D, anchor: THREE.Group, options
   anchor.add(hair);
 }
 
-/** Give the Town Chronicler's entire scalp the same salt-and-pepper color as his hair cards. */
-export function restyleChroniclerHair(root: THREE.Object3D): void {
-  root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
-    const mat = mesh.material as THREE.MeshStandardMaterial;
-    if (!mat.name.toLowerCase().includes('head') || !mat.map) return;
-    const base = mat.map;
-    const [c, ctx, data] = copyAtlas(base);
-    const d = data.data;
-    for (let y = 0; y < 650; y++) for (let x = 0; x < 1024; x++) {
-      const i = (y * 1024 + x) * 4;
-      const r = d[i], g = d[i + 1], b = d[i + 2];
-      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      // Preserve eyebrows and eyes.
-      if (y > 232 && x > 385 && x < 640) continue;
-      const hair = (1 - smooth(65, 125, lum)) * (1 - smooth(500, 525, y));
-      const gray = 112 + Math.min(1, lum / 65) * 58;
-      d[i] = r * (1 - hair) + (gray + 3) * hair;
-      d[i + 1] = g * (1 - hair) + (gray + 1) * hair;
-      d[i + 2] = b * (1 - hair) + (gray - 3) * hair;
-    }
-    ctx.putImageData(data, 0, 0);
-    mat.map = canvasTexture(c, base);
-    mat.needsUpdate = true;
-  });
-}
-
 /** Dedicated navy pinstripe suit, silver-gray hair, and a formal Homburg for Roy C. Martin. */
 export function restyleMartin(
   root: THREE.Object3D,

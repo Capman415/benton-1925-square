@@ -532,6 +532,10 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 /* Vintage cabinet-card portrait inside NPC dialogue */
 .dialogue-head .dialogue-title { flex: 1 1 auto; min-width: 0; }
 .portrait-card {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   flex: 0 0 auto;
   width: 108px;
   margin: 0;
@@ -557,14 +561,47 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   filter: sepia(0.12) contrast(1.02);
 }
 .portrait-tag {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   margin-top: 4px;
+  padding: 1px 2px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-size: 0.56rem;
   line-height: 1.15;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #5a4626;
   font-style: italic;
-  white-space: nowrap;
+  white-space: normal;
+}
+.portrait-frame-captioned {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 100%;
+  background: #eadcbb;
+}
+.portrait-frame-captioned .portrait-img {
+  flex: 1 1 0;
+  width: 100%;
+  height: 0;
+  min-height: 0;
+}
+.portrait-frame-captioned .portrait-tag {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 3px 3px 2px;
+  border-top: 1px solid #a88a50;
+  background: #eadcbb;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  font-size: 0.64rem;
+  letter-spacing: 0.02em;
 }
 @media (max-width: 520px) {
   .portrait-card { width: 86px; padding: 5px 5px 4px; }
@@ -732,6 +769,15 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   .lightbox-stage { padding-top: 3rem; }
 }
 
+@media (min-width: 1000px) {
+  .dialogue.chronicler-open.chronicler-open {
+    left: auto;
+    right: 1.2rem;
+    transform: none;
+    width: min(620px, calc(100vw - 2.4rem));
+  }
+}
+
 /* The Town Chronicler Q&A drawer */
 .dialogue.chronicler-open {
   width: min(720px, calc(100vw - 1.4rem));
@@ -739,6 +785,22 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
   display: flex; flex-direction: column;
   background: linear-gradient(180deg, #fbf4e3, #f3e7cc);
 }
+@media (max-width: 700px) {
+  .dialogue.chronicler-open {
+    box-sizing: border-box;
+    max-height: min(55vh, calc(100vh - 12rem));
+    max-height: min(55dvh, calc(100dvh - 12rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.65rem 0.75rem;
+  }
+  .dialogue.chronicler-open > * { flex-shrink: 0; }
+  .dialogue.chronicler-open .chronicler-greeting {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+}
+
 .chronicler-greeting { margin: 0.25rem 0 0; font-size: 0.9rem; line-height: 1.4; font-style: italic; color: #4a3a22; }
 .chronicler-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0.5rem; }
 .chronicler-chip {

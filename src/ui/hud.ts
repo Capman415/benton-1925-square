@@ -660,10 +660,10 @@ export class Hud {
       `<button type="button" class="chronicler-chip${browse ? ' chronicler-chip-browse' : ''}${c === 'Show all sources' ? ' chronicler-chip-sources' : ''}" data-question="${c.replace(/"/g, '&quot;')}">${c}</button>`;
     const portraitHtml = npc.portrait
       ? `<figure class="portrait-card">
-            <div class="portrait-frame">
+            <div class="portrait-frame portrait-frame-captioned">
               <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="Illustrated portrait of ${npc.name}" width="512" height="640" decoding="async" />
+              <span class="portrait-tag">Historian</span>
             </div>
-            <figcaption class="portrait-tag">Storyteller Portrait</figcaption>
           </figure>`
       : '';
     this.dialogueEl.innerHTML = `
