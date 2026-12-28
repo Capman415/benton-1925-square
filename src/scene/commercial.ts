@@ -1028,8 +1028,10 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       const alleyEastX = spec.x0;
       const alleyW = alleyEastX - alleyWestX; // 14.4 ft
       const alleyCx = (alleyWestX + alleyEastX) / 2;
-      const bridgeZ0 = spec.z0 + 5.6;  // set back slightly from W. Main sidewalk
-      const bridgeZ1 = spec.z0 + 43.6; // 38 ft covered bridge depth, open daylight through south end
+      // TR-95: set back ~28 ft from the W. Main sidewalk, behind the Hart rear arched windows,
+      // so the front stretch of the alley is completely open to the sky (matches walk-around photos).
+      const bridgeZ0 = spec.z0 + 28;
+      const bridgeZ1 = spec.z0 + 54; // covered bridge depth, open daylight through south end
       const bridgeD = bridgeZ1 - bridgeZ0;
       const bridgeCz = (bridgeZ0 + bridgeZ1) / 2;
       const bridgeBottomY = 13.6;
@@ -1105,10 +1107,21 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
         roughness: 0.86,
         metalness: 0.01,
       });
-      const westAlleyWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, d), stuccoMat);
-      westAlleyWall.position.set(alleyWestX + 0.18, h / 2, cz);
+      // Front stretch: 1-story cream/tan stucco east wall of 104 W. Main, open sky above.
+      const oneStoryH = 14.2;
+      const westAlleyWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, oneStoryH, bridgeZ0 - spec.z0), stuccoMat);
+      westAlleyWall.position.set(alleyWestX + 0.18, oneStoryH / 2, (spec.z0 + bridgeZ0) / 2);
       westAlleyWall.receiveShadow = true;
+      westAlleyWall.name = 'hart-alley-west-stucco-front';
       alleyGroup.add(westAlleyWall);
+      const stuccoCap = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.35, bridgeZ0 - spec.z0), trimMat);
+      stuccoCap.position.set(alleyWestX + 0.18, oneStoryH + 0.17, (spec.z0 + bridgeZ0) / 2);
+      alleyGroup.add(stuccoCap);
+      // Behind the bridge front: the 2-story brick rear volume of 104 W. Main forms the west alley wall.
+      const rearAlleyBrick = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, spec.z1 - bridgeZ0 + 0.2), wallMat);
+      rearAlleyBrick.position.set(alleyWestX + 0.18, h / 2, (bridgeZ0 + spec.z1 + 0.2) / 2);
+      rearAlleyBrick.receiveShadow = true;
+      alleyGroup.add(rearAlleyBrick);
 
       // 6) Paved alley floor running cleanly through to open daylight at south end
       const alleyFloorMat = new THREE.MeshStandardMaterial({

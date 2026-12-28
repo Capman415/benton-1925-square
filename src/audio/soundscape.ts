@@ -51,6 +51,85 @@ const CHURCH_BELLS_POS = { x: -70, y: 45, z: 345 };
 const TRAIN_POS = { x: -900, y: 20, z: -700 }; // distant rail line NW of the Square
 const HORSE_POS = { x: -74, y: 4, z: 153 }; // hitched horse, South Side cart by A. D. Jackson Saddlery
 
+
+// ---------------------------------------------------------------- TR-95 zones
+
+const WOOLWORTH_POS = { x: -156.5, y: 6, z: -88.6 }; // F. W. Woolworth Co., 504 West Side
+const MOONLIGHT_POS = { x: 64, y: 6, z: -149.5 }; // Moonlight Cafe, east part of the Bank Building ground floor
+const BANK_POS = { x: 37, y: 7, z: -149.5 }; // First National Bank, 204-205, by the paired columns
+const SADDLERY_POS = { x: -85, y: 5, z: 163 }; // A. D. Jackson Saddlery Co., 802-806 South Side
+const SADDLERY_HORSE_POS = { x: -74, y: 4, z: 155 }; // hitched horse at the South Side cart
+const CAMPBELL_POS = { x: 150, y: 6, z: 141.5 }; // W. E. Campbell Hardware, 1101 (S. E. corner)
+const MCFALL_POS = { x: 107.3, y: 6, z: -149.5 }; // McFall Hardware, 202 North Side
+const LAWN_BIRDS_POS = { x: 34, y: 22, z: -24 }; // Courthouse lawn trees
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smoothstep01 = (a: number, b: number, v: number) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Corner progress around the e1101 (W. E. Campbell / I.O.O.F.) brick corner.
+ * 0 = East Square / the Square in direct line of sight of the Victrola doorway;
+ * 1 = past the corner: south of e1101's south wall or east into the Capitol alley / Capitol Park.
+ */
+export function cornerProgress(x: number, z: number): number {
+  return Math.max(smoothstep01(146, 160, z), smoothstep01(164, 180, x));
+}
+
+/** Victrola corner factor: 1 on East Square, smoothly 0 once p >= 0.46 (past the corner). */
+export function victrolaCornerFactor(x: number, z: number): number {
+  return 1 - smoothstep01(0.18, 0.46, cornerProgress(x, z));
+}
+
+/** Capitol corner factor: 1 around Capitol Park, smoothly 0 once p <= 0.56 (north onto East Square). */
+export function capitolCornerFactor(x: number, z: number): number {
+  return smoothstep01(0.56, 0.86, cornerProgress(x, z));
+}
+
+function emitterAtt(dist: number, refDist: number, rolloff: number): number {
+  return refDist / (refDist + rolloff * Math.max(0, dist - refDist));
+}
+
+export interface ZoneGains {
+  victrola: number;
+  capitol: number;
+  woolworthPiano: number;
+  moonlightCafe: number;
+  bank: number;
+  saddlery: number;
+  saddleryHorse: number;
+  campbellHardware: number;
+  mcfallHardware: number;
+  lawnBirds: number;
+  cornerProgress: number;
+}
+
+/** Steady-state emitter gains at a listener position (feet), matching update(). */
+export function computeZoneGains(x: number, z: number, ly = 5.5): ZoneGains {
+  const d = (p: { x: number; y: number; z: number }) => Math.hypot(p.x - x, p.z - z, p.y - ly);
+  const g = (p: { x: number; y: number; z: number }, ref: number, roll: number, max: number) =>
+    max * emitterAtt(d(p), ref, roll);
+  const pocket = (p: { x: number; y: number; z: number }, ref: number, roll: number, max: number, full: number, zero: number) =>
+    g(p, ref, roll, max) * (1 - smoothstep01(full, zero, Math.hypot(p.x - x, p.z - z)));
+  // Moonlight Cafe vs. bank: split at the midpoint with a silent gap so they never muddy each other.
+  const cafeShare = smoothstep01(2, 8, x - (MOONLIGHT_POS.x + BANK_POS.x) / 2);
+  const bankShare = 1 - smoothstep01(-8, -2, x - (MOONLIGHT_POS.x + BANK_POS.x) / 2);
+  return {
+    victrola: g(VICTROLA_POS, 22, 0.85, 0.85) * (1 - smoothstep01(76, 90, Math.hypot(VICTROLA_POS.x - x, VICTROLA_POS.z - z))) * victrolaCornerFactor(x, z),
+    capitol: g(CAPITOL_POS, 24, 0.8, 0.6) * (1 - smoothstep01(84, 100, Math.hypot(CAPITOL_POS.x - x, CAPITOL_POS.z - z))) * capitolCornerFactor(x, z),
+    woolworthPiano: pocket(WOOLWORTH_POS, 18, 0.9, 0.42, 56, 74),
+    moonlightCafe: pocket(MOONLIGHT_POS, 12, 1.1, 0.5, 20, 32) * cafeShare,
+    bank: pocket(BANK_POS, 10, 1.2, 0.42, 16, 27) * bankShare,
+    saddlery: pocket(SADDLERY_POS, 14, 1.0, 0.5, 30, 48),
+    saddleryHorse: g(SADDLERY_HORSE_POS, 16, 0.8, 0.5) * (1 - smoothstep01(62, 85, Math.hypot(SADDLERY_HORSE_POS.x - x, SADDLERY_HORSE_POS.z - z))),
+    campbellHardware: pocket(CAMPBELL_POS, 10, 1.2, 0.45, 18, 32),
+    mcfallHardware: pocket(MCFALL_POS, 10, 1.2, 0.45, 18, 32),
+    lawnBirds: g(LAWN_BIRDS_POS, 70, 0.7, 0.11),
+    cornerProgress: cornerProgress(x, z),
+  };
+}
+
 type AudioContextCtor = typeof AudioContext;
 
 function getAudioContextCtor(): AudioContextCtor | null {
@@ -97,6 +176,9 @@ export class Soundscape {
       contextState: this.ctx?.state ?? 'none',
       loaded: [...this.buffers.keys()],
       loadErrors: this.loadErrors,
+      radioLoaded: this.radioLoaded,
+      radioFallbackActive: (this.radioFallback?.gain.value ?? 0) > 0.5,
+      zones: this.lastZones,
       masterGain: this.master?.gain.value ?? 0,
       inside: this.lastInside,
     };
@@ -190,6 +272,7 @@ export class Soundscape {
     this.scheduleChurchBells(13 + Math.random() * 4);
     this.scheduleTrain(22);
     this.scheduleHorse(5);
+    this.buildPockets();
   }
 
   private makeNoise(pink: boolean): AudioBuffer {
@@ -279,10 +362,8 @@ export class Soundscape {
 
     // Real daytime songbirds (birds-1925.mp3) ride the daylight bed, so they
     // fade out in Evening mode together with the breeze.
-    const birds = ctx.createGain();
-    birds.gain.value = 0.18;
-    birds.connect(day);
-    this.birdsInput = birds;
+    // (TR-95) Daytime songbirds are now a positional emitter over the Courthouse lawn trees,
+    // built in buildPockets(), so they no longer dominate the commercial sidewalks.
 
     const breeze = this.loopNoise(this.noisePink!);
     const breezeLP = ctx.createBiquadFilter();
@@ -363,7 +444,7 @@ export class Soundscape {
   }
 
   private buildVictrola(): void {
-    const e = this.makeEmitter(VICTROLA_POS, 14, 1.25, 0.85, { near: 9000, far: 1800 });
+    const e = this.makeEmitter(VICTROLA_POS, 22, 0.85, 0.85, { near: 9000, far: 1800 });
     this.victrolaEmitter = e;
     (e as Emitter & { input?: GainNode }).input = this.ctx!.createGain();
     const input = (e as Emitter & { input?: GainNode }).input!;
@@ -376,7 +457,7 @@ export class Soundscape {
   private capitolLevel: GainNode | null = null;
 
   private buildCapitol(): void {
-    const e = this.makeEmitter(CAPITOL_POS, 16, 1.2, 0.6, { near: 6000, far: 1400 });
+    const e = this.makeEmitter(CAPITOL_POS, 24, 0.8, 0.6, { near: 6000, far: 1400 });
     const ctx = this.ctx!;
     const input = ctx.createGain();
     // Softly muffled through the lobby doors
@@ -448,6 +529,7 @@ export class Soundscape {
       ['crickets', assetUrl('audio/crickets-1925.mp3'), this.cricketsInput],
       ['train', assetUrl('audio/steam-train-1925.mp3'), null],
       ['bells', assetUrl('audio/church-bells-1925.mp3'), null],
+      ['radio', assetUrl('audio/moonlight-radio-1925.mp3'), this.radioInput],
     ];
     await Promise.all(
       jobs.map(async ([key, url, input]) => {
@@ -456,6 +538,7 @@ export class Soundscape {
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const buf = await ctx.decodeAudioData(await res.arrayBuffer());
           this.buffers.set(key, buf);
+          if (key === 'radio') this.radioLoaded = true;
           if (input) {
             const src = ctx.createBufferSource();
             src.buffer = buf;
@@ -465,6 +548,14 @@ export class Soundscape {
           }
         } catch (err) {
           this.loadErrors.push(key + ': ' + String(err));
+          // Offline / blocked / undecodable radio: fall back to procedural radio warmth, never throwing.
+          if (key === 'radio' && this.radioFallback) {
+            try {
+              this.radioFallback.gain.setTargetAtTime(1, ctx.currentTime, 0.5);
+            } catch {
+              /* ignore */
+            }
+          }
         }
       }),
     );
@@ -596,6 +687,535 @@ export class Soundscape {
     this.emitters = this.emitters.filter((x) => x !== e);
   }
 
+
+  // ------------------------------------------------------ TR-95 sound pockets
+
+  private pockets: Record<string, Emitter> = {};
+  private radioInput: GainNode | null = null;
+  private radioFallback: GainNode | null = null;
+  private radioLoaded = false;
+  private interiorBus: GainNode | null = null;
+  private humanBed: GainNode | null = null;
+  private lastZones: ZoneGains | null = null;
+  private pianoStep = 0;
+  private pianoNext = 0;
+  private wagonPath: { e: Emitter; t0: number; dur: number; along: boolean; dir: number; sx: number; sz: number } | null = null;
+
+  private noiseBurst(
+    dest: AudioNode,
+    t: number,
+    o: { dur: number; freq: number; q?: number; gain: number; type?: BiquadFilterType; attack?: number; pink?: boolean },
+  ): void {
+    const ctx = this.ctx!;
+    const n = ctx.createBufferSource();
+    n.buffer = o.pink ? this.noisePink : this.noiseWhite;
+    n.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = o.type ?? 'bandpass';
+    f.frequency.value = o.freq;
+    f.Q.value = o.q ?? 1.2;
+    const g = ctx.createGain();
+    const a = o.attack ?? 0.003;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.gain), t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + o.dur);
+    n.connect(f).connect(g).connect(dest);
+    n.start(t, Math.random() * 2);
+    n.stop(t + a + o.dur + 0.05);
+  }
+
+  private tone(
+    dest: AudioNode,
+    t: number,
+    o: { f0: number; f1?: number; dur: number; gain: number; type?: OscillatorType; attack?: number },
+  ): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = o.type ?? 'sine';
+    osc.frequency.setValueAtTime(o.f0, t);
+    if (o.f1) osc.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur);
+    const g = ctx.createGain();
+    const a = o.attack ?? 0.004;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.gain), t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + o.dur);
+    osc.connect(g).connect(dest);
+    osc.start(t);
+    osc.stop(t + a + o.dur + 0.05);
+  }
+
+  /** Small feedback delay as a cheap room decay (no convolution buffers). */
+  private roomDecay(input: AudioNode, seconds: number, feedback: number, wet: number): void {
+    const ctx = this.ctx!;
+    const delay = ctx.createDelay(1.0);
+    delay.delayTime.value = seconds;
+    const fb = ctx.createGain();
+    fb.gain.value = feedback;
+    const damp = ctx.createBiquadFilter();
+    damp.type = 'lowpass';
+    damp.frequency.value = 2200;
+    const w = ctx.createGain();
+    w.gain.value = wet;
+    input.connect(delay);
+    delay.connect(damp).connect(fb).connect(delay);
+    damp.connect(w).connect(input);
+  }
+
+  private buildPockets(): void {
+    const ctx = this.ctx!;
+    // West Side: Woolworth upright sheet-music demonstrator piano
+    const piano = this.makeEmitter(WOOLWORTH_POS, 18, 0.9, 0.42, { near: 7000, far: 1600 });
+    this.pockets.woolworthPiano = piano;
+    const pianoIn = ctx.createGain();
+    pianoIn.gain.value = 0.9;
+    const warm = ctx.createBiquadFilter();
+    warm.type = 'lowpass';
+    warm.frequency.value = 3600;
+    const body = ctx.createBiquadFilter();
+    body.type = 'peaking';
+    body.frequency.value = 420;
+    body.Q.value = 0.8;
+    body.gain.value = 2.5;
+    pianoIn.connect(body).connect(warm).connect(piano.gain);
+    this.roomDecay(warm, 0.11, 0.32, 0.28);
+    this.pianoBus = pianoIn;
+
+    // North Side: Moonlight Cafe (murmur, dish clatter, 1925 AM radio)
+    const cafe = this.makeEmitter(MOONLIGHT_POS, 12, 1.1, 0.5, { near: 6500, far: 1800 });
+    this.pockets.moonlightCafe = cafe;
+    const murmur = this.loopNoise(this.noisePink!);
+    const mbp = ctx.createBiquadFilter();
+    mbp.type = 'bandpass';
+    mbp.frequency.value = 520;
+    mbp.Q.value = 0.8;
+    const mg = ctx.createGain();
+    mg.gain.value = 0.22;
+    const mlfo = ctx.createOscillator();
+    mlfo.frequency.value = 0.23;
+    const mlfoD = ctx.createGain();
+    mlfoD.gain.value = 0.08;
+    mlfo.connect(mlfoD).connect(mg.gain);
+    mlfo.start();
+    const mlfo2 = ctx.createOscillator();
+    mlfo2.frequency.value = 0.61;
+    const mlfo2D = ctx.createGain();
+    mlfo2D.gain.value = 90;
+    mlfo2.connect(mlfo2D).connect(mbp.frequency);
+    mlfo2.start();
+    murmur.connect(mbp).connect(mg).connect(cafe.gain);
+    this.cafeBus = cafe.gain;
+
+    // 1925 AM tube-radio chain: warm bandpass ~350 Hz - 2.8 kHz, mid honk, subtle static
+    const radioOut = ctx.createGain();
+    radioOut.gain.value = 0.55;
+    const rhp = ctx.createBiquadFilter();
+    rhp.type = 'highpass';
+    rhp.frequency.value = 350;
+    rhp.Q.value = 0.9;
+    const rlp = ctx.createBiquadFilter();
+    rlp.type = 'lowpass';
+    rlp.frequency.value = 2800;
+    rlp.Q.value = 1.0;
+    const rpk = ctx.createBiquadFilter();
+    rpk.type = 'peaking';
+    rpk.frequency.value = 1250;
+    rpk.Q.value = 1.2;
+    rpk.gain.value = 4;
+    const tube = ctx.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const v = (i / 1023) * 2 - 1;
+      curve[i] = Math.tanh(1.6 * v) / Math.tanh(1.6);
+    }
+    tube.curve = curve;
+    rhp.connect(rpk).connect(tube).connect(rlp).connect(radioOut).connect(cafe.gain);
+    const radioIn = ctx.createGain();
+    radioIn.gain.value = 1;
+    radioIn.connect(rhp);
+    this.radioInput = radioIn;
+    // subtle static / tube hiss
+    const hiss = this.loopNoise(this.noiseWhite!);
+    const hbp = ctx.createBiquadFilter();
+    hbp.type = 'bandpass';
+    hbp.frequency.value = 3200;
+    hbp.Q.value = 0.6;
+    const hg = ctx.createGain();
+    hg.gain.value = 0.018;
+    hiss.connect(hbp).connect(hg).connect(radioOut);
+    // procedural fallback radio warmth (used only if the MP3 cannot load/decode)
+    const fb = ctx.createGain();
+    fb.gain.value = 0;
+    fb.connect(rhp);
+    this.radioFallback = fb;
+    const fbTone = ctx.createGain();
+    fbTone.gain.value = 0.05;
+    for (const [fr, gv] of [[220, 0.5], [277.2, 0.35], [329.6, 0.35], [440, 0.2]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.value = fr;
+      const og = ctx.createGain();
+      og.gain.value = gv;
+      o.connect(og).connect(fbTone);
+      o.start();
+    }
+    const trem = ctx.createOscillator();
+    trem.frequency.value = 2.2;
+    const tremD = ctx.createGain();
+    tremD.gain.value = 0.025;
+    trem.connect(tremD).connect(fbTone.gain);
+    trem.start();
+    fbTone.connect(fb);
+
+    // North Side: First National Bank business life
+    const bank = this.makeEmitter(BANK_POS, 10, 1.2, 0.42, { near: 6000, far: 1800 });
+    this.pockets.bank = bank;
+    this.bankBus = bank.gain;
+
+    // South Side: A. D. Jackson saddlery workshop + hitched horse
+    const sad = this.makeEmitter(SADDLERY_POS, 14, 1.0, 0.5, { near: 6500, far: 1800 });
+    this.pockets.saddlery = sad;
+    this.saddleryBus = sad.gain;
+    const horse = this.makeEmitter(SADDLERY_HORSE_POS, 16, 0.8, 0.5, { near: 5000, far: 1600 });
+    this.pockets.saddleryHorse = horse;
+    this.saddleryHorseBus = horse.gain;
+
+    // Hardware stores
+    const camp = this.makeEmitter(CAMPBELL_POS, 10, 1.2, 0.45, { near: 7000, far: 2000 });
+    this.pockets.campbellHardware = camp;
+    const mcf = this.makeEmitter(MCFALL_POS, 10, 1.2, 0.45, { near: 7000, far: 2000 });
+    this.pockets.mcfallHardware = mcf;
+
+    // Courthouse lawn birds (positional, replacing the non-positional bird bed)
+    const birds = this.makeEmitter(LAWN_BIRDS_POS, 70, 0.7, 0.11, { near: 9000, far: 3500 });
+    this.birdsInput = birds.gain;
+
+    // Daytime human bed: distant sidewalk chatter + courtyard murmur (fades out at dusk/evening)
+    const human = ctx.createGain();
+    human.gain.value = 1;
+    human.connect(this.dayBed!);
+    this.humanBed = human;
+    const chat = this.loopNoise(this.noisePink!);
+    const cbp = ctx.createBiquadFilter();
+    cbp.type = 'bandpass';
+    cbp.frequency.value = 700;
+    cbp.Q.value = 0.7;
+    const clp = ctx.createBiquadFilter();
+    clp.type = 'lowpass';
+    clp.frequency.value = 1800;
+    const cg = ctx.createGain();
+    cg.gain.value = 0.05;
+    const cl1 = ctx.createOscillator();
+    cl1.frequency.value = 0.37;
+    const cl1d = ctx.createGain();
+    cl1d.gain.value = 0.025;
+    cl1.connect(cl1d).connect(cg.gain);
+    cl1.start();
+    const cl2 = ctx.createOscillator();
+    cl2.frequency.value = 3.1;
+    const cl2d = ctx.createGain();
+    cl2d.gain.value = 0.012;
+    cl2.connect(cl2d).connect(cg.gain);
+    cl2.start();
+    chat.connect(cbp).connect(clp).connect(cg).connect(human);
+
+    // Courthouse interior: subtle ticking wall clock + quiet wood-hall air, only while inside
+    const ib = ctx.createGain();
+    ib.gain.value = 0;
+    ib.connect(this.master!);
+    this.interiorBus = ib;
+    const hall = this.loopNoise(this.noisePink!);
+    const hlp = ctx.createBiquadFilter();
+    hlp.type = 'lowpass';
+    hlp.frequency.value = 240;
+    const hgn = ctx.createGain();
+    hgn.gain.value = 0.05;
+    hall.connect(hlp).connect(hgn).connect(ib);
+    this.clockBus = ib;
+
+    this.schedulePocketEvents();
+    this.scheduleWagon(30 + Math.random() * 20);
+    this.pianoNext = ctx.currentTime + 0.5;
+    const pianoTimer = window.setInterval(() => this.pianoScheduler(), 180);
+    this.timers.push(pianoTimer);
+  }
+
+  private pianoBus: GainNode | null = null;
+  private cafeBus: GainNode | null = null;
+  private bankBus: GainNode | null = null;
+  private saddleryBus: GainNode | null = null;
+  private saddleryHorseBus: GainNode | null = null;
+  private clockBus: GainNode | null = null;
+
+  /** Upright piano note: hammer strike + slightly detuned string pair + warm partials. */
+  private pianoNote(t: number, midi: number, dur: number, vel: number): void {
+    const dest = this.pianoBus;
+    if (!dest) return;
+    const ctx = this.ctx!;
+    const f = 440 * Math.pow(2, (midi - 69) / 12);
+    const decay = Math.min(2.6, 0.7 + dur * 1.4) * (midi < 52 ? 1.3 : 1);
+    for (const [mult, amp, det] of [[1, 1, -1.2], [1, 0.8, 1.4], [2, 0.38, 0], [3, 0.16, 0], [4, 0.07, 0]] as const) {
+      const o = ctx.createOscillator();
+      o.type = mult === 1 ? 'triangle' : 'sine';
+      o.frequency.value = f * mult;
+      o.detune.value = det;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.16 * vel * amp), t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.006 + decay);
+      o.connect(g).connect(dest);
+      o.start(t);
+      o.stop(t + decay + 0.05);
+    }
+    this.noiseBurst(dest, t, { dur: 0.025, freq: 1800, q: 0.8, gain: 0.05 * vel });
+  }
+
+  /** Period Tin Pan Alley / ragtime fox-trot phrases in F and B-flat, stride left hand. */
+  private pianoScheduler(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.on || ctx.state !== 'running' || !this.pianoBus) return;
+    const e = this.pockets.woolworthPiano;
+    if (e && e.gain.gain.value < 0.0005) {
+      this.pianoNext = Math.max(this.pianoNext, ctx.currentTime + 0.1);
+      return;
+    }
+    const beat = 0.27; // ~ fox-trot eighth note
+    // [melody midi or 0, bass midi, chord midis]
+    const F = 53, C = 48, Bb = 46, D7 = 50, G7 = 43;
+    const phrases: Array<Array<[number, number, number[]]>> = [
+      [
+        [69, F, []], [72, 0, [57, 60, 65]], [74, C, []], [72, 0, [55, 60, 64]],
+        [70, F, []], [69, 0, [57, 60, 65]], [67, C, []], [65, 0, [55, 60, 64]],
+      ],
+      [
+        [65, Bb, []], [70, 0, [58, 62, 65]], [72, F, []], [74, 0, [57, 60, 65]],
+        [72, C, []], [70, 0, [55, 58, 64]], [69, F, []], [0, 0, [57, 60, 65]],
+      ],
+      [
+        [74, D7, []], [77, 0, [57, 60, 66]], [76, G7, []], [74, 0, [55, 59, 65]],
+        [72, C, []], [70, 0, [55, 60, 64]], [69, F, []], [72, 0, [57, 60, 65]],
+      ],
+    ];
+    while (this.pianoNext < ctx.currentTime + 0.4) {
+      const phraseLen = 8;
+      const pIdx = Math.floor(this.pianoStep / phraseLen) % (phrases.length + 1);
+      const t = Math.max(this.pianoNext, ctx.currentTime + 0.02);
+      if (pIdx === phrases.length) {
+        // short breath between choruses
+        if (this.pianoStep % phraseLen === 0) this.pianoNext += beat * 4;
+        else this.pianoNext += beat;
+        this.pianoStep++;
+        continue;
+      }
+      const [mel, bass, chord] = phrases[pIdx][this.pianoStep % phraseLen];
+      const swing = this.pianoStep % 2 === 1 ? beat * 0.12 : 0;
+      if (mel) this.pianoNote(t + swing, mel, beat * 1.6, 0.9);
+      if (bass) this.pianoNote(t, bass - 12, beat * 1.8, 0.75);
+      for (const c of chord) this.pianoNote(t + swing, c, beat * 1.1, 0.5);
+      this.pianoNext += beat;
+      this.pianoStep++;
+    }
+  }
+
+  private pocketAudible(key: string): boolean {
+    const e = this.pockets[key];
+    return Boolean(e && e.gain.gain.value > 0.0008 && !this.lastInside);
+  }
+
+  private schedulePocketEvents(): void {
+    const loop = (fn: () => void, min: number, max: number, first: number) => {
+      const run = () => this.later(() => fn(), first, () => loop(fn, min, max, min + Math.random() * (max - min)));
+      run();
+    };
+    // Moonlight Cafe: gentle dish / cup clatter
+    loop(() => {
+      if (!this.pocketAudible('moonlightCafe') || !this.cafeBus) return;
+      const t0 = this.ctx!.currentTime + 0.03;
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const t = t0 + i * (0.07 + Math.random() * 0.08);
+        const f = 2400 + Math.random() * 2200;
+        this.tone(this.cafeBus, t, { f0: f, dur: 0.16 + Math.random() * 0.12, gain: 0.05 });
+        this.tone(this.cafeBus, t, { f0: f * 1.52, dur: 0.08, gain: 0.02 });
+        this.noiseBurst(this.cafeBus, t, { dur: 0.03, freq: f, q: 3, gain: 0.05 });
+      }
+    }, 2.5, 6, 2);
+    // Bank: upstairs typewriter / adding-machine clacks and soft brass / coin-drawer sounds
+    loop(() => {
+      if (!this.pocketAudible('bank') || !this.bankBus) return;
+      const t0 = this.ctx!.currentTime + 0.03;
+      if (Math.random() < 0.7) {
+        const n = 4 + Math.floor(Math.random() * 7);
+        for (let i = 0; i < n; i++) {
+          const t = t0 + i * (0.09 + Math.random() * 0.07);
+          this.noiseBurst(this.bankBus, t, { dur: 0.025, freq: 2600 + Math.random() * 800, q: 2.2, gain: 0.16 });
+          this.tone(this.bankBus, t, { f0: 1900, f1: 1200, dur: 0.03, gain: 0.04 });
+        }
+        if (Math.random() < 0.4) {
+          const t = t0 + n * 0.14 + 0.1;
+          this.tone(this.bankBus, t, { f0: 2100, dur: 0.35, gain: 0.07 }); // carriage bell
+        }
+      } else {
+        // coin drawer: wooden slide + brass/coin jingle
+        this.noiseBurst(this.bankBus, t0, { dur: 0.22, freq: 500, q: 1.0, gain: 0.12, pink: true });
+        for (let i = 0; i < 5; i++) {
+          const t = t0 + 0.18 + Math.random() * 0.25;
+          this.tone(this.bankBus, t, { f0: 3800 + Math.random() * 2500, dur: 0.09, gain: 0.025 });
+        }
+      }
+    }, 3, 7, 3);
+    // Saddlery workshop: mallet taps, brass buckle clinks, leather creaks
+    loop(() => {
+      if (!this.pocketAudible('saddlery') || !this.saddleryBus) return;
+      const t0 = this.ctx!.currentTime + 0.03;
+      const r = Math.random();
+      if (r < 0.45) {
+        const n = 2 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+          const t = t0 + i * (0.28 + Math.random() * 0.1);
+          this.tone(this.saddleryBus, t, { f0: 210, f1: 120, dur: 0.09, gain: 0.22 });
+          this.noiseBurst(this.saddleryBus, t, { dur: 0.05, freq: 700, q: 1.1, gain: 0.18, pink: true });
+        }
+      } else if (r < 0.75) {
+        for (let i = 0; i < 3; i++) {
+          const t = t0 + Math.random() * 0.4;
+          const f = 3200 + Math.random() * 1800;
+          this.tone(this.saddleryBus, t, { f0: f, dur: 0.22, gain: 0.035 });
+          this.tone(this.saddleryBus, t, { f0: f * 1.37, dur: 0.14, gain: 0.018 });
+        }
+      } else {
+        // leather creak: slow stick-slip pulses
+        const n = 5 + Math.floor(Math.random() * 5);
+        for (let i = 0; i < n; i++) {
+          const t = t0 + i * 0.06;
+          this.noiseBurst(this.saddleryBus, t, { dur: 0.035, freq: 900 + i * 60, q: 4, gain: 0.07 });
+        }
+      }
+    }, 2.2, 5.5, 1.5);
+    // Hitched horse: gentle snort, harness jingle, hoof stamp on brick
+    loop(() => {
+      const e = this.pockets.saddleryHorse;
+      if (!e || e.gain.gain.value < 0.0008 || this.lastInside || !this.saddleryHorseBus) return;
+      const t0 = this.ctx!.currentTime + 0.03;
+      const r = Math.random();
+      if (r < 0.34) {
+        // snort: breathy noise with flutter
+        for (let i = 0; i < 6; i++) {
+          this.noiseBurst(this.saddleryHorseBus, t0 + i * 0.045, { dur: 0.04, freq: 380 + Math.random() * 200, q: 1.4, gain: 0.16, pink: true });
+        }
+      } else if (r < 0.67) {
+        for (let i = 0; i < 4; i++) {
+          const t = t0 + Math.random() * 0.35;
+          const f = 4200 + Math.random() * 2200;
+          this.tone(this.saddleryHorseBus, t, { f0: f, dur: 0.18, gain: 0.03 });
+        }
+      } else {
+        this.hoofOnBrick(this.saddleryHorseBus, t0, 0.5);
+        if (Math.random() < 0.5) this.hoofOnBrick(this.saddleryHorseBus, t0 + 0.24, 0.4);
+      }
+    }, 4, 9, 4);
+    // Hardware stores & open storefronts: brass shop-door bell or light hardware clink
+    for (const key of ['campbellHardware', 'mcfallHardware']) {
+      loop(() => {
+        if (!this.pocketAudible(key)) return;
+        const dest = this.pockets[key].gain;
+        const t0 = this.ctx!.currentTime + 0.03;
+        if (Math.random() < 0.55) {
+          for (const [dt, amp] of [[0, 1], [0.16, 0.7], [0.3, 0.45]] as const) {
+            const t = t0 + dt;
+            this.tone(dest, t, { f0: 2350, dur: 0.9, gain: 0.05 * amp });
+            this.tone(dest, t, { f0: 2350 * 2.76, dur: 0.45, gain: 0.018 * amp });
+            this.tone(dest, t, { f0: 2350 * 5.4, dur: 0.2, gain: 0.008 * amp });
+          }
+        } else {
+          for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) {
+            const t = t0 + i * (0.08 + Math.random() * 0.1);
+            const f = 2800 + Math.random() * 2000;
+            this.tone(dest, t, { f0: f, dur: 0.12, gain: 0.04 });
+            this.noiseBurst(dest, t, { dur: 0.02, freq: f, q: 3, gain: 0.05 });
+          }
+        }
+      }, 9, 20, 5 + Math.random() * 6);
+    }
+    // Daytime footsteps on brick + occasional courtyard murmur accents
+    loop(() => {
+      if (!this.humanBed || this.lastInside) return;
+      const t0 = this.ctx!.currentTime + 0.03;
+      const n = 3 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const t = t0 + i * (0.42 + Math.random() * 0.1);
+        this.noiseBurst(this.humanBed, t, { dur: 0.05, freq: 1100 + Math.random() * 500, q: 1.3, gain: 0.05, pink: true });
+      }
+    }, 6, 13, 5);
+    // Courthouse interior wall clock tick
+    loop(() => {
+      if (!this.clockBus || !this.lastInside) return;
+      const t = this.ctx!.currentTime + 0.02;
+      this.noiseBurst(this.clockBus, t, { dur: 0.018, freq: 2400, q: 3, gain: 0.07 });
+      this.tone(this.clockBus, t, { f0: 1500, f1: 900, dur: 0.03, gain: 0.025 });
+    }, 1.0, 1.0, 0.6);
+  }
+
+  private hoofOnBrick(dest: AudioNode, t: number, amp: number): void {
+    this.noiseBurst(dest, t, { dur: 0.07, freq: 1000 + Math.random() * 400, q: 1.5, gain: 0.5 * amp });
+    this.tone(dest, t, { f0: 170, f1: 80, dur: 0.08, gain: 0.35 * amp });
+  }
+
+  private scheduleWagon(first: number): void {
+    const run = () =>
+      this.later(
+        () => this.playWagon(),
+        first,
+        () => this.scheduleWagon(45 + Math.random() * 30),
+      );
+    run();
+  }
+
+  /** Distant horse-and-wagon passing along a side street: clopping on brick + wheel rumble, panned across. */
+  private playWagon(): void {
+    const ctx = this.ctx!;
+    const streets = [
+      { x: -300, z: 8 },
+      { x: 300, z: 6 },
+      { x: 0, z: -290 },
+      { x: 0, z: 300 },
+    ];
+    const s = streets[Math.floor(Math.random() * streets.length)];
+    const e = this.makeEmitter({ x: s.x, y: 3, z: s.z }, 120, 0.7, 0.5, { near: 1800, far: 700 });
+    const dur = 11;
+    const t0 = ctx.currentTime + 0.05;
+    const along = Math.abs(s.x) > 1; // anchored east/west: street runs along z
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    this.wagonPath = { e, t0, dur, along, dir, sx: s.x, sz: s.z };
+    const steps = 26;
+    for (let i = 0; i < steps; i++) {
+      const t = t0 + (i * dur) / steps;
+      const k = i / (steps - 1);
+      const env = Math.sin(Math.PI * k) * 0.8 + 0.2;
+      this.hoofOnBrick(e.gain, t, 0.32 * env);
+      this.hoofOnBrick(e.gain, t + 0.13, 0.24 * env);
+      if (i % 4 === 0) this.tone(e.gain, t + 0.05, { f0: 5000 + Math.random() * 800, dur: 0.12, gain: 0.012 * env });
+    }
+    const rumble = ctx.createBufferSource();
+    rumble.buffer = this.noisePink;
+    rumble.loop = true;
+    const rlp = ctx.createBiquadFilter();
+    rlp.type = 'lowpass';
+    rlp.frequency.value = 220;
+    const rg = ctx.createGain();
+    rg.gain.setValueAtTime(0.0001, t0);
+    rg.gain.exponentialRampToValueAtTime(0.25, t0 + dur * 0.5);
+    rg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    rumble.connect(rlp).connect(rg).connect(e.gain);
+    rumble.start(t0);
+    rumble.stop(t0 + dur + 0.1);
+    window.setTimeout(() => this.dropEmitter(e), (dur + 2) * 1000);
+  }
+
+  /** Diagnostics: steady-state zone gains at an arbitrary listener position. */
+  zoneGainsAt(x: number, z: number): ZoneGains {
+    return computeZoneGains(x, z);
+  }
+
   // -------------------------------------------------------------- update
 
   update(_dt: number, f: SoundscapeFrame): void {
@@ -610,6 +1230,7 @@ export class Soundscape {
     // Interior acoustics
     this.exteriorLP!.frequency.setTargetAtTime(f.inside ? 420 : 18000, now, 0.35);
     this.exterior!.gain.setTargetAtTime(f.inside ? 0.32 : 1, now, 0.35);
+    this.interiorBus?.gain.setTargetAtTime(f.inside ? 1 : 0, now, 0.5);
 
     // Day / evening beds (golden hour keeps the daytime bed, slightly calmer)
     const evening = f.tod === 'evening';
@@ -626,22 +1247,27 @@ export class Soundscape {
     const rz = fx;
     const ly = f.overview ? 0 : f.y;
 
-    // Capitol Theatre vs. Victrola: never let the two pieces of music cover each other.
-    // Each fades out completely well before the halfway line between them, and whichever
-    // one the listener is farther from is smoothly ducked to silence.
-    const dVictrola = Math.hypot(VICTROLA_POS.x - f.x, VICTROLA_POS.z - f.z);
-    const dCapitol = Math.hypot(CAPITOL_POS.x - f.x, CAPITOL_POS.z - f.z);
-    const smoothstep = (a: number, b: number, v: number) => {
-      const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
-      return t * t * (3 - 2 * t);
-    };
-    // Separation between the two doorways is ~62 ft; silence each by 29 ft.
-    const victrolaRange = 1 - smoothstep(17, 29, dVictrola);
-    const capitolRange = 1 - smoothstep(19, 29, dCapitol);
-    // Positive => listener is closer to the Victrola.
-    const closerToVictrola = smoothstep(-4, 4, dCapitol - dVictrola);
-    const victrolaDuck = victrolaRange * closerToVictrola;
-    const capitolDuck = capitolRange * (1 - closerToVictrola);
+    // Capitol Theatre vs. Victrola (TR-95): wider corner-aware zones.
+    // Victrola reaches ~75-90 ft north along East Square and west toward the Square, and ducks
+    // smoothly to 0 once the listener passes the e1101 brick corner toward Capitol Park.
+    // Capitol reaches ~80-100 ft across Capitol Park, and ducks to 0 once the listener rounds
+    // the corner north onto East Square. The corner factors are separated by a dead band in
+    // corner progress (0.46 .. 0.56), so the two gains are never both > 0.
+    const zones = computeZoneGains(f.x, f.z, ly);
+    this.lastZones = zones;
+    const victrolaNominal = Math.max(1e-6, 0.85 * emitterAtt(Math.hypot(VICTROLA_POS.x - f.x, VICTROLA_POS.z - f.z, VICTROLA_POS.y - ly), 22, 0.85));
+    const capitolNominal = Math.max(1e-6, 0.6 * emitterAtt(Math.hypot(CAPITOL_POS.x - f.x, CAPITOL_POS.z - f.z, CAPITOL_POS.y - ly), 24, 0.8));
+    const victrolaDuck = zones.victrola / victrolaNominal;
+    const capitolDuck = zones.capitol / capitolNominal;
+    const pocketDuck: Array<[Emitter | undefined, number, number]> = [
+      [this.pockets.woolworthPiano, zones.woolworthPiano, 0.42],
+      [this.pockets.moonlightCafe, zones.moonlightCafe, 0.5],
+      [this.pockets.bank, zones.bank, 0.42],
+      [this.pockets.saddlery, zones.saddlery, 0.5],
+      [this.pockets.saddleryHorse, zones.saddleryHorse, 0.5],
+      [this.pockets.campbellHardware, zones.campbellHardware, 0.45],
+      [this.pockets.mcfallHardware, zones.mcfallHardware, 0.45],
+    ];
 
     for (const e of this.emitters) {
       const dx = e.x - f.x;
@@ -653,6 +1279,15 @@ export class Soundscape {
       let duck = 1;
       if (e === this.victrolaEmitter) duck = victrolaDuck;
       else if (e === this.capitolEmitter) duck = capitolDuck;
+      else if (e === this.horseEmitter) duck = 0; // replaced by the richer saddlery hitched-horse pocket
+      else {
+        for (const [pe, zg, mx] of pocketDuck) {
+          if (pe && e === pe) {
+            const nominal = Math.max(1e-6, mx * emitterAtt(dist, e.refDist, e.rolloff));
+            duck = zg / nominal;
+          }
+        }
+      }
       e.gain.gain.setTargetAtTime((e.maxGain * att * att * 0.5 + e.maxGain * att * 0.5) * duck, now, smooth);
       if (e.pan) {
         const side = horiz > 0.01 ? (dx * rx + dz * rz) / horiz : 0;
@@ -662,6 +1297,18 @@ export class Soundscape {
       if (e.air) {
         const k = Math.min(1, dist / 220);
         e.air.frequency.setTargetAtTime(e.airNear + (e.airFar - e.airNear) * k, now, smooth);
+      }
+    }
+
+    // Wagon pass-by motion (positional / stereo-panned)
+    if (this.wagonPath) {
+      const w = this.wagonPath;
+      const k = (now - w.t0) / w.dur;
+      if (k > 1.2) this.wagonPath = null;
+      else {
+        const off = (Math.max(0, Math.min(1, k)) - 0.5) * 260 * w.dir;
+        if (w.along) w.e.z = w.sz + off;
+        else w.e.x = w.sx + off;
       }
     }
 

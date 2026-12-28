@@ -953,8 +953,8 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
     [eLampX, nLampZ, -Math.PI / 4],
     [wLampX, sLampZ, -Math.PI / 4],
     [eLampX, sLampZ, Math.PI / 4],
-    [188, 164, 0],
-    [220, 164, 0],
+    // TR-95: removed the two 3-globe crossbar lamps in front of the Capitol Theatre marquee
+    // (none in the 1924 exterior photo; the first collided with the marquee edge).
   ];
   for (const [x, z, rot] of crossbarLamps) {
     addCrossbarLamp(group, lampMats, lampGlobes, lampLights, x, z, WALK_TOP, rot);

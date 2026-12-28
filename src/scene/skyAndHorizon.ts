@@ -1068,6 +1068,7 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
 
   const wirePoints: number[] = [];
   let treeSeed = 5000;
+  let wMain104Span = 36;
 
   for (const cor of CORRIDORS) {
     const d = cor.dir;
@@ -1113,6 +1114,12 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
         // Generate it first so the remaining town keeps the same deterministic layout.
         if (d === 'S' && side > 0 && i === 1) {
           for (const child of group.children.splice(firstChild)) child.removeFromParent();
+        }
+        // TR-95: replace the generic 2-story placeholder immediately west of the Hart Block rear
+        // alley (south side of W. Main, starting at x = -250) with the period 104 W. Main block.
+        if (d === 'W' && side > 0 && i === 0) {
+          for (const child of group.children.splice(firstChild)) child.removeFromParent();
+          wMain104Span = Math.abs(s1 - s);
         }
         s = s1;
         i++;
@@ -1181,6 +1188,84 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     }
   }
 
+
+  // ---- TR-95: 104 W. Main (south side, immediately west of the Hart Block rear alley at x = -250)
+  // Period 1925 1-story commercial storefront on W. Main, with the taller 2-story brick rear
+  // volume rising behind it ~28 ft back from the sidewalk; the Hart covered bridge ties into it.
+  {
+    const g = new THREE.Group();
+    g.name = 'w-main-104';
+    const xE = -250.0;
+    const xW = -250.0 - Math.max(30, Math.min(46, wMain104Span));
+    const zF = LAYOUT.wMainSouth; // 32.4, W. Main south sidewalk front
+    const splitZ = 32.4 + 28; // rear 2-story volume begins ~28 ft south of W. Main
+    const zB = 92.2;
+    const frontH = 14.2;
+    const rearH = 28;
+    const brick = sideMat(0x7a3a2c);
+    const brickDark = sideMat(0x6b3328);
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1d2830, roughness: 0.18, metalness: 0.35, envMapIntensity: 1.0 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.7 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0xcfc3aa, roughness: 0.8 });
+    const bulk = new THREE.MeshStandardMaterial({ color: 0x2f3a33, roughness: 0.75 });
+    const add = (m: THREE.Mesh) => { m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    const box = (mat: THREE.Material, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), mat);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      return add(m);
+    };
+    // 1-story front volume
+    box(brick, xW, xE, 0, frontH, zF, splitZ);
+    // simple brick corbel cornice + stone coping on the W. Main front
+    box(brickDark, xW - 0.2, xE, frontH - 1.3, frontH - 0.5, zF - 0.45, zF);
+    box(stone, xW - 0.3, xE + 0.1, frontH - 0.5, frontH + 0.25, zF - 0.6, zF + 0.1);
+    // storefront: recessed central entry, two display windows, transom band, bulkheads, brick piers
+    const w = xE - xW;
+    const pier = 1.6;
+    box(brick, xW, xW + pier, 0, frontH - 1.3, zF - 0.05, zF + 0.05);
+    box(brick, xE - pier, xE, 0, frontH - 1.3, zF - 0.05, zF + 0.05);
+    const sx0 = xW + pier, sx1 = xE - pier;
+    const doorW = 4.2;
+    const cx = (sx0 + sx1) / 2;
+    // recessed entry
+    box(wood, cx - doorW / 2, cx + doorW / 2, 0, 8.6, zF + 1.6, zF + 1.75);
+    box(glass, cx - doorW / 2 + 0.4, cx + doorW / 2 - 0.4, 1.2, 7.8, zF + 1.55, zF + 1.6);
+    // display windows either side
+    for (const [a, b] of [[sx0 + 0.3, cx - doorW / 2 - 0.4], [cx + doorW / 2 + 0.4, sx1 - 0.3]] as const) {
+      box(bulk, a, b, 0, 1.8, zF - 0.02, zF + 0.08);
+      box(glass, a, b, 1.8, 8.8, zF + 0.02, zF + 0.06);
+      box(wood, a - 0.15, a, 1.8, 8.8, zF - 0.06, zF + 0.06);
+      box(wood, b, b + 0.15, 1.8, 8.8, zF - 0.06, zF + 0.06);
+    }
+    // transom band above the storefront
+    box(glass, sx0, sx1, 9.1, 11.2, zF + 0.0, zF + 0.05);
+    for (let tx = sx0; tx <= sx1 + 0.01; tx += (sx1 - sx0) / 6) box(wood, tx - 0.08, tx + 0.08, 9.1, 11.2, zF - 0.05, zF + 0.06);
+    box(wood, sx0, sx1, 8.85, 9.1, zF - 0.08, zF + 0.08);
+    // plain painted sign band (no lettering) under the cornice
+    box(wood, sx0, sx1, 11.4, 12.7, zF - 0.06, zF + 0.02);
+    // flat canvas awning, rolled up against the front (period, no mansard)
+    const awn = new THREE.MeshStandardMaterial({ color: 0x4a4436, roughness: 0.9 });
+    box(awn, sx0, sx1, 8.6, 9.0, zF - 0.5, zF);
+
+    // 2-story brick rear volume behind the 1-story front
+    box(brick, xW, xE, 0, rearH, splitZ, zB);
+    box(brickDark, xW - 0.2, xE + 0.2, rearH, rearH + 1.4, splitZ - 0.3, splitZ + 0.2);
+    box(stone, xW - 0.3, xE + 0.3, rearH + 1.4, rearH + 1.9, splitZ - 0.45, splitZ + 0.3);
+    // glazed 1925 upper window bays on the north face of the rear volume (facing W. Main over the 1-story roof)
+    const bays = Math.max(3, Math.round(w / 9));
+    for (let i = 0; i < bays; i++) {
+      const bx = xW + (w * (i + 0.5)) / bays;
+      box(stone, bx - 1.9, bx + 1.9, 17.2, 17.6, splitZ - 0.35, splitZ);
+      box(wood, bx - 1.7, bx + 1.7, 17.6, 24.6, splitZ - 0.12, splitZ + 0.02);
+      box(glass, bx - 1.45, bx + 1.45, 17.85, 24.35, splitZ - 0.16, splitZ - 0.1);
+      box(wood, bx - 0.07, bx + 0.07, 17.85, 24.35, splitZ - 0.2, splitZ - 0.14);
+      box(wood, bx - 1.45, bx + 1.45, 21.0, 21.14, splitZ - 0.2, splitZ - 0.14);
+    }
+    // a couple of glazed ground-floor rear windows on the north face, above the 1-story roof? hidden; skip
+    // west side wall of rear volume: plain brick (already brick material)
+    group.add(g);
+  }
+
   // scattered shade trees and houses in the blocks off the corridors, to fill the town
   for (let i = 0; i < 70; i++) {
     const ang = rnd() * Math.PI * 2;
@@ -1192,6 +1277,7 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     const inCorrZ = x > -80 && x < 80;
     if (inCorrX || inCorrZ) continue;
     if (x > 120 && x < 300 && z > 140 && z < 300) continue; // Capitol Theatre block
+    if (x > 300 && x < 520 && z > 136 && z < 192) continue; // TR-95: keep the Capitol alley vista east open
     if (rnd() < 0.6) tree(x, z, 0.9 + rnd() * 0.5, treeSeed++);
     else house(x, z, 'S', treeSeed++);
   }
@@ -1296,7 +1382,52 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
   rect(paving, 144, 168, 167, 275, -0.02, 0.04);
   rect(paving, 214, 296, 150, 177, -0.02, 0.04);
   addCornerBlock(120, 186, 268, 314, 28, ['-z'], 0x793b2c, 'SOUTH END FEED & SEED', 9401);
-  addCornerBlock(254, 306, 126, 202, 28, ['-x'], 0x6c3529, 'EAST SIDE MEATS', 9402);
+  // TR-95: the former 'EAST SIDE MEATS' dead-end block is removed so the Capitol Theatre / e1101
+  // alley opens straight east. Sept. 1925 Sanborn: 1-story brick WARE HO. behind e1101/e1102 on the
+  // north side of the alley, low 1-story brick auto repair / garage on the south side past the
+  // Capitol; beyond them yards, shade trees and clapboard houses to the flat horizon treeline.
+  {
+    const alleyPave = new THREE.MeshStandardMaterial({ map: bank.paving, color: 0x9c8e82, roughness: 1 });
+    rect(alleyPave, 236, 372, 151.3, 176, -0.02, 0.03);
+    const yardMat = new THREE.MeshStandardMaterial({ color: 0x7a8452, roughness: 1 });
+    rect(yardMat, 300, 420, 112, 151.3, -0.03, 0.0);
+    rect(yardMat, 318, 420, 176, 214, -0.03, 0.0);
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1d2830, roughness: 0.2, metalness: 0.3 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x3a2b20, roughness: 0.75 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0xcfc3aa, roughness: 0.8 });
+    const lowBrick = (x0: number, x1: number, z0: number, z1: number, h: number, col: number, face: 'z+' | 'z-') => {
+      const m = sideMat(col);
+      const b = rect(m, x0, x1, z0, z1, 0, h);
+      b.castShadow = true;
+      rect(m, x0 - 0.2, x1 + 0.2, z0 - 0.2, z1 + 0.2, h, h + 1.1);
+      rect(stone, x0 - 0.3, x1 + 0.3, z0 - 0.3, z1 + 0.3, h + 1.1, h + 1.5);
+      // alley-facing openings: small windows + a freight / garage door
+      const zf = face === 'z+' ? z1 : z0;
+      const dir = face === 'z+' ? 1 : -1;
+      const span = x1 - x0;
+      for (let i = 0; i < 3; i++) {
+        const wx = x0 + span * (0.2 + 0.3 * i);
+        rect(wood, wx - 1.8, wx + 1.8, Math.min(zf, zf + dir * 0.12), Math.max(zf, zf + dir * 0.12), 5.2, 10.4);
+        rect(glass, wx - 1.5, wx + 1.5, Math.min(zf + dir * 0.1, zf + dir * 0.16), Math.max(zf + dir * 0.1, zf + dir * 0.16), 5.5, 10.1);
+      }
+      const dx = x0 + span * 0.52;
+      rect(wood, dx - 4.5, dx + 4.5, Math.min(zf, zf + dir * 0.14), Math.max(zf, zf + dir * 0.14), 0.1, 10.6);
+    };
+    // north side: 1-story brick warehouse behind e1101's rear (rear of east block ~ x 235)
+    lowBrick(236, 300, 124, 151.0, 15, 0x74382a, 'z+');
+    // south side: low 1-story brick auto garage / auto repair past the Capitol Theatre
+    lowBrick(252, 318, 176.3, 204, 14, 0x6e3529, 'z-');
+    // beyond: shade trees, clapboard houses and yards opening to the horizon
+    tree(330, 134, 1.0, 9501);
+    tree(352, 196, 1.1, 9502);
+    tree(386, 128, 0.95, 9503);
+    tree(404, 190, 1.05, 9504);
+    tree(372, 214, 0.9, 9505);
+    house(372, 124, 'S', 9511);
+    house(392, 206, 'N', 9512);
+    house(444, 112, 'S', 9513);
+    house(452, 214, 'N', 9514);
+  }
   distantLamp(156, 258);
 
     const wireGeo = new THREE.BufferGeometry();

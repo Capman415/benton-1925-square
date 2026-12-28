@@ -1032,8 +1032,8 @@ export function buildVehicles(): VehicleSystem {
     { x: eCarX, z: -82, yaw: Math.PI / 2, kind: 'sedan', color: 0x141518 },
     { x: eCarX, z: 72, yaw: Math.PI / 2, kind: 'touring', color: 0x331518 },
     { x: eCarX, z: 112, yaw: Math.PI / 2, kind: 'coupe', color: 0x17291f },
-    // Capitol Theatre block
-    { x: 176, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x141518 },
+    // TR-95: removed the parked black Model T on the sidewalk in front of the e1101 Coca-Cola mural
+    // so the 16-ft Capitol Theatre alley stays clean and unobstructed.
     // Parallel parking along the Courthouse island curbs, clear of the north & south crossings.
     { x: -52, z: LAYOUT.lawnNorth - 5.2, yaw: 0, kind: 'touring', color: 0x141518 },
     { x: 48, z: LAYOUT.lawnNorth - 5.2, yaw: 0, kind: 'coupe', color: 0x263128 },

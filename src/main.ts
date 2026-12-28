@@ -962,6 +962,7 @@ declare global {
         soundActive: boolean;
       };
       soundStatus: () => Record<string, unknown>;
+      soundZonesAt: (x: number, z: number) => Record<string, number>;
       archivalStationsScreen: () => Record<string, { x: number; y: number; left: number; right: number; top: number; bottom: number; visible: boolean } | null>;
       familyChartScreen: () => { x: number; y: number; corners: { x: number; y: number }[]; visible: boolean } | null;
     };
@@ -1150,4 +1151,5 @@ window.__benton = {
     return out;
   },
   soundStatus: () => soundscape.status(),
+  soundZonesAt: (x, z) => soundscape.zoneGainsAt(x, z) as unknown as Record<string, number>,
 };
