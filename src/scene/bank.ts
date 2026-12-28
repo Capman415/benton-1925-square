@@ -232,7 +232,7 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   lipBot.position.set(cx, friezeY - friezeH / 2 - 0.12, friezeZ + 0.14);
   lipBot.castShadow = true;
   group.add(lipBot);
-  const friezeMaps = carvedLimestoneMaps('NATIONAL BANK BUILDING', friezeW / friezeH);
+  const friezeMaps = carvedLimestoneMaps('FIRST · NATIONAL · BANK', friezeW / friezeH);
   const friezeFace = new THREE.Mesh(
     new THREE.PlaneGeometry(friezeW - 0.5, friezeH - 0.28),
     new THREE.MeshStandardMaterial({
@@ -353,6 +353,77 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   const eastSkin = new THREE.Mesh(new THREE.PlaneGeometry(d - 1.0, h - baseH - 2.0), lightSideMat);
   eastSkin.rotation.y = Math.PI / 2;
   eastSkin.position.set(spec.x1 + 0.06, baseH + 1.2 + (h - baseH - 2.0) / 2, cz);
+
+  // Field notes (north-square-national-bank-front.md): cream terra-cotta diamond accents on the corner piers
+  for (const px of [spec.x0 + 1.45, spec.x1 - 1.45]) {
+    for (const fy of [29.0, 40.2, 51.4, 62.6]) {
+      const dia = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.24), limestone);
+      dia.rotation.z = Math.PI / 4;
+      dia.position.set(px, fy, zFront - 0.22);
+      group.add(dia);
+    }
+  }
+
+  // Field notes (1919 postcard in lobby poster): striped canvas awnings over the 4 West (N. Main St.) ground-floor bays
+  const westAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.78, side: THREE.DoubleSide });
+  for (let b = 0; b < westBayCount; b++) {
+    const bz = spec.z0 + 5 + (b + 0.5) * westBayW;
+    const aw = westBayW - 3.8;
+    const slope = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.18, aw), westAwnMat);
+    slope.position.set(xWest - 2.2, 12.6, bz);
+    slope.rotation.z = 0.28;
+    slope.castShadow = true;
+    group.add(slope);
+    const val = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, aw), westAwnMat);
+    val.position.set(xWest - 4.35, 11.55, bz);
+    group.add(val);
+  }
+
+  // Field notes (north-square-national-bank-east-flank.md): verified east-flank segmental-arch windows
+  // above the adjacent 2-story building: front (south) top floor has 2 arches (wide paired south + single north);
+  // rear (north) upper floors have 3 vertical columns (south wide paired glazed, center bricked-in, north single glazed).
+  const brickedInMat = new THREE.MeshStandardMaterial({
+    map: bank.brickFor(0xb08b6a),
+    bumpMap: bank.brickBump,
+    bumpScale: 0.16,
+    roughness: 0.92,
+  });
+  const addEastFlankArch = (zPos: number, yPos: number, ww: number, wh: number, brickedIn: boolean) => {
+    const eg = new THREE.Group();
+    eg.position.set(spec.x1 + 0.12, yPos, zPos);
+    eg.rotation.y = Math.PI / 2;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.36, wh + 0.3, 0.2), brickedIn ? brickedInMat : darkBronze);
+    eg.add(frame);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(ww - 0.12, wh - 0.12), brickedIn ? brickedInMat : winMat);
+    face.position.z = 0.16;
+    if (!brickedIn) {
+      face.userData.buildingId = spec.id;
+      windows.push(face);
+    }
+    eg.add(face);
+    const archCap = new THREE.Mesh(
+      new THREE.CylinderGeometry((ww + 0.45) / 2, (ww + 0.45) / 2, 0.26, 10, 1, false, 0, Math.PI),
+      lightSideMat,
+    );
+    archCap.rotation.z = Math.PI / 2;
+    archCap.rotation.y = Math.PI / 2;
+    archCap.scale.set(1, 0.34, 1);
+    archCap.position.set(0, wh / 2 + 0.12, 0.08);
+    eg.add(archCap);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.75, 0.42, 0.55), limestone);
+    sill.position.set(0, -wh / 2 - 0.22, 0.18);
+    eg.add(sill);
+    group.add(eg);
+  };
+  // Front (south) top-floor pair
+  addEastFlankArch(zFront - 14.0, 69.8, 5.2, 7.2, false);
+  addEastFlankArch(zFront - 26.5, 69.8, 3.0, 7.2, false);
+  // Rear (north) 3 columns across floors 4, 5, 6 (above adjacent 2-story roof)
+  for (const fy of [45.2, 56.4, 69.8]) {
+    addEastFlankArch(spec.z0 + 36.0, fy, 5.0, 7.0, false); // south column: wide paired glazed
+    addEastFlankArch(spec.z0 + 23.0, fy, 4.4, 7.0, true);  // center column: bricked-in segmental arches
+    addEastFlankArch(spec.z0 + 11.0, fy, 2.9, 7.0, false); // north column: narrow single glazed
+  }
   group.add(eastSkin);
 
   // Classical fluted stone columns framing the ground-floor banking entrance (bay 2)
@@ -375,8 +446,23 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     group.add(colCap);
   };
   const entranceX = spec.x0 + bayMargin + 1.5 * bayW;
-  flutedCol(entranceX - (bayW / 2 - 1.25));
-  flutedCol(entranceX + (bayW / 2 - 1.25));
+  // Field notes (north-square-national-bank-front.md): paired freestanding round fluted columns flanking center entrance
+  flutedCol(entranceX - (bayW / 2 - 0.65));
+  flutedCol(entranceX - (bayW / 2 - 2.35));
+  flutedCol(entranceX + (bayW / 2 - 2.35));
+  flutedCol(entranceX + (bayW / 2 - 0.65));
+  // Low light-gray granite threshold step + classical door hood & medallion
+  const graniteMat = new THREE.MeshStandardMaterial({ color: 0xbcbab4, roughness: 0.72 });
+  const entryStep = new THREE.Mesh(new THREE.BoxGeometry(bayW - 1.6, 0.52, 2.8), graniteMat);
+  entryStep.position.set(entranceX, 0.26, zFront + 0.9);
+  group.add(entryStep);
+  const doorHood = new THREE.Mesh(new THREE.BoxGeometry(bayW - 3.0, 0.85, 1.1), limestone);
+  doorHood.position.set(entranceX, 12.25, zFront + 0.45);
+  group.add(doorHood);
+  const doorMedallion = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.3, 14), limestone);
+  doorMedallion.rotation.x = Math.PI / 2;
+  doorMedallion.position.set(entranceX, 13.05, zFront + 0.55);
+  group.add(doorMedallion);
 
   // Right-hand (east bay) storefront awning on the south front, as in the 1920s bunting photo
   const bankAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningDark, roughness: 0.8, side: THREE.DoubleSide });

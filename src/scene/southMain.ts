@@ -337,12 +337,47 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
     group.add(wg);
   };
 
-  // Row of 12 tall, narrow segmental-arched 2nd-floor windows evenly spaced down the 126 ft wing!
-  const win2Zs = [183.5, 193.0, 202.5, 212.0, 221.5, 231.0, 240.5, 250.5, 259.5, 268.5, 277.5, 286.5];
+  // Field notes (south-square-east-flank-s-main-to-church.md): 19 tall narrow segmental-arch 2nd-floor windows +
+  // 1 upper fire-escape door with steel balcony (z = 191.5), spacing tightening midway down toward Church St.!
+  const win2Zs = [
+    183.5, // 1 corner window over 807 (z=191.5 is the upper fire-escape door on the iron balcony)
+    200.0, 208.2, 216.4, 224.6, 232.8, // 5 widely spaced windows
+    239.2, 244.8, 250.2, // 3 tighter windows
+    255.2, 260.0, 264.8, 269.6, // 4 windows above Shoe Repair
+    274.0, 278.0, 282.0, 286.0, 290.0, 293.0, // 6 tight windows to Church St. corner
+  ];
   win2Zs.forEach((wz, idx) => {
     const isSouthSection = wz > 246;
-    addEastArchedWin(wz, isSouthSection ? 21.6 : 22.8, isSouthSection ? 2.85 : 3.05, isSouthSection ? 6.9 : 7.6, idx % 2 === 0);
+    addEastArchedWin(wz, isSouthSection ? 21.6 : 22.8, isSouthSection ? 2.45 : 2.85, isSouthSection ? 6.7 : 7.4, idx % 2 === 0);
   });
+  // White fire-escape door opening onto the 2nd-floor steel balcony at z = 191.5
+  const fireDoor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 7.6, 3.0), limestoneMat);
+  fireDoor.position.set(wingX1 + 0.08, 22.7, 191.5);
+  group.add(fireDoor);
+
+  // Field notes 1st-floor openings & bricked-in scars along S. Main St. (north to south):
+  // 3 small high-set bricked-in segmental-arch windows + 2 tall full-height bricked-in segmental-arch openings + 1 surviving narrow arched side doorway
+  const brickedMat807 = new THREE.MeshStandardMaterial({ map: bank.brickFor(0x7c3629), roughness: 0.94 });
+  for (const bz of [203.0, 213.0, 223.0]) {
+    const hiArch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.2, 2.6), brickedMat807);
+    hiArch.position.set(wingX1 + 0.08, 9.8, bz);
+    group.add(hiArch);
+    const hiSill = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 3.0), limestoneMat);
+    hiSill.position.set(wingX1 + 0.16, 8.1, bz);
+    group.add(hiSill);
+  }
+  for (const bz of [234.0, 242.5]) {
+    const tallArch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 8.2, 3.2), brickedMat807);
+    tallArch.position.set(wingX1 + 0.08, 5.2, bz);
+    group.add(tallArch);
+    const tallSill = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 3.6), limestoneMat);
+    tallSill.position.set(wingX1 + 0.16, 1.0, bz);
+    group.add(tallSill);
+  }
+  // Surviving narrow original side doorway under segmental arch beside Shoe Repair
+  const sideDoor807 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 7.8, 2.8), darkWoodMat);
+  sideDoor807.position.set(wingX1 + 0.08, 4.0, 251.5);
+  group.add(sideDoor807);
 
   // Small dark-iron 2nd-floor side landing / balcony near the north corner (z = 193, matching Street View!)
   const bal = new THREE.Group();

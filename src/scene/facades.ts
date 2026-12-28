@@ -39,50 +39,51 @@ export interface BuildingArchitecture {
 /** Deterministic mapping of Benton Square commercial buildings to photo-matched facades & recessed vestibules. */
 export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitecture {
   switch (spec.id) {
-    // --- SOUTH SIDE (iconic Photo 6, 7, 8 showcase along 801-807 + 3-story 901-905) ---
+    // --- SOUTH SIDE (verified Dec 28, 2026 walkaround field notes: s801 white terra cotta, s802-s804 unified 3-bay C. A. Jackson, s806-s807 shared red brick) ---
     case 's801':
       return {
         vestibule: 'angled',
         archetype: 'classical-medallion',
-        trimColor: 0x3b281c,
+        trimColor: 0xe6e0d2,
         stairDoorColor: 0x8f201c,
-        brickOverride: 0x9a4a38,
+        brickOverride: 0xe4ded0,
       };
     case 's802':
       return {
         vestibule: 'asymmetric',
-        archetype: 'jackson-palladian',
-        trimColor: 0x263a2c,
+        archetype: 'sawtooth-arched',
+        trimColor: 0xe6e2d8,
         stairDoorColor: 0x3a2419,
-        brickOverride: 0x9c4634,
-        parapetText: 'C. A. JACKSON',
+        brickOverride: 0x767d82,
       };
     case 's803':
       return {
         vestibule: 'angled',
-        archetype: 'sawtooth-arched',
-        trimColor: 0x263a2c,
-        brickOverride: 0x944232,
+        archetype: 'jackson-palladian',
+        trimColor: 0xe6e2d8,
+        brickOverride: 0x767d82,
+        parapetText: 'C. A. JACKSON.',
       };
     case 's804':
       return {
         vestibule: 'angled',
-        archetype: 'chicago-triple',
-        trimColor: 0x6e241d,
+        archetype: 'sawtooth-arched',
+        trimColor: 0xe6e2d8,
+        brickOverride: 0x767d82,
       };
     case 's806':
       return {
         vestibule: 'straight',
         archetype: 'checkerboard-3bay',
         trimColor: 0x1e1d1c,
-        brickOverride: 0x7d3629,
+        brickOverride: 0x84382a,
       };
     case 's807':
       return {
         vestibule: 'straight',
         archetype: 'ribbon-807',
         trimColor: 0xd8d2c6,
-        brickOverride: 0x8c3c2d,
+        brickOverride: 0x84382a,
         addressBadge: '807',
       };
     case 's901':
@@ -94,100 +95,117 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
     case 's905':
       return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0xcfc4ae, brickOverride: 0x5f3028 };
 
-    // --- EAST SIDE (iconic Photo 9 Wofford 1883 + 2-Bay Italianate + Photo 5 3-Vent Corner) ---
+    // --- EAST SIDE (verified Dec 28, 2026 walkaround field notes: e1101 I.O.O.F. 1886, e1102-1103 Swofford 1883, e1104-1106 4-part commercial, e1204 Drake's decorative brick) ---
     case 'e1101':
-      return {
-        vestibule: 'asymmetric',
-        archetype: 'three-vent-parapet',
-        trimColor: 0xd5cfc2,
-        stairDoorColor: 0x282522,
-        brickOverride: 0x82372a,
-      };
-    case 'e1102':
-      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };
-    case 'e1103':
       return {
         vestibule: 'straight',
         archetype: 'italianate-2bay',
-        trimColor: 0x3b281c,
-        brickOverride: 0x8e4232,
-        datePlaqueText: '1883',
+        trimColor: 0xd5cfc2,
+        brickOverride: 0x8e3c2d,
+        datePlaqueText: 'I.O.O.F. 1886',
       };
-    case 'e1104':
+    case 'e1102':
       return {
         vestibule: 'asymmetric',
         archetype: 'wofford-balcony',
         trimColor: 0x2a221e,
-        stairDoorColor: 0x4b2418,
+        stairDoorColor: 0xe6e0d4,
         brickOverride: 0x994431,
-        parapetText: 'WOFFORD 1883',
+      };
+    case 'e1103':
+      return {
+        vestibule: 'straight',
+        archetype: 'chicago-triple',
+        trimColor: 0x3b281c,
+        brickOverride: 0x994431,
+        parapetText: 'SWOFFORD 1883',
+      };
+    case 'e1104':
+      return {
+        vestibule: 'angled',
+        archetype: 'ribbon-807',
+        trimColor: 0xe4ded2,
+        brickOverride: 0xd8d2c6,
       };
     case 'e1105':
       return {
         vestibule: 'straight',
-        archetype: 'checkerboard-3bay',
-        trimColor: 0x1f1d1b,
-        brickOverride: 0x7c3428,
+        archetype: 'ribbon-807',
+        trimColor: 0xe4ded2,
+        brickOverride: 0xd8d2c6,
       };
     case 'e1106':
       return {
         vestibule: 'angled',
-        archetype: 'classical-medallion',
-        trimColor: 0x28231f,
-        brickOverride: 0x8e4434,
+        archetype: 'ribbon-807',
+        trimColor: 0xe4ded2,
+        brickOverride: 0xd8d2c6,
       };
     case 'e1201':
       return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };
     case 'e1203':
       return {
         vestibule: 'angled',
-        archetype: 'wofford-balcony',
+        archetype: 'checkerboard-3bay',
         trimColor: 0x382419,
         brickOverride: 0xa34b36,
-        parapetText: 'SWOFFORD 1883',
       };
     case 'e1204':
       return {
         vestibule: 'straight',
-        archetype: 'italianate-2bay',
-        trimColor: 0x6c221d,
-        brickOverride: 0x8b3e2e,
-        datePlaqueText: '1889',
+        archetype: 'checkerboard-3bay',
+        trimColor: 0x22201e,
+        brickOverride: 0x644535,
       };
     case 'e1205':
     case 'e1206':
     case 'e1207':
       return { vestibule: 'straight', archetype: 'checkerboard-3bay', trimColor: 0x2e231c };
 
-    // --- NORTH SIDE ---
+    // --- NORTH SIDE (verified Dec 28, 2026 walkaround field notes: n307 3-bay segmental arch, n305-n303 buff-brick 4+4, n302-n301 tan 3+3 segmental arch, n203 cream terra-cotta 4-window) ---
     case 'n307':
       return {
-        vestibule: 'asymmetric',
-        archetype: 'three-vent-parapet',
+        vestibule: 'straight',
+        archetype: 'sawtooth-arched',
         trimColor: 0xd4cec0,
-        stairDoorColor: 0x7a1e1a,
-        brickOverride: 0x83382b,
+        brickOverride: 0xb8a386,
       };
     case 'n305':
-      return { vestibule: 'straight', archetype: 'italianate-2bay', trimColor: 0x2d241e, datePlaqueText: '1892' };
-    case 'n303':
-      return { vestibule: 'angled', archetype: 'sawtooth-arched', trimColor: 0x6e241d };
-    case 'n302':
       return {
         vestibule: 'asymmetric',
-        archetype: 'jackson-palladian',
-        trimColor: 0x28362a,
-        stairDoorColor: 0x6c201c,
+        archetype: 'ribbon-807',
+        trimColor: 0x3a2e24,
+        stairDoorColor: 0x4d3424,
+        brickOverride: 0xc2a882,
       };
-    case 'n301':
-      return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };
-    case 'n203':
+    case 'n303':
       return {
         vestibule: 'angled',
-        archetype: 'classical-medallion',
-        trimColor: 0x2d231d,
-        stairDoorColor: 0x88201b,
-        brickOverride: 0xa04a38,
+        archetype: 'ribbon-807',
+        trimColor: 0x3a2e24,
+        brickOverride: 0xc2a882,
+      };
+    case 'n302':
+      return {
+        vestibule: 'straight',
+        archetype: 'sawtooth-arched',
+        trimColor: 0xd4cab8,
+        brickOverride: 0xbca686,
+      };
+    case 'n301':
+      return {
+        vestibule: 'straight',
+        archetype: 'sawtooth-arched',
+        trimColor: 0xd4cab8,
+        brickOverride: 0xbca686,
+      };
+    case 'n203':
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'ribbon-807',
+        trimColor: 0xe6decb,
+        stairDoorColor: 0xe8e2d4,
+        brickOverride: 0xe2d8c4,
       };
     case 'n202':
       return { vestibule: 'straight', archetype: 'chicago-triple', trimColor: 0x243828 };
@@ -200,7 +218,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
     case 'n105':
       return { vestibule: 'straight', archetype: 'ribbon-807', trimColor: 0x3a281d };
 
-    // --- WEST SIDE ---
+    // --- WEST SIDE (verified Dec 28, 2026 walkaround field notes: w601 Hart Building 3 nameplates, w603-w605 3 rectangular windows + 3 pairs stone parapet bars) ---
     case 'w501':
       return {
         vestibule: 'asymmetric',
@@ -219,11 +237,28 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
     case 'w506':
       return { vestibule: 'angled', archetype: 'checkerboard-3bay', trimColor: 0x26211e };
     case 'w601':
-      return { vestibule: 'angled', archetype: 'hart-building-1912', trimColor: 0xd6ccb6, brickOverride: 0x5b2820 };
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'hart-building-1912',
+        trimColor: 0x6a2820,
+        stairDoorColor: 0x4a2018,
+        brickOverride: 0x5b2820,
+      };
     case 'w603':
-      return { vestibule: 'straight', archetype: 'ribbon-807', trimColor: 0x6e241d };
+      return {
+        vestibule: 'straight',
+        archetype: 'three-vent-parapet',
+        trimColor: 0xd8d0be,
+        brickOverride: 0x563228,
+      };
     case 'w605':
-      return { vestibule: 'asymmetric', archetype: 'checkerboard-3bay', trimColor: 0x25382a, stairDoorColor: 0x7a1e1a };
+      return {
+        vestibule: 'asymmetric',
+        archetype: 'three-vent-parapet',
+        trimColor: 0xd8d0be,
+        stairDoorColor: 0x4c2a1e,
+        brickOverride: 0x563228,
+      };
     case 'w606':
       return {
         vestibule: 'angled',
@@ -1385,9 +1420,26 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, -archOff, y, winW, winH, winW * 0.44, spec.id));
       windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, archOff, y, winW, winH, winW * 0.44, spec.id));
 
-      const plaqueW = Math.min(3.2, archOff * 0.72);
+      const plaqueW = Math.min(arch.datePlaqueText && arch.datePlaqueText.length > 6 ? 5.6 : 3.2, archOff * 1.18);
       if (arch.datePlaqueText) {
-        addCarvedStoneTablet(facade, arch.datePlaqueText, 0, y + winH * 0.32, 0.22, plaqueW, 2.05);
+        addCarvedStoneTablet(facade, arch.datePlaqueText, 0, y + winH * 0.32, 0.24, plaqueW, 2.15);
+        if (arch.datePlaqueText.includes('I.O.O.F')) {
+          // Arched stone crown + three-link Odd Fellows emblem above the datestone
+          const archCrown = new THREE.Mesh(
+            new THREE.CylinderGeometry(plaqueW * 0.44, plaqueW * 0.44, 0.34, 14, 1, false, 0, Math.PI),
+            trimMat,
+          );
+          archCrown.rotation.z = Math.PI / 2;
+          archCrown.rotation.y = Math.PI / 2;
+          archCrown.scale.set(1, 0.45, 1);
+          archCrown.position.set(0, y + winH * 0.32 + 1.12, 0.26);
+          facade.add(archCrown);
+          for (const lx of [-0.55, 0, 0.55]) {
+            const link = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 6, 12), getBrassMat());
+            link.position.set(lx, y + winH * 0.32 + 1.42, 0.46);
+            facade.add(link);
+          }
+        }
       } else {
         const plaqueBox = new THREE.Mesh(new THREE.BoxGeometry(plaqueW, 2.2, 0.45), trimMat);
         plaqueBox.position.set(0, y + winH * 0.32, 0.22);
@@ -1566,6 +1618,10 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           }
         }
       }
+      if (arch.parapetText) {
+        const swW = Math.min(width - 3.0, 12.6);
+        addCarvedStoneTablet(facade, arch.parapetText, 0, h - 2.1, 0.24, swW, 1.85);
+      }
       break;
     }
 
@@ -1717,7 +1773,6 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       // 2-story dark brick corner commercial block with 3 wide Chicago-style 2nd-story window bays,
       // raised brick pilasters with stone caps, decorative light-stone parapet panels, and clean spacing.
       const stoneMat = getTrimMat(0xd8ceb8);
-      const stonePanelMat = getTrimMat(0xc8bda6);
       const upperStart = storeH + 2.8;
       const upperH = h - upperStart;
 
@@ -1785,15 +1840,28 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
           facade.add(mull);
         }
 
-        // Decorative light-stone parapet panel directly above each bay (p044 bottom!)
-        const panelW = totalW - 0.8;
+        // Field notes (hart-building-front-and-603-605.md): carved stone nameplate crowning each of the 3 bays
+        const hartBayNames = ['WILLIAM H. HART', 'HART-WILLIAMS COAL CO', 'WALTER W. WILLIAMS'];
+        const panelW = totalW - 0.6;
         const panelY = h - 2.15;
-        const pFrame = new THREE.Mesh(new THREE.BoxGeometry(panelW + 0.5, 1.55, 0.22), stoneMat);
-        pFrame.position.set(bx, panelY, 0.12);
-        facade.add(pFrame);
-        const pInner = new THREE.Mesh(new THREE.BoxGeometry(panelW, 1.05, 0.28), stonePanelMat);
-        pInner.position.set(bx, panelY, 0.16);
-        facade.add(pInner);
+        addCarvedStoneTablet(facade, hartBayNames[b] ?? 'HART BUILDING', bx, panelY, 0.22, panelW, 1.65);
+      }
+      // Continuous white painted steel I-beam lintel with cast-iron rosette bolt washers & fluted white corner pilasters
+      const iBeam = new THREE.Mesh(new THREE.BoxGeometry(width + 0.3, 0.95, 0.72), whiteMat);
+      iBeam.position.set(0, storeH + 0.35, 0.36);
+      facade.add(iBeam);
+      const rosetteN = 14;
+      for (let r = 0; r < rosetteN; r++) {
+        const rx = -width / 2 + 2.2 + ((width - 4.4) * r) / (rosetteN - 1);
+        const ros = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 10), whiteMat);
+        ros.rotation.x = Math.PI / 2;
+        ros.position.set(rx, storeH + 0.35, 0.74);
+        facade.add(ros);
+      }
+      for (const sx of [-width / 2 + 0.55, width / 2 - 0.55]) {
+        const colPil = new THREE.Mesh(new THREE.BoxGeometry(1.15, storeH + 0.5, 0.78), whiteMat);
+        colPil.position.set(sx, (storeH + 0.5) / 2, 0.34);
+        facade.add(colPil);
       }
       facade.userData.hartBayCenters = bayCenters;
       facade.userData.hartWinTopY = winY + winH / 2 + 0.65;

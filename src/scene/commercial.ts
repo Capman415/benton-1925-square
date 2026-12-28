@@ -890,14 +890,90 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
         windows.push(p);
       }
     } else {
-      // Hart Building (w601) West Main return: flat sidewalk canopy wrapping the corner + 3 clean 2nd-floor windows
+      // Hart Building (w601) North Flank along W. Main St. (field notes: hart-building-north-and-rear.md):
+      // 9 tall narrow segmental-arch 2nd-floor windows east-to-west (1 single, 1 tight pair, 6 evenly spaced singles),
+      // 3 tall bricked-in 1st-floor segmental arches on west half, surviving rust-red side door at far west,
+      // and 4 low bricked-in basement segmental-arch windows right above the sidewalk.
       const wrapW = 28;
       const wrapCx = -w / 2 + wrapW / 2 - 4.4;
       addPostSupportedCanopy(sideFacade, wrapCx, wrapW, 5.2, storeH - 0.15, 0.5);
 
-      for (const wx of [-w / 2 + 12, -w / 2 + 24, -w / 2 + 36]) {
-        const p = addSideWindow(sideFacade, rectWinMat, trimMat, ironMat, wx, bayY, 3.8, 6.6, false, spec.id);
+      // Stepped/corbeled brick parapet cap steps along W. Main
+      for (const [sx, sw, sh] of [[-w * 0.28, w * 0.44, 1.3], [w * 0.18, w * 0.56, 0.7]] as const) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, 1.25), wallMat);
+        step.position.set(sx, h + sh / 2, 0.15);
+        sideFacade.add(step);
+      }
+
+      // 9 segmental-arch 2nd-floor windows (local -x = East/Square corner, local +x = West/rear)
+      const hartNorthFrac = [0.09, 0.19, 0.25, 0.37, 0.48, 0.59, 0.70, 0.81, 0.92];
+      for (const frac of hartNorthFrac) {
+        const wx = -w / 2 + frac * w;
+        const p = addSideWindow(sideFacade, archWinMat, trimMat, ironMat, wx, bayY, 3.1, 6.9, true, spec.id);
         windows.push(p);
+      }
+
+      // 3 tall bricked-in 1st-floor segmental-arch openings along west half (varied infill brick)
+      const infillColors = [0xc2a37a, 0x6c4234, 0x8b3c2e];
+      const brickedFrac = [0.46, 0.62, 0.77];
+      brickedFrac.forEach((frac, idx) => {
+        const bx = -w / 2 + frac * w;
+        const bh = idx === 1 ? 9.6 : 7.8;
+        const by = idx === 1 ? 4.9 : 6.4;
+        const infMat = new THREE.MeshStandardMaterial({ map: bank.brickFor(infillColors[idx]), roughness: 0.92 });
+        const inf = new THREE.Mesh(new THREE.BoxGeometry(3.8, bh, 0.18), infMat);
+        inf.position.set(bx, by, 0.06);
+        sideFacade.add(inf);
+        const arch = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.1, 2.1, 0.28, 10, 1, false, 0, Math.PI),
+          wallMat,
+        );
+        arch.rotation.z = Math.PI / 2;
+        arch.rotation.y = Math.PI / 2;
+        arch.scale.set(1, 0.36, 1);
+        arch.position.set(bx, by + bh / 2 + 0.12, 0.12);
+        sideFacade.add(arch);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.38, 0.5), trimMat);
+        sill.position.set(bx, by - bh / 2 - 0.18, 0.18);
+        sideFacade.add(sill);
+      });
+
+      // Far-west surviving rust-red side doorway under original two-course segmental brick arch
+      const doorX = -w / 2 + 0.91 * w;
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x6b2820, roughness: 0.72 });
+      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 8.0, 0.22), doorMat);
+      doorMesh.position.set(doorX, 4.1, 0.08);
+      sideFacade.add(doorMesh);
+      const doorArch = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.9, 1.9, 0.3, 10, 1, false, 0, Math.PI),
+        wallMat,
+      );
+      doorArch.rotation.z = Math.PI / 2;
+      doorArch.rotation.y = Math.PI / 2;
+      doorArch.scale.set(1, 0.36, 1);
+      doorArch.position.set(doorX, 8.2, 0.14);
+      sideFacade.add(doorArch);
+
+      // 4 low bricked-in basement / coal-chute segmental-arch windows right above the sidewalk
+      const baseInfMat = new THREE.MeshStandardMaterial({ map: bank.brickFor(0x7c4a38), roughness: 0.94 });
+      for (const frac of [0.36, 0.52, 0.68, 0.83]) {
+        const bx = -w / 2 + frac * w;
+        const bw = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.16), baseInfMat);
+        bw.position.set(bx, 0.95, 0.08);
+        sideFacade.add(bw);
+      }
+
+      // West / rear alley elevation (x = spec.x0, facing -X): 2 2nd-floor segmental-arch windows + 2 bricked-in 1st-floor arches
+      const rearWall = new THREE.Group();
+      rearWall.position.set(spec.x0, 0, cz);
+      rearWall.rotation.y = -Math.PI / 2;
+      group.add(rearWall);
+      for (const rz of [-d * 0.22, d * 0.18]) {
+        const rp = addSideWindow(rearWall, archWinMat, trimMat, ironMat, rz, bayY, 3.2, 6.8, true, spec.id);
+        windows.push(rp);
+        const rInf = new THREE.Mesh(new THREE.BoxGeometry(4.2, 8.2, 0.18), baseInfMat);
+        rInf.position.set(rz, 4.3, 0.08);
+        rearWall.add(rInf);
       }
     }
   }
@@ -1117,6 +1193,149 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
 
       eastMainWall.add(dg);
     }
+  }
+
+  // 8b) Verified Dec 28, 2026 Walkaround Side Flank Details (e1101, s801, n301, n307, n203)
+  const addStarTiePlate = (parent: THREE.Group, x: number, y: number, z = 0.14) => {
+    const star = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 5), ironMat);
+    star.rotation.x = Math.PI / 2;
+    star.position.set(x, y, z);
+    parent.add(star);
+  };
+
+  // e1101 (I.O.O.F. 1886 Building) — South Flank Facing Capitol Park (east-square-south-flank-from-capitol-park.md)
+  if (spec.id === 'e1101') {
+    const sFlank = new THREE.Group();
+    sFlank.position.set(cx, 0, spec.z1); // facing +Z toward Capitol Park
+    group.add(sFlank);
+
+    // 5 evenly spaced tall narrow segmental-arch 2nd-floor windows on main block + 6th bay rear addition
+    const bayFracs = [0.12, 0.27, 0.42, 0.57, 0.72, 0.89];
+    for (const frac of bayFracs) {
+      const wx = -w / 2 + frac * w;
+      const wp = addSideWindow(sFlank, archWinMat, trimMat, ironMat, wx, storeH + 7.2, 2.9, 6.8, true, spec.id);
+      windows.push(wp);
+    }
+    // Two horizontal rows of iron star tie-rod anchor plates (near roofline & below 2nd-floor sill line)
+    for (const frac of [0.20, 0.35, 0.50, 0.65, 0.80]) {
+      const tx = -w / 2 + frac * w;
+      addStarTiePlate(sFlank, tx, h - 1.8);
+      addStarTiePlate(sFlank, tx, storeH + 2.6);
+    }
+    // Blind solid red brick on front 4 bays of 1st floor; small high-set rectangular windows under 5th & 6th bays
+    for (const frac of [0.72, 0.89]) {
+      const wx = -w / 2 + frac * w;
+      const wp = addSideWindow(sFlank, rectWinMat, trimMat, ironMat, wx, 9.6, 2.6, 3.2, false, spec.id);
+      windows.push(wp);
+    }
+    // Distinct vertical brick seam between 5th bay and 6th-bay rear addition
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.28, h, 0.14), ironMat);
+    seam.position.set(-w / 2 + 0.805 * w, h / 2, 0.08);
+    sFlank.add(seam);
+  }
+
+  // s801 (South Square West Corner) — West Elevation (south-square-west-elevation-s-main.md)
+  if (spec.id === 's801') {
+    const wFlank = new THREE.Group();
+    wFlank.position.set(spec.x0, 0, cz);
+    wFlank.rotation.y = -Math.PI / 2; // facing -X; local +x = South (+Z), local -x = North (-Z/Square corner)
+    group.add(wFlank);
+
+    // Stepped brick parapet descending south
+    const stepFront = new THREE.Mesh(new THREE.BoxGeometry(d * 0.45, 1.4, 1.1), wallMat);
+    stepFront.position.set(-d * 0.275, h + 0.7, 0.1);
+    wFlank.add(stepFront);
+
+    // Front 3 bays: 3 tall narrow rectangular 2nd-floor windows + 3 high-set segmental-arch 1st-floor windows + star tie plates
+    for (const frac of [0.11, 0.22, 0.33]) {
+      const wx = -d / 2 + frac * d;
+      windows.push(addSideWindow(wFlank, rectWinMat, trimMat, ironMat, wx, storeH + 7.2, 2.9, 6.8, false, spec.id));
+      windows.push(addSideWindow(wFlank, archWinMat, trimMat, ironMat, wx, 9.6, 2.6, 3.4, true, spec.id));
+      addStarTiePlate(wFlank, wx + 2.8, storeH + 1.8);
+    }
+    // Middle section (next 5 bays south): 5 wide double-width rectangular 2nd-floor windows
+    for (const frac of [0.46, 0.58, 0.70, 0.82, 0.93]) {
+      const wx = -d / 2 + frac * d;
+      windows.push(addSideWindow(wFlank, rectWinMat, trimMat, ironMat, wx, storeH + 7.0, 5.2, 6.4, false, spec.id));
+    }
+  }
+
+  // n301 (North Square NW Corner) — East Flank Along N. Main St. (north-main-west-side-flank.md)
+  if (spec.id === 'n301') {
+    const eFlank = new THREE.Group();
+    eFlank.position.set(spec.x1, 0, cz);
+    eFlank.rotation.y = Math.PI / 2; // facing +X; local +x = North (-Z), local -x = South (+Z/Square corner)
+    group.add(eFlank);
+
+    // 4 tall segmental-arch 2nd-floor window bays running south to north + star tie-rod anchor plates
+    const n301Fracs = [0.16, 0.38, 0.60, 0.82];
+    for (let i = 0; i < n301Fracs.length; i++) {
+      const wx = -d / 2 + n301Fracs[i] * d;
+      windows.push(addSideWindow(eFlank, archWinMat, trimMat, ironMat, wx, storeH + 7.2, 3.3, 7.0, true, spec.id));
+      if (i < n301Fracs.length - 1) {
+        addStarTiePlate(eFlank, wx + d * 0.11, storeH + 7.0);
+      }
+    }
+    // Recessed wood-framed side doorway with concrete step on north half
+    const sideDoor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 7.8, 0.24), woodMat);
+    sideDoor.position.set(-d / 2 + 0.68 * d, 4.0, 0.08);
+    eFlank.add(sideDoor);
+  }
+
+  // n307 (North Square Westmost Building) — West Alley Flank (north-square-west-half-front.md §4)
+  if (spec.id === 'n307') {
+    const wFlank = new THREE.Group();
+    wFlank.position.set(spec.x0, 0, cz);
+    wFlank.rotation.y = -Math.PI / 2; // facing -X; local -x = North (-Z/rear), local +x = South (+Z/Square front)
+    group.add(wFlank);
+
+    // Two-step stepped parapet descending from south (Square front) to north (rear)
+    const stepS = new THREE.Mesh(new THREE.BoxGeometry(d * 0.52, 1.8, 1.0), wallMat);
+    stepS.position.set(d * 0.24, h + 0.9, 0.1);
+    wFlank.add(stepS);
+    const stepM = new THREE.Mesh(new THREE.BoxGeometry(d * 0.28, 0.9, 1.0), wallMat);
+    stepM.position.set(-d * 0.16, h + 0.45, 0.1);
+    wFlank.add(stepM);
+
+    // 7 tall segmental-arch 2nd-floor windows running south to north
+    for (let i = 0; i < 7; i++) {
+      const wx = d / 2 - (0.09 + i * 0.136) * d;
+      windows.push(addSideWindow(wFlank, archWinMat, trimMat, ironMat, wx, storeH + 6.6, 2.8, 6.4, true, spec.id));
+    }
+
+    // 4 mid-wall diamond (lozenge) openings along the rear half mezzanine level (3 framed/dark, 4th bricked-in at rear corner)
+    const darkDiaMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.75 });
+    const brickDiaMat = new THREE.MeshStandardMaterial({ map: bank.brickFor(0x9a7e64), roughness: 0.92 });
+    const diaFracs = [0.48, 0.62, 0.76, 0.90];
+    diaFracs.forEach((frac, idx) => {
+      const dx = d / 2 - frac * d;
+      const dg = new THREE.Group();
+      dg.position.set(dx, storeH + 0.6, 0.12);
+      dg.rotation.z = Math.PI / 4;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.35, 0.18), trimMat);
+      dg.add(frame);
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 0.22), idx === 3 ? brickDiaMat : darkDiaMat);
+      dg.add(inner);
+      wFlank.add(dg);
+    });
+
+    // North/rear corner side entrance doorway
+    const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 7.6, 0.22), woodMat);
+    rearDoor.position.set(d / 2 - 0.90 * d, 3.9, 0.08);
+    wFlank.add(rearDoor);
+  }
+
+  // n203 (202 Public Square) — East Flank (north-square-national-bank-east-flank.md §2)
+  if (spec.id === 'n203') {
+    const eFlank = new THREE.Group();
+    eFlank.position.set(spec.x1, 0, cz);
+    eFlank.rotation.y = Math.PI / 2;
+    group.add(eFlank);
+
+    // 3 rectangular 2nd-floor windows: tall left, small high-set center, tall right
+    windows.push(addSideWindow(eFlank, rectWinMat, trimMat, ironMat, -d * 0.26, storeH + 7.2, 3.2, 6.8, false, spec.id));
+    windows.push(addSideWindow(eFlank, rectWinMat, trimMat, ironMat, 0, storeH + 9.2, 2.4, 3.4, false, spec.id));
+    windows.push(addSideWindow(eFlank, rectWinMat, trimMat, ironMat, d * 0.26, storeH + 7.2, 3.2, 6.8, false, spec.id));
   }
 
   // 9) Signboard clearance: keep 2nd-story window sills, belt/string courses and bay bases

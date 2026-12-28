@@ -8,6 +8,7 @@ import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 import { restyleRunnels } from './runnelsAppearance';
 import { restyleChronicler } from './chroniclerAppearance';
+import { restyleDorris } from './dorrisAppearance';
 import { addFittedHair, addReaHair, restyleMartin, type FittedHair } from './squareGentlemanAppearance';
 import { updateOutdoorLife, type LifeState } from './npcLife';
 import { tuckHairUnderHat } from './hatFit';
@@ -698,6 +699,8 @@ interface CharacterAppearance {
   reaHair?: boolean;
   fittedHair?: FittedHair;
   martin?: boolean;
+  /** Sheriff Henry Dorris: dedicated portrait-matched 1920s likeness. */
+  dorris?: boolean;
 }
 
 function labelSprite(name: string, role: string): THREE.Sprite {
@@ -1471,6 +1474,9 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
         if (app.runnels) {
           restyleRunnels(clone, headAnchor, findRocketboxBone(clone, 'Spine2'));
         }
+        if (app.dorris) {
+          restyleDorris(clone, headAnchor);
+        }
       }
 
       // Attach varsity "B", Sheriff star badge, shop aprons, buttons, or paper bag to Rocketbox Spine2
@@ -1639,14 +1645,11 @@ function npcAppearanceFor(spec: NpcSpec): CharacterAppearance {
     case 'sheriff':
       return {
         model: 'suit-02',
-        coat: 0x242830,
-        tintStrength: 0.35,
-        hat: 'fedora',
-        hatColor: 0x22201e,
-        sheriffHat: true,
-        mustache: { style: 'trimmed', color: 0x9e9a94 },
+        coat: 0x1f2228,
+        hat: 'none',
         badge: spec.badge !== false,
         heightScale: 1.03,
+        dorris: true,
       };
     case 'mayor':
       return {

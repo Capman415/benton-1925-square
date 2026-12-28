@@ -1332,6 +1332,19 @@ export const HISTORICAL_PHOTOS: HistoricalPhoto[] = [
     ]
   },
   {
+    "id": "portrait-henry-dorris",
+    "title": "Sheriff Henry Dorris",
+    "category": "People & Families",
+    "date": "1922–1926",
+    "caption": "Archival portrait of Henry Dorris, Franklin County Sheriff from 1922 to 1926, displayed at the Franklin County Historic Jail Museum.",
+    "image": "portraits/sheriff.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, Benton, Illinois (photographed Dec. 28, 2026)"
+      }
+    ]
+  },
+  {
     "id": "portrait-lampley",
     "title": "George N. Lampley",
     "category": "People & Families",
