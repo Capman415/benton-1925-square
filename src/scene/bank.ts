@@ -7,6 +7,33 @@ import { addHangingBladeSign, type NightGlowEntry } from './storefrontDressing';
 import { addFlatPhotographicWindow } from './windowDisplays';
 
 /**
+ * BoxGeometry maps every face to UV 0..1, so a long thin bulkhead shows stretched courses on its
+ * long face and a compressed miniature grid on its end caps. Rescale each face's UVs by its real
+ * size so the shared limestone ashlar keeps one consistent scale (texture repeat 2 -> ~8 ft tile).
+ */
+function scaleBoxUVsBySize(geo: THREE.BoxGeometry, sx: number, sy: number, sz: number, feetPerUv = 16): void {
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  const faces: Array<[number, number]> = [
+    [sz, sy], [sz, sy], // +x, -x
+    [sx, sz], [sx, sz], // +y, -y
+    [sx, sy], [sx, sy], // +z, -z
+  ];
+  for (let f = 0; f < 6; f++) {
+    const [fu, fv] = faces[f];
+    for (let i = 0; i < 4; i++) {
+      const k = f * 4 + i;
+      uv.setXY(k, (uv.getX(k) * fu) / feetPerUv, (uv.getY(k) * fv) / feetPerUv);
+    }
+  }
+  uv.needsUpdate = true;
+}
+function stoneBox(sx: number, sy: number, sz: number): THREE.BoxGeometry {
+  const g = new THREE.BoxGeometry(sx, sy, sz);
+  scaleBoxUVsBySize(g, sx, sy, sz);
+  return g;
+}
+
+/**
  * Photo-matched 1919 6-story First National Bank Building (North Side, x = 25.6..74.5, z = -240.1..-154.1).
  * Modeled directly from Google Street View of the surviving red-brick & pale limestone Neoclassical bank tower,
  * with the surviving carved limestone "NATIONAL BANK BUILDING" frieze.
@@ -83,18 +110,25 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   group.add(nwPier);
 
   // South stone bulkhead below windows & upper stone spandrel
-  const sBulk = new THREE.Mesh(new THREE.BoxGeometry(w, 3.4, 1.2), limestone);
-  sBulk.position.set(cx, 1.7, zFront - 0.3);
+  // South bulkhead: front face flush with the south stone plane (zFront), running between the SW/SE corner piers
+  const sBulkX0 = spec.x0 + 3.1;
+  const sBulkX1 = spec.x1 - 3.1;
+  const sBulk = new THREE.Mesh(stoneBox(sBulkX1 - sBulkX0, 3.4, 1.2), limestone);
+  sBulk.position.set((sBulkX0 + sBulkX1) / 2, 1.7, zFront - 0.6);
   group.add(sBulk);
-  const sHead = new THREE.Mesh(new THREE.BoxGeometry(w, 3.3, 5.2), limestone);
+  const sHead = new THREE.Mesh(stoneBox(w, 3.3, 5.2), limestone);
   sHead.position.set(cx, baseH - 1.65, zFront - 2.6);
   group.add(sHead);
 
   // West stone bulkhead below windows & upper stone spandrel
-  const wBulk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.7, d), limestone);
-  wBulk.position.set(xWest + 0.3, 1.85, cz);
+  // West bulkhead: outer face flush with the west stone plane (xWest), running between the NW pier and SW pier
+  // (previously full depth d and 0.3 ft proud, so its end cap jutted past the NW corner).
+  const wBulkZ0 = spec.z0 + 5.3;
+  const wBulkZ1 = zFront - 5.1;
+  const wBulk = new THREE.Mesh(stoneBox(1.2, 3.7, wBulkZ1 - wBulkZ0), limestone);
+  wBulk.position.set(xWest + 0.6, 1.85, (wBulkZ0 + wBulkZ1) / 2);
   group.add(wBulk);
-  const wHead = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.6, d), limestone);
+  const wHead = new THREE.Mesh(stoneBox(5.2, 3.6, d), limestone);
   wHead.position.set(xWest + 2.6, baseH - 1.8, cz);
   group.add(wHead);
 
@@ -193,8 +227,8 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     const bx = spec.x0 + bayMargin + (b + 0.5) * bayW;
     if (b === 1) {
       // Main recessed bronze/wood bank entrance (Bay 2, left-of-center as in Street View)
-      addHollowBronzeFrame(group, bx, 6.2, zFront + 0.15, bayW - 3.6, 11.4, 0.9);
-      addFlatPhotographicWindow(group, spec.id, bx, 6.2, zFront + 0.22, bayW - 4.6, 10.6, nightGlows, {
+      addHollowBronzeFrame(group, bx, 6.2, zFront - 0.47, bayW - 3.6, 11.4, 0.9);
+      addFlatPhotographicWindow(group, spec.id, bx, 6.2, zFront - 0.40, bayW - 4.6, 10.6, nightGlows, {
         isBank: true,
         showLettering: false,
         parallaxDepth: 4.5,
@@ -204,8 +238,8 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
       });
     } else {
       // Tall recessed limestone-framed formal bank windows set high over stone bulkhead
-      addHollowBronzeFrame(group, bx, 8.2, zFront + 0.15, bayW - 2.6, 10.2, 0.8);
-      addFlatPhotographicWindow(group, spec.id, bx, 8.2, zFront + 0.22, bayW - 3.6, 9.4, nightGlows, {
+      addHollowBronzeFrame(group, bx, 8.2, zFront - 0.47, bayW - 2.6, 10.2, 0.8);
+      addFlatPhotographicWindow(group, spec.id, bx, 8.2, zFront - 0.40, bayW - 3.6, 9.4, nightGlows, {
         isBank: true,
         showLettering: true,
         parallaxDepth: 4.5,
@@ -466,7 +500,7 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   for (let b = 0; b < westBayCount; b++) {
     const bz = spec.z0 + 5 + (b + 0.5) * westBayW;
     const westWinGroup = new THREE.Group();
-    westWinGroup.position.set(xWest - 0.35, 8.2, bz);
+    westWinGroup.position.set(xWest + 0.55, 8.2, bz);
     westWinGroup.rotation.y = -Math.PI / 2;
     addHollowBronzeFrame(westWinGroup, 0, 0, 0.2, westBayW - 4.2, 9.6, 0.8);
     addFlatPhotographicWindow(westWinGroup, spec.id, 0, 0, 0.35, westBayW - 5.2, 8.8, nightGlows, {
@@ -482,6 +516,50 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     for (let f = 0; f < floorYs.length; f++) {
       addPairedBay('west', bz, floorYs[f], f === 0);
     }
+  }
+
+  // Solid limestone infill between the ground-floor openings: the 1st-floor lobby wall is recessed
+  // 4.8 ft behind the corner piers, so without these panels the gaps beside each bronze frame opened
+  // straight into the showcase rooms when viewed obliquely. Panels sit flush with the outer stone plane.
+  const addInfill = (axis: 'south' | 'west', a0: number, a1: number, y0: number, y1: number) => {
+    if (a1 - a0 < 0.05) return;
+    const len = a1 - a0;
+    const m = axis === 'south'
+      ? new THREE.Mesh(stoneBox(len, y1 - y0, bankRecess), limestone)
+      : new THREE.Mesh(stoneBox(bankRecess, y1 - y0, len), limestone);
+    if (axis === 'south') m.position.set((a0 + a1) / 2, (y0 + y1) / 2, zFront - bankRecess / 2);
+    else m.position.set(xWest + bankRecess / 2, (y0 + y1) / 2, (a0 + a1) / 2);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+  };
+  {
+    // South front: openings are the hollow bronze frames (depth 0.9 entrance / 0.8 windows)
+    const spans: Array<[number, number]> = [];
+    for (let b = 0; b < bayCount; b++) {
+      const bx = spec.x0 + bayMargin + (b + 0.5) * bayW;
+      const fw = b === 1 ? bayW - 3.6 : bayW - 2.6;
+      spans.push([bx - fw / 2, bx + fw / 2]);
+    }
+    let cursor = spec.x0 + 3.2; // east face of SW corner pier
+    for (const [a0, a1] of spans) {
+      addInfill('south', cursor, a0 + 0.05, 3.4, 12.9);
+      cursor = a1 - 0.05;
+    }
+    addInfill('south', cursor, spec.x1 - 3.2, 3.4, 12.9); // to west face of SE corner pier
+    // West flank (N. Main St.)
+    const wSpans: Array<[number, number]> = [];
+    for (let b = 0; b < westBayCount; b++) {
+      const bz = spec.z0 + 5 + (b + 0.5) * westBayW;
+      const fw = westBayW - 4.2;
+      wSpans.push([bz - fw / 2, bz + fw / 2]);
+    }
+    let wc = spec.z0 + 5.4; // south face of NW corner pier
+    for (const [a0, a1] of wSpans) {
+      addInfill('west', wc, a0 + 0.05, 3.7, 12.6);
+      wc = a1 - 0.05;
+    }
+    addInfill('west', wc, zFront, 3.7, 12.6); // continues to the SW corner (south bulkhead/pier meet it)
   }
 
   // 1920s Sesquicentennial photo: tall, plain light-brick east side wall rising above the
