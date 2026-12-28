@@ -96,7 +96,7 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
     case 's905':
       return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0xcfc4ae, brickOverride: 0x5f3028 };
 
-    // --- EAST SIDE (verified Dec 28, 2026 walkaround field notes: e1101 I.O.O.F. 1886, e1102-1103 Swofford 1883, e1104-1106 4-part commercial, e1204 Drake's decorative brick) ---
+    // --- EAST SIDE (verified Dec 28, 2026 walkaround field notes: e1101 I.O.O.F. 1886, e1102-1103 Swofford 1883, e1104-1106 Cafe Bloom corner building, 3-bay 4-part commercial, unpainted red brick in 1925, e1204 Drake's decorative brick) ---
     case 'e1101':
       return {
         vestibule: 'straight',
@@ -126,21 +126,24 @@ export function getBuildingArchitecture(spec: BuildingSpec): BuildingArchitectur
         vestibule: 'angled',
         archetype: 'ribbon-807',
         trimColor: 0xe4ded2,
-        brickOverride: 0xd8d2c6,
+        // 1925: unpainted red brick (painted white only recently, when Cafe Bloom moved in)
+        brickOverride: 0x994431,
       };
     case 'e1105':
       return {
         vestibule: 'straight',
         archetype: 'ribbon-807',
         trimColor: 0xe4ded2,
-        brickOverride: 0xd8d2c6,
+        // 1925: unpainted red brick (painted white only recently, when Cafe Bloom moved in)
+        brickOverride: 0x994431,
       };
     case 'e1106':
       return {
         vestibule: 'angled',
         archetype: 'ribbon-807',
         trimColor: 0xe4ded2,
-        brickOverride: 0xd8d2c6,
+        // 1925: unpainted red brick (painted white only recently, when Cafe Bloom moved in)
+        brickOverride: 0x994431,
       };
     case 'e1201':
       return { vestibule: 'angled', archetype: 'chicago-triple', trimColor: 0x6e241d };

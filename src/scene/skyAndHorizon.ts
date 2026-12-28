@@ -314,6 +314,13 @@ function cloudTexture(tod: TimeOfDay, seed: number, density: number, sunDir: THR
 }
 
 // ---------------------------------------------------------------- horizon panorama ring
+//
+// The panorama is painted in fractions of the canvas height, so the desktop (2048x512)
+// and LEAN_MOBILE (1024x256) rings show the same world-space silhouette. The ring is
+// ringH = 900 world units tall, so 1 canvas-height fraction = 900 world units.
+// Every horizontal term is an integer harmonic of u = x / W, and every stamped crown or
+// roof is drawn three times (x - W, x, x + W), so the painting is exactly periodic and
+// the cylinder's UV seam (which faces due south, down S. Main St.) is invisible.
 function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
   const W = LEAN_MOBILE ? 1024 : 2048;
   const H = LEAN_MOBILE ? 256 : 512;
@@ -321,6 +328,7 @@ function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
   const rnd = mulberry32(1925);
   // canvas y: 0 top .. H bottom (bottom sits below ground level)
   const groundY = H * 0.86;
+  const TAU = Math.PI * 2;
   const pal =
     tod === 'day'
       ? { far: 0x8ea3a6, mid: 0x6d8a72, near: 0x4f7048, roof: 0x6a5a58, haze: HAZE.day }
@@ -328,131 +336,178 @@ function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
         ? { far: 0xa39a92, mid: 0x7f7d62, near: 0x5c6444, roof: 0x6a5248, haze: HAZE.golden }
         : { far: 0x7a6478, mid: 0x5a4c5e, near: 0x3e3646, roof: 0x3a2e38, haze: HAZE.evening };
 
-  // rolling distant treeline (far, hazed)
-  const treeLine = (baseY: number, amp: number, freq: number, color: number, alpha: number, bump: number) => {
-    ctx.fillStyle = rgba(color, alpha);
+  // Low, flat Southern Illinois distant treeline. Heights are fractions of H above the ground line.
+  // far canopy tops out around 0.05 H (~45 world units at radius 950, ~2.7 deg),
+  // so it only gently peeks above / between the distant rooftops down the Main St. corridors.
+  interface Layer {
+    base: number; // mean canopy top above ground (fraction of H)
+    amp: number; // gentle long-wavelength rise and fall
+    crown: number; // crown radius (fraction of H)
+    count: number; // crowns around the full 360 deg
+    color: number;
+    alpha: number;
+  }
+  const layers: Layer[] = [
+    { base: 0.036, amp: 0.006, crown: 0.009, count: 150, color: pal.far, alpha: 0.9 },
+    { base: 0.029, amp: 0.005, crown: 0.010, count: 120, color: pal.mid, alpha: 0.95 },
+    { base: 0.020, amp: 0.004, crown: 0.011, count: 96, color: pal.near, alpha: 1 },
+  ];
+
+  const drawLayer = (L: Layer) => {
+    const ph1 = rnd() * TAU;
+    const ph2 = rnd() * TAU;
+    const ph3 = rnd() * TAU;
+    const f1 = 3 + Math.floor(rnd() * 3); // integer harmonics -> periodic
+    const f2 = 7 + Math.floor(rnd() * 4);
+    const f3 = 13 + Math.floor(rnd() * 6);
+    const topAt = (x: number) => {
+      const u = (x / W) * TAU;
+      const wob =
+        0.55 * Math.sin(u * f1 + ph1) + 0.3 * Math.sin(u * f2 + ph2) + 0.15 * Math.sin(u * f3 + ph3);
+      return groundY - (L.base + L.amp * wob) * H;
+    };
+    ctx.fillStyle = rgba(L.color, L.alpha);
+    // continuous canopy mass
     ctx.beginPath();
     ctx.moveTo(0, H);
-    const phase = rnd() * 10;
-    for (let x = 0; x <= W; x += 6) {
-      const u = (x / W) * Math.PI * 2;
-      let y =
-        baseY -
-        amp * (0.5 + 0.5 * Math.sin(u * freq + phase)) -
-        amp * 0.35 * Math.sin(u * freq * 2.7 + phase * 1.7);
-      // individual crown bumps (periodic so the seam matches)
-      y -= bump * (0.5 + 0.5 * Math.sin(u * 180 + phase)) * (0.6 + 0.4 * Math.sin(u * 37));
-      ctx.lineTo(x, y);
-    }
+    const step = Math.max(2, Math.round(W / 512));
+    for (let x = 0; x <= W; x += step) ctx.lineTo(x, topAt(x));
     ctx.lineTo(W, H);
     ctx.closePath();
     ctx.fill();
+    // individual rounded deciduous crowns riding on the canopy line
+    const r0 = L.crown * H;
+    for (let i = 0; i < L.count; i++) {
+      const x = ((i + 0.5 + (rnd() - 0.5) * 0.7) / L.count) * W;
+      const r = r0 * (0.7 + rnd() * 0.6);
+      const cy = topAt(x) + r * (0.35 + rnd() * 0.3);
+      for (const ox of [-W, 0, W]) {
+        ctx.beginPath();
+        ctx.ellipse(x + ox, cy, r * 1.15, r, 0, 0, TAU);
+        ctx.fill();
+      }
+    }
   };
-  treeLine(groundY - 40, 34, 3, pal.far, 0.92, 10);
-  treeLine(groundY - 18, 26, 5, pal.mid, 0.95, 14);
 
-  // distant peaked roofs nestled in the trees
+  drawLayer(layers[0]);
+  drawLayer(layers[1]);
+
+  // distant peaked roofs nestled in the trees (kept below the far canopy tops)
   const roof = (x: number, w: number, h: number, baseY: number, color: number) => {
-    ctx.fillStyle = rgba(color, 0.95);
-    ctx.beginPath();
-    ctx.moveTo(x - w / 2, baseY);
-    ctx.lineTo(x, baseY - h);
-    ctx.lineTo(x + w / 2, baseY);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(x - w / 2 + 2, baseY - 1, w - 4, 22);
+    ctx.fillStyle = rgba(color, 0.9);
+    for (const ox of [-W, 0, W]) {
+      ctx.beginPath();
+      ctx.moveTo(x + ox - w / 2, baseY);
+      ctx.lineTo(x + ox, baseY - h);
+      ctx.lineTo(x + ox + w / 2, baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(x + ox - w / 2 + 1, baseY - 1, w - 2, 0.03 * H);
+    }
   };
   for (let i = 0; i < 46; i++) {
     const x = rnd() * W;
-    const w = 26 + rnd() * 34;
-    roof(x, w, w * (0.35 + rnd() * 0.25), groundY - 16 - rnd() * 10, pal.roof);
+    const w = (0.03 + rnd() * 0.035) * H;
+    roof(x, w, w * (0.35 + rnd() * 0.25), groundY - (0.012 + rnd() * 0.008) * H, pal.roof);
   }
-  treeLine(groundY + 4, 16, 7, pal.near, 1, 16);
+  drawLayer(layers[2]);
 
-  // distant church spire (subtle small-town horizon proportion, peeking just above the treeline)
+  // small distant landmarks, scaled to the low treeline (peeking just above the canopy)
+  const stamp = (x: number, draw: (cx: number) => void) => {
+    for (const ox of [-W, 0, W]) draw(x + ox);
+  };
+  // distant church spire
   {
     const x = W * 0.31;
-    const base = groundY - 26;
+    const base = groundY - 0.022 * H;
+    const u = 0.0016 * H; // landmark unit
     ctx.fillStyle = rgba(pal.roof, 0.72);
-    ctx.fillRect(x - 5, base - 26, 10, 36);
-    ctx.beginPath();
-    ctx.moveTo(x - 6, base - 26);
-    ctx.lineTo(x, base - 54);
-    ctx.lineTo(x + 6, base - 26);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(x - 0.8, base - 62, 1.6, 9);
-    ctx.fillRect(x - 3, base - 59, 6, 1.5);
+    stamp(x, (cx) => {
+      ctx.fillRect(cx - 2.2 * u, base - 11 * u, 4.4 * u, 15 * u);
+      ctx.beginPath();
+      ctx.moveTo(cx - 2.6 * u, base - 11 * u);
+      ctx.lineTo(cx, base - 24 * u);
+      ctx.lineTo(cx + 2.6 * u, base - 11 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(cx - 0.35 * u, base - 28 * u, 0.7 * u, 4 * u);
+    });
   }
-  // distant municipal water tower (realistic small-town scale)
+  // distant municipal water tower
   {
     const x = W * 0.68;
-    const base = groundY - 18;
+    const base = groundY - 0.016 * H;
+    const u = 0.0016 * H;
     ctx.strokeStyle = rgba(pal.roof, 0.7);
     ctx.fillStyle = rgba(pal.roof, 0.7);
-    ctx.lineWidth = 1.6;
-    for (const dx of [-7, -2.5, 2.5, 7]) {
+    ctx.lineWidth = Math.max(0.8, 0.7 * u);
+    stamp(x, (cx) => {
+      for (const dx of [-7, -2.5, 2.5, 7]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + dx * u, base - 12 * u);
+        ctx.lineTo(cx + dx * 1.25 * u, base + 4 * u);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.moveTo(x + dx, base - 28);
-      ctx.lineTo(x + dx * 1.25, base + 10);
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.moveTo(x - 9.5, base - 28);
-    ctx.lineTo(x - 9.5, base - 43);
-    ctx.lineTo(x - 6, base - 49);
-    ctx.lineTo(x + 6, base - 49);
-    ctx.lineTo(x + 9.5, base - 43);
-    ctx.lineTo(x + 9.5, base - 28);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(x - 10.5, base - 48);
-    ctx.lineTo(x, base - 55);
-    ctx.lineTo(x + 10.5, base - 48);
-    ctx.closePath();
-    ctx.fill();
+      ctx.moveTo(cx - 9.5 * u, base - 12 * u);
+      ctx.lineTo(cx - 9.5 * u, base - 18 * u);
+      ctx.lineTo(cx - 6 * u, base - 20.5 * u);
+      ctx.lineTo(cx + 6 * u, base - 20.5 * u);
+      ctx.lineTo(cx + 9.5 * u, base - 18 * u);
+      ctx.lineTo(cx + 9.5 * u, base - 12 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx - 10.5 * u, base - 20 * u);
+      ctx.lineTo(cx, base - 23 * u);
+      ctx.lineTo(cx + 10.5 * u, base - 20 * u);
+      ctx.closePath();
+      ctx.fill();
+    });
   }
-  // distant coal-mine tipple silhouette (Southern Illinois mining country, grounded scale)
+  // distant coal-mine tipple silhouette (Southern Illinois mining country)
   {
     const x = W * 0.86;
-    const base = groundY - 16;
+    const base = groundY - 0.014 * H;
+    const u = 0.0016 * H;
     ctx.fillStyle = rgba(pal.roof, 0.7);
     ctx.strokeStyle = rgba(pal.roof, 0.7);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(x - 11, base + 8);
-    ctx.lineTo(x - 3, base - 48);
-    ctx.lineTo(x + 3, base - 48);
-    ctx.lineTo(x + 11, base + 8);
-    ctx.stroke();
-    ctx.fillRect(x - 5.5, base - 53, 11, 6);
-    ctx.beginPath();
-    ctx.arc(x, base - 57, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(x + 13, base - 22, 30, 30);
-    ctx.beginPath();
-    ctx.moveTo(x + 11, base - 22);
-    ctx.lineTo(x + 45, base - 28);
-    ctx.lineTo(x + 45, base - 22);
-    ctx.closePath();
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(x + 2, base - 47);
-    ctx.lineTo(x + 50, base - 13);
-    ctx.stroke();
+    ctx.lineWidth = Math.max(0.8, 0.9 * u);
+    stamp(x, (cx) => {
+      ctx.beginPath();
+      ctx.moveTo(cx - 11 * u, base + 3 * u);
+      ctx.lineTo(cx - 3 * u, base - 20 * u);
+      ctx.lineTo(cx + 3 * u, base - 20 * u);
+      ctx.lineTo(cx + 11 * u, base + 3 * u);
+      ctx.stroke();
+      ctx.fillRect(cx - 5.5 * u, base - 22 * u, 11 * u, 2.5 * u);
+      ctx.beginPath();
+      ctx.arc(cx, base - 24 * u, 1.7 * u, 0, TAU);
+      ctx.fill();
+      ctx.fillRect(cx + 13 * u, base - 9 * u, 30 * u, 12 * u);
+      ctx.beginPath();
+      ctx.moveTo(cx + 11 * u, base - 9 * u);
+      ctx.lineTo(cx + 45 * u, base - 11.5 * u);
+      ctx.lineTo(cx + 45 * u, base - 9 * u);
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, 1.3 * u);
+      ctx.beginPath();
+      ctx.moveTo(cx + 2 * u, base - 19 * u);
+      ctx.lineTo(cx + 50 * u, base - 5 * u);
+      ctx.stroke();
+    });
   }
 
-  // fade the panorama bottom into the ground and top edge softly
-  const fade = ctx.createLinearGradient(0, groundY + 10, 0, H);
+  // fade the panorama bottom into the ground
+  const fade = ctx.createLinearGradient(0, groundY + 0.02 * H, 0, H);
   fade.addColorStop(0, 'rgba(0,0,0,1)');
   fade.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.globalCompositeOperation = 'destination-in';
   ctx.fillStyle = fade;
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, W, groundY + 10);
+  ctx.fillRect(0, 0, W, groundY + 0.02 * H);
   ctx.globalCompositeOperation = 'source-over';
 
   // atmospheric haze wash over the whole silhouette
@@ -460,7 +515,9 @@ function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
   ctx.fillStyle = rgba(pal.haze, tod === 'day' ? 0.28 : 0.3);
   ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'source-over';
-  return tex(c, true);
+  const t = tex(c, true);
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
 }
 
 // ---------------------------------------------------------------- ground skirt
