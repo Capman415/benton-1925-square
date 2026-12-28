@@ -553,6 +553,8 @@ function townGroundTexture(): THREE.CanvasTexture {
 }
 
 // ---------------------------------------------------------------- distant facades
+type FacadeMaterialKind = 'brick' | 'frame' | 'concrete';
+
 interface FacadeStyle {
   brick: number;
   stories: number;
@@ -560,6 +562,7 @@ interface FacadeStyle {
   sign: string;
   signBg: number;
   awning: boolean;
+  material?: FacadeMaterialKind;
 }
 
 function distantFacadeTexture(s: FacadeStyle, seed: number, night = false): THREE.CanvasTexture {
@@ -567,29 +570,61 @@ function distantFacadeTexture(s: FacadeStyle, seed: number, night = false): THRE
   const H = 256;
   const [c, ctx] = makeCanvas(W, H);
   const rnd = mulberry32(seed);
+  const kind: FacadeMaterialKind = s.material ?? 'brick';
   ctx.fillStyle = hex(s.brick);
   ctx.fillRect(0, 0, W, H);
-  // brick coursing noise
-  for (let y = 0; y < H; y += 4) {
-    ctx.fillStyle = 'rgba(0,0,0,' + (0.05 + rnd() * 0.08).toFixed(3) + ')';
-    ctx.fillRect(0, y, W, 1);
-  }
-  for (let i = 0; i < 500; i++) {
-    ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,220,190,0.06)' : 'rgba(0,0,0,0.08)';
-    ctx.fillRect(rnd() * W, rnd() * H, 6, 2.5);
-  }
-  // weathering streaks
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = 'rgba(30,20,15,0.08)';
-    ctx.fillRect(rnd() * W, 0, 3 + rnd() * 8, H * (0.3 + rnd() * 0.6));
-  }
-  // cornice band
-  ctx.fillStyle = 'rgba(214,200,176,0.85)';
-  ctx.fillRect(0, 8, W, 7);
-  ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.fillRect(0, 15, W, 3);
 
-  const storeTop = s.stories >= 2 ? H * 0.62 : H * 0.5;
+  if (kind === 'frame') {
+    // horizontal painted clapboard siding (Sanborn yellow wood frame)
+    for (let y = 0; y < H; y += 7) {
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
+      ctx.fillRect(0, y, W, 1.3);
+      ctx.fillStyle = 'rgba(255,255,255,0.09)';
+      ctx.fillRect(0, y + 1.3, W, 1);
+    }
+    ctx.fillStyle = 'rgba(244,238,224,0.85)';
+    ctx.fillRect(0, 8, W, 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, 14, W, 2);
+  } else if (kind === 'concrete') {
+    // rock-faced concrete block / hollow tile coursing (Sanborn blue)
+    for (let y = 0; y < H; y += 10) {
+      ctx.fillStyle = 'rgba(230,232,235,0.34)';
+      ctx.fillRect(0, y, W, 1.4);
+      const offset = (y / 10) % 2 === 0 ? 0 : 12;
+      for (let x = offset; x < W; x += 24) {
+        ctx.fillStyle = 'rgba(230,232,235,0.28)';
+        ctx.fillRect(x, y, 1.3, 10);
+        ctx.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+        ctx.fillRect(x + 2, y + 2, 20, 6);
+      }
+    }
+    ctx.fillStyle = 'rgba(208,205,196,0.85)';
+    ctx.fillRect(0, 8, W, 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.fillRect(0, 14, W, 3);
+  } else {
+    // brick coursing noise (Sanborn pink)
+    for (let y = 0; y < H; y += 4) {
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.05 + rnd() * 0.08).toFixed(3) + ')';
+      ctx.fillRect(0, y, W, 1);
+    }
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255,220,190,0.06)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(rnd() * W, rnd() * H, 6, 2.5);
+    }
+    for (let i = 0; i < 7; i++) {
+      ctx.fillStyle = 'rgba(30,20,15,0.08)';
+      ctx.fillRect(rnd() * W, 0, 3 + rnd() * 8, H * (0.3 + rnd() * 0.6));
+    }
+    // cornice band
+    ctx.fillStyle = 'rgba(214,200,176,0.85)';
+    ctx.fillRect(0, 8, W, 7);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(0, 15, W, 3);
+  }
+
+  const storeTop = s.stories >= 2 ? H * 0.62 : H * 0.46;
   if (s.stories >= 2) {
     const rows = s.stories >= 3 ? 2 : 1;
     for (let r = 0; r < rows; r++) {
@@ -599,7 +634,7 @@ function distantFacadeTexture(s: FacadeStyle, seed: number, night = false): THRE
         const bw = (W - 30) / s.bays;
         const x = 15 + b * bw + bw * 0.2;
         const w = bw * 0.6;
-        ctx.fillStyle = '#cdbf9f';
+        ctx.fillStyle = kind === 'frame' ? '#efe8d8' : '#cdbf9f';
         ctx.fillRect(x - 2, top - 3, w + 4, hgt + 5);
         const lit = night && rnd() < 0.68;
         const wg = ctx.createLinearGradient(0, top, 0, top + hgt);
@@ -620,20 +655,34 @@ function distantFacadeTexture(s: FacadeStyle, seed: number, night = false): THRE
       }
     }
   }
-  // signboard band
+
+  // Verified 1925 signboard band OR understated blank transom/fascia molding
   const signY = storeTop - 4;
-  ctx.fillStyle = hex(s.signBg);
-  ctx.fillRect(6, signY, W - 12, 24);
-  ctx.strokeStyle = 'rgba(230,214,170,0.7)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(9, signY + 3, W - 18, 18);
-  ctx.fillStyle = '#ead9a6';
-  ctx.font = 'bold 15px Georgia, "Times New Roman", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(s.sign, W / 2, signY + 13, W - 26);
+  if (s.sign.trim().length > 0) {
+    ctx.fillStyle = hex(s.signBg);
+    ctx.fillRect(8, signY, W - 16, 22);
+    ctx.strokeStyle = 'rgba(230,214,170,0.65)';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(11, signY + 3, W - 22, 16);
+    ctx.fillStyle = '#ead9a6';
+    ctx.font = 'bold 14px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s.sign, W / 2, signY + 12, W - 30);
+  } else {
+    // Clean period 1925 transom & fascia band (no invented shop names)
+    ctx.fillStyle = kind === 'frame' ? '#dfd6c2' : '#463a30';
+    ctx.fillRect(10, signY, W - 20, 22);
+    ctx.fillStyle = night ? 'rgba(240,188,100,0.52)' : 'rgba(92,102,112,0.72)';
+    ctx.fillRect(14, signY + 4, W - 28, 14);
+    ctx.fillStyle = kind === 'frame' ? 'rgba(238,232,216,0.7)' : 'rgba(70,58,48,0.85)';
+    for (let tx = 38; tx < W - 24; tx += 36) {
+      ctx.fillRect(tx, signY + 4, 2, 14);
+    }
+  }
+
   // storefront glazing
-  const gy0 = signY + 28;
+  const gy0 = signY + 26;
   ctx.fillStyle = '#2a2420';
   ctx.fillRect(10, gy0, W - 20, H - gy0 - 4);
   const glass = ctx.createLinearGradient(0, gy0, 0, H);
@@ -888,37 +937,47 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
   };
   const roofMat = new THREE.MeshStandardMaterial({ map: bank.roof, roughness: 0.95 });
 
-  const SIGNS_W = ['HARTWELL DRY GOODS', 'CITY GROCERY', 'BENTON BAKERY', 'WEST END MEATS', 'FRANKLIN HARDWARE', 'PALACE CONFECTIONERY', 'MAIN ST. CAFE', 'FURNITURE', 'BENTON SHOES', 'GARAGE'];
-  const SIGNS_O = ['GROCERY', 'DRUGS', 'HARDWARE', 'DRY GOODS', 'MEAT MARKET', 'RESTAURANT', 'FEED STORE', 'BARBER', 'NOTIONS', 'BAKERY'];
   const BRICKS = [0x7a3a2c, 0x6b3328, 0x8a4634, 0x5e342a, 0x74402f, 0x82402f];
+  const FRAME_COLS = [0xdfd8c3, 0xd4ccb2, 0xc9d0c4, 0xe3d8b8];
+  const CONCRETE_COL = 0x8f949a;
 
-  /**
-   * Distant commercial block: box with a textured street-facing facade, brick sides,
-   * and a stepped front parapet.
-   */
-  const commercial = (
-    d: Dir,
-    s0: number,
-    s1: number,
-    front: number,
-    side: -1 | 1, // -1: building lies on the low-across side of the street
-    depth: number,
+  const clapSideCache = new Map<number, THREE.MeshStandardMaterial>();
+  const frameSideMat = (col: number) => {
+    let m = clapSideCache.get(col);
+    if (!m) {
+      m = new THREE.MeshStandardMaterial({ map: clapboardTexture(col), roughness: 0.9 });
+      clapSideCache.set(col, m);
+    }
+    return m;
+  };
+  const concreteSideMat = new THREE.MeshStandardMaterial({ color: CONCRETE_COL, roughness: 0.94 });
+  const sharedCopingMat = new THREE.MeshStandardMaterial({ color: 0xc8bba2, roughness: 0.78 });
+  const sharedAwningMats = [
+    new THREE.MeshStandardMaterial({ color: 0x2c2a28, roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({ color: 0x4e3e2f, roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({ color: 0x263428, roughness: 0.9 }),
+  ];
+
+  const getCachedFacade = (
+    material: FacadeMaterialKind,
+    color: number,
     stories: number,
-    signText: string,
+    bays: number,
+    sign: string,
+    awning: boolean,
     seed: number,
   ) => {
-    const brick = BRICKS[Math.floor(rnd() * BRICKS.length)];
-    const bays = Math.max(2, Math.round(Math.abs(s1 - s0) / 11));
-    const key = [brick, stories, bays, signText].join('|');
+    const key = [material, color, stories, bays, sign, awning ? 1 : 0].join('|');
     let pair = facadeCache.get(key);
     if (!pair) {
       const fStyle: FacadeStyle = {
-        brick,
+        brick: color,
         stories,
         bays,
-        sign: signText,
-        signBg: rnd() < 0.5 ? 0x241c15 : 0x5a1f1a,
-        awning: rnd() < 0.6,
+        sign,
+        signBg: seed % 2 === 0 ? 0x241c15 : 0x56201a,
+        awning,
+        material,
       };
       pair = {
         day: distantFacadeTexture(fStyle, seed, false),
@@ -926,46 +985,135 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
       };
       facadeCache.set(key, pair);
     }
-    const h = stories >= 3 ? 40 : stories === 2 ? 28 : 16;
-    const a0 = side < 0 ? front - depth : front;
-    const a1 = side < 0 ? front : front + depth;
-    const [x0, z0] = toWorld(d, s0, a0);
-    const [x1, z1] = toWorld(d, s1, a1);
+    return pair;
+  };
+
+  interface SanbornBlockSpec {
+    s0: number;
+    s1: number;
+    depth: number;
+    stories: number;
+    h?: number;
+    material?: FacadeMaterialKind;
+    color?: number;
+    sign?: string;
+    awning?: boolean;
+    setback?: number;
+  }
+
+  /**
+   * 1925 Sanborn-accurate corridor commercial/civic building.
+   * Reuses shared cached day/night facade textures & side materials for lean mobile GPU RAM.
+   */
+  const placeSanbornBlock = (d: Dir, front: number, side: -1 | 1, spec: SanbornBlockSpec, seed: number) => {
+    const material: FacadeMaterialKind = spec.material ?? 'brick';
+    const color =
+      spec.color ??
+      (material === 'frame'
+        ? FRAME_COLS[seed % FRAME_COLS.length]
+        : material === 'concrete'
+          ? CONCRETE_COL
+          : BRICKS[seed % BRICKS.length]);
+    const sLo = Math.min(spec.s0, spec.s1);
+    const sHi = Math.max(spec.s0, spec.s1);
+    const span = sHi - sLo;
+    const bays = Math.max(2, Math.min(5, Math.round(span / 12)));
+    const signText = spec.sign ?? '';
+    const hasAwning = spec.awning ?? (material === 'brick' && signText.length > 0);
+    const pair = getCachedFacade(material, color, spec.stories, bays, signText, hasAwning, seed);
+
+    const h = spec.h ?? (spec.stories >= 3 ? 38 : spec.stories === 2 ? 27 : 16);
+    const sb = spec.setback ?? 0;
+    const fLine = side < 0 ? front - sb : front + sb;
+    const a0 = side < 0 ? fLine - spec.depth : fLine;
+    const a1 = side < 0 ? fLine : fLine + spec.depth;
+    const [x0, z0] = toWorld(d, sLo, a0);
+    const [x1, z1] = toWorld(d, sHi, a1);
+
     const faceMat = new THREE.MeshStandardMaterial({ map: pair.day, roughness: 0.9 });
     distantFacadeMats.push({ mat: faceMat, day: pair.day, night: pair.night });
-    const sm = sideMat(brick);
-    // BoxGeometry groups: +x, -x, +y, -y, +z, -z
+    const sm = material === 'frame' ? frameSideMat(color) : material === 'concrete' ? concreteSideMat : sideMat(color);
+
     let mats: THREE.Material[];
     if (alongX(d)) {
       mats = side < 0 ? [sm, sm, roofMat, sm, faceMat, sm] : [sm, sm, roofMat, sm, sm, faceMat];
     } else {
       mats = side < 0 ? [faceMat, sm, roofMat, sm, sm, sm] : [sm, faceMat, roofMat, sm, sm, sm];
     }
-    const b = new THREE.Mesh(
-      new THREE.BoxGeometry(Math.abs(x1 - x0), h, Math.abs(z1 - z0)),
-      mats,
-    );
+    const b = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0), h, Math.abs(z1 - z0)), mats);
     b.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
     b.castShadow = true;
     b.receiveShadow = true;
     group.add(b);
-    // stepped / raised front parapet
-    const parH = 2.2 + rnd() * 1.8;
-    const pd = 1.2;
-    const pa0 = side < 0 ? front - pd : front;
-    const pa1 = side < 0 ? front : front + pd;
-    cslab(d, sm, s0, s1, pa0, pa1, h, h + parH);
-    if (rnd() < 0.5) {
-      const mid0 = s0 + (s1 - s0) * 0.3;
-      const mid1 = s0 + (s1 - s0) * 0.7;
-      cslab(d, sm, Math.min(mid0, mid1), Math.max(mid0, mid1), pa0, pa1, h + parH, h + parH + 1.8);
+
+    // Period parapet & coping (brick / concrete) or modest cornice trim (frame)
+    const parH = material === 'frame' ? 1.2 : 2.1;
+    const pd = 1.1;
+    const pa0 = side < 0 ? fLine - pd : fLine;
+    const pa1 = side < 0 ? fLine : fLine + pd;
+    cslab(d, sm, sLo, sHi, pa0, pa1, h, h + parH);
+    cslab(d, sharedCopingMat, sLo - 0.15, sHi + 0.15, pa0 - 0.15, pa1 + 0.15, h + parH, h + parH + 0.55);
+
+    if (hasAwning && sb === 0) {
+      const aw = sharedAwningMats[seed % sharedAwningMats.length];
+      cslab(d, aw, sLo + 1.4, sHi - 1.4, side < 0 ? fLine : fLine - 4.0, side < 0 ? fLine + 4.0 : fLine, 9.2, 9.6);
     }
-    // awning over the storefront
-    if (rnd() < 0.55) {
-      const aw = new THREE.MeshStandardMaterial({ color: rnd() < 0.5 ? 0x2c2a28 : 0x5e4a36, roughness: 0.9 });
-      const aa0 = side < 0 ? front : front;
-      cslab(d, aw, s0 + 1.5, s1 - 1.5, side < 0 ? aa0 : front - 4.5, side < 0 ? front + 4.5 : front, 9.2, 9.6);
-    }
+  };
+
+  /**
+   * 1925 Sanborn-accurate off-corridor / alley flanking building (explicit world bounds).
+   * Reuses cached facade textures and never invents unverified signs.
+   */
+  const placeAlleyBlock = (
+    x0: number,
+    x1: number,
+    z0: number,
+    z1: number,
+    h: number,
+    faces: Array<'+x' | '-x' | '+z' | '-z'>,
+    opts: { material?: FacadeMaterialKind; color?: number; sign?: string; awning?: boolean; seed: number },
+  ) => {
+    const bw = Math.abs(x1 - x0);
+    const bd = Math.abs(z1 - z0);
+    const material: FacadeMaterialKind = opts.material ?? 'brick';
+    const color =
+      opts.color ??
+      (material === 'frame'
+        ? FRAME_COLS[opts.seed % FRAME_COLS.length]
+        : material === 'concrete'
+          ? CONCRETE_COL
+          : BRICKS[opts.seed % BRICKS.length]);
+    const sm = material === 'frame' ? frameSideMat(color) : material === 'concrete' ? concreteSideMat : sideMat(color);
+    const stories = h >= 34 ? 3 : h >= 22 ? 2 : 1;
+    const primarySpan = faces.includes('+z') || faces.includes('-z') ? bw : bd;
+    const bays = Math.max(2, Math.min(5, Math.round(primarySpan / 12)));
+    const signText = opts.sign ?? '';
+    const hasAwning = opts.awning ?? false;
+    const pair = getCachedFacade(material, color, stories, bays, signText, hasAwning, opts.seed);
+    const faceMat = new THREE.MeshStandardMaterial({ map: pair.day, roughness: 0.88 });
+    distantFacadeMats.push({ mat: faceMat, day: pair.day, night: pair.night });
+
+    const mats: THREE.Material[] = [
+      faces.includes('+x') ? faceMat : sm,
+      faces.includes('-x') ? faceMat : sm,
+      roofMat,
+      sm,
+      faces.includes('+z') ? faceMat : sm,
+      faces.includes('-z') ? faceMat : sm,
+    ];
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, h, bd), mats);
+    mesh.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+
+    const parH = material === 'frame' ? 1.1 : 1.8;
+    const par = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.3, parH, bd + 0.3), sm);
+    par.position.set((x0 + x1) / 2, h + parH / 2, (z0 + z1) / 2);
+    group.add(par);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.8, 0.55, bd + 0.8), sharedCopingMat);
+    cap.position.set((x0 + x1) / 2, h + parH + 0.28, (z0 + z1) / 2);
+    group.add(cap);
   };
 
   const clapMats = [0xe6e0cf, 0xd9d2b8, 0xc9d0c4, 0xe3d8b0, 0xd6d6d2].map(
@@ -1001,10 +1149,6 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     g.add(roof);
     // porch
     const porch = new THREE.Mesh(new THREE.BoxGeometry(along ? 6 : w * 0.7, 0.6, along ? w * 0.7 : 6), shingle);
-    const fx = faceDir === 'W' ? 1 : faceDir === 'E' ? -1 : 0;
-    const fz = faceDir === 'N' ? 1 : faceDir === 'S' ? -1 : 0;
-    void fx;
-    void fz;
     porch.position.y = 9.5;
     g.add(porch);
     g.position.set(x, 0, z);
@@ -1066,9 +1210,106 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     group.add(g);
   };
 
+  // ---- Sept. 1925 Sanborn Map corridor building schedules (Sheets 2, 3, 4, 5, 20)
+  // Every footprint, story height, material (brick / frame / concrete block), cross-street gap,
+  // and occupancy label comes directly from the Sept. 1925 Sanborn sheets.
+  const SANBORN_CORRIDORS: Record<Dir, { neg: SanbornBlockSpec[]; pos: SanbornBlockSpec[]; resStartNeg: number; resStartPos: number }> = {
+    E: {
+      // North side of E. Main (z = -18.2): 101-123 E. Main -> N. Commercial -> 206-208 -> N. Madison -> 301-307
+      neg: [
+        { s0: 262, s1: 302, depth: 70, stories: 2, h: 28, material: 'brick', color: 0x7a3a2c, sign: 'CLEANERS', awning: true },
+        { s0: 302, s1: 344, depth: 70, stories: 2, h: 28, material: 'brick', color: 0x6b3328, awning: true },
+        { s0: 344, s1: 378, depth: 92, stories: 1, h: 16, material: 'brick', color: 0x82402f, sign: 'PLUMBING', awning: false },
+        { s0: 378, s1: 420, depth: 105, stories: 1, h: 16, material: 'brick', color: 0x74402f, awning: false },
+        { s0: 420, s1: 438, depth: 86, stories: 1, h: 16, material: 'brick', color: 0x6b3328, awning: false },
+        { s0: 438, s1: 454, depth: 36, stories: 1, h: 12, material: 'brick', color: 0x7a3a2c, awning: false },
+        // Open corner lot + N. Commercial St. (454..536)
+        { s0: 536, s1: 606, depth: 72, stories: 1, h: 16, material: 'brick', color: 0x74402f, sign: 'DRY CLEANING', awning: false },
+        // N. Madison St. (606..652)
+        { s0: 652, s1: 716, depth: 62, stories: 1, h: 16, material: 'brick', color: 0x6b3328, sign: 'FEED STORE', awning: false },
+      ],
+      // South side of E. Main (z = 31.5): 102-128 E. Main -> S. Commercial -> 202-206 Hotel Bennett
+      pos: [
+        { s0: 262, s1: 318, depth: 82, stories: 2, h: 26, material: 'brick', color: 0x7a3a2c, sign: 'DRUGS', awning: true },
+        { s0: 318, s1: 338, depth: 84, stories: 1, h: 16, material: 'brick', color: 0x82402f, sign: 'PRINTING', awning: false },
+        { s0: 338, s1: 378, depth: 84, stories: 1, h: 16, material: 'brick', color: 0x6b3328, awning: true },
+        { s0: 378, s1: 430, depth: 84, stories: 1, h: 16, material: 'brick', color: 0x74402f, awning: false },
+        { s0: 430, s1: 474, depth: 112, stories: 1, h: 18, material: 'brick', color: 0x5e342a, sign: 'MOVIES', awning: true },
+        { s0: 474, s1: 524, depth: 112, stories: 1, h: 18, material: 'brick', color: 0x6b3328, sign: 'GARAGE', awning: false },
+        // S. Commercial St. (524..574)
+        { s0: 574, s1: 628, depth: 74, stories: 2, h: 28, material: 'brick', color: 0x7a3a2c, sign: 'HOTEL BENNETT', awning: true },
+      ],
+      resStartNeg: 736,
+      resStartPos: 656,
+    },
+    W: {
+      // North side of W. Main (z = -17.8): 101-103 brick -> 105 frame -> N. Maple -> 201 Town Hall -> 209 County Jail -> N. Pine -> houses
+      neg: [
+        { s0: -250, s1: -288, depth: 82, stories: 1, h: 18, material: 'brick', color: 0x7a3a2c, awning: true },
+        { s0: -290, s1: -336, depth: 56, stories: 2, h: 22, material: 'frame', color: 0xdfd8c3, awning: false },
+        // N. Maple St. (-338..-388)
+        { s0: -390, s1: -436, depth: 66, stories: 2, h: 28, material: 'brick', color: 0x74402f, sign: 'TOWN HALL', awning: false, setback: 8 },
+        { s0: -466, s1: -504, depth: 68, stories: 2, h: 26, material: 'brick', color: 0x6b3328, awning: false, setback: 10 },
+      ],
+      // South side of W. Main (z = 32.4): 104 W. Main (built separately below!) -> 106 frame -> S. Maple -> residential houses
+      pos: [
+        { s0: -292, s1: -336, depth: 52, stories: 2, h: 22, material: 'frame', color: 0xd4ccb2, awning: false, setback: 6 },
+      ],
+      resStartNeg: -556,
+      resStartPos: -404,
+    },
+    N: {
+      // West side of N. Main (x = -25.6): 101-103 frame -> 105-107 brick -> 113 brick -> W. Washington -> 201 filling -> 205-211 brick/garage -> 217-219 garage -> Stotlar-Herrin Lumber
+      neg: [
+        { s0: -246, s1: -268, depth: 36, stories: 1, h: 18, material: 'frame', color: 0xdfd8c3, awning: false },
+        { s0: -268, s1: -312, depth: 82, stories: 2, h: 28, material: 'brick', color: 0x7a3a2c, awning: true },
+        { s0: -328, s1: -362, depth: 46, stories: 1, h: 16, material: 'brick', color: 0x6b3328, awning: false },
+        // W. Washington St. (-362..-412)
+        { s0: -424, s1: -450, depth: 24, stories: 1, h: 12, material: 'concrete', color: CONCRETE_COL, awning: false, setback: 14 },
+        { s0: -454, s1: -492, depth: 52, stories: 1, h: 16, material: 'brick', color: 0x74402f, awning: false },
+        { s0: -492, s1: -514, depth: 42, stories: 2, h: 26, material: 'brick', color: 0x6b3328, awning: false },
+        { s0: -514, s1: -558, depth: 54, stories: 1, h: 14, material: 'brick', color: 0x82402f, sign: 'GARAGE', awning: false },
+        // Alley + 215 dwelling (-558..-610)
+        { s0: -612, s1: -664, depth: 96, stories: 1, h: 16, material: 'brick', color: 0x7a3a2c, sign: 'GARAGE', awning: false },
+        { s0: -682, s1: -746, depth: 92, stories: 1, h: 16, material: 'frame', color: 0xe3d8b8, sign: 'LUMBER', awning: false },
+      ],
+      // East side of N. Main (x = 25.6): 108 Post Office -> 112-114 brick -> E. Washington -> Dr. J. P. Brown open lots -> 214 filling/warehouse
+      pos: [
+        { s0: -246, s1: -290, depth: 58, stories: 2, h: 28, material: 'brick', color: 0x7a3a2c, sign: 'POST OFFICE', awning: true },
+        { s0: -290, s1: -336, depth: 58, stories: 2, h: 26, material: 'brick', color: 0x6b3328, awning: false },
+        // E. Washington St. (-336..-386) + Dr. J. P. Brown open lots with shade trees (-386..-544)
+        { s0: -548, s1: -582, depth: 36, stories: 1, h: 13, material: 'brick', color: 0x74402f, awning: false, setback: 14 },
+      ],
+      resStartNeg: -770,
+      resStartPos: -620,
+    },
+    S: {
+      // West side of S. Main (x = -25.3): southMain.ts covers through z = 408 (807 wing + W. Church + 1922 First Baptist Church)
+      neg: [
+        { s0: 408, s1: 444, depth: 40, stories: 1, h: 15, material: 'frame', color: 0xd4ccb2, awning: false },
+        { s0: 446, s1: 482, depth: 52, stories: 1, h: 15, material: 'frame', color: 0xdfd8c3, sign: 'GARAGE', awning: false },
+      ],
+      // East side of S. Main (x = 25.6): 104-108 Tin Shop -> Cavalli Grocery (291.84..327.07) -> 114-118 brick -> E. Church -> 200-220B -> Christian Church
+      pos: [
+        { s0: 250, s1: 291, depth: 64, stories: 2, h: 26, material: 'brick', color: 0x7a3a2c, sign: 'TIN SHOP', awning: true },
+        // z = 291.84..327.07 reserved for CAVALLI_STORE
+        { s0: 328, s1: 372, depth: 80, stories: 2, h: 28, material: 'brick', color: 0x6b3328, awning: false },
+        // E. Church St. (372..422)
+        { s0: 426, s1: 454, depth: 24, stories: 1, h: 12, material: 'brick', color: 0x74402f, awning: false, setback: 10 },
+        { s0: 468, s1: 490, depth: 38, stories: 1, h: 15, material: 'frame', color: 0xd4ccb2, awning: false },
+        { s0: 512, s1: 566, depth: 72, stories: 2, h: 22, material: 'frame', color: 0xe3d8b8, sign: 'LUMBER', awning: false },
+        { s0: 566, s1: 646, depth: 60, stories: 1, h: 16, material: 'brick', color: 0x7a3a2c, awning: false },
+        // E. Webster St. (652..694) -> 304 S. Main Christian Church
+        { s0: 698, s1: 752, depth: 78, stories: 2, h: 28, material: 'brick', color: 0x6b3328, awning: false, setback: 8 },
+      ],
+      resStartNeg: 500,
+      resStartPos: 774,
+    },
+  };
+
   const wirePoints: number[] = [];
   let treeSeed = 5000;
-  let wMain104Span = 36;
+  const wMain104Span = 36;
 
   for (const cor of CORRIDORS) {
     const d = cor.dir;
@@ -1091,41 +1332,32 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     cslab(d, curbMat, lo, hi, cor.aMin + SSW, cor.aMin + SSW + CW, 0, 0.56);
     cslab(d, curbMat, lo, hi, cor.aMax - SSW - CW, cor.aMax - SSW, 0, 0.56);
 
-    // concrete walks beyond the building fronts, on the lot side, fading toward houses
-    // flanking buildings
     const bs = cor.buildStart;
     const bEnd = end - sg * 40;
     const span = Math.abs(bEnd - bs);
-    const commercialLen = flagship ? span * 0.62 : span * 0.5;
+    const plan = SANBORN_CORRIDORS[d];
+
     for (const side of [-1, 1] as const) {
       const front = side < 0 ? cor.aMin : cor.aMax;
-      // Leave west side of South Main clear through z = 408 for 807's long brick wing + 1922 First Baptist Church!
-      let s = d === 'S' && side < 0 ? 408 : bs;
-      let i = 0;
-      while (Math.abs(s - bs) < commercialLen) {
-        const w = 24 + rnd() * 16;
-        const s1 = s + sg * w;
-        const dist = Math.abs(s - bs);
-        const stories = flagship ? (dist < commercialLen * 0.55 ? 2 : rnd() < 0.5 ? 2 : 1) : rnd() < 0.55 ? 2 : 1;
-        const names = flagship ? SIGNS_W : SIGNS_O;
-        const firstChild = group.children.length;
-        commercial(d, Math.min(s, s1), Math.max(s, s1), front, side, 46 + rnd() * 14, stories, names[Math.floor(rnd() * names.length)], 300 + i * 17 + (side + 1) * 5);
-        // Replace this generic South Main backdrop with the separate Cavalli grocery.
-        // Generate it first so the remaining town keeps the same deterministic layout.
-        if (d === 'S' && side > 0 && i === 1) {
-          for (const child of group.children.splice(firstChild)) child.removeFromParent();
-        }
-        // TR-95: replace the generic 2-story placeholder immediately west of the Hart Block rear
-        // alley (south side of W. Main, starting at x = -250) with the period 104 W. Main block.
-        if (d === 'W' && side > 0 && i === 0) {
-          for (const child of group.children.splice(firstChild)) child.removeFromParent();
-          wMain104Span = Math.abs(s1 - s);
-        }
-        s = s1;
-        i++;
+      const blocks = side < 0 ? plan.neg : plan.pos;
+      for (let i = 0; i < blocks.length; i++) {
+        placeSanbornBlock(d, front, side, blocks[i], 300 + d.charCodeAt(0) * 19 + i * 17 + (side + 1) * 5);
       }
+      // Shade trees along open Sanborn lots (e.g., Dr. J. P. Brown's lots on E side of N. Main)
+      if (d === 'N' && side > 0) {
+        for (const tz of [-414, -460, -508]) {
+          tree(front + 24, tz, 1.05, treeSeed++);
+        }
+      }
+      if (d === 'W' && side < 0) {
+        tree(-451, front - 20, 0.95, treeSeed++);
+      }
+      if (d === 'W' && side > 0) {
+        tree(-312, front + 16, 0.9, treeSeed++);
+      }
+
       // residential stretch: clapboard houses set back behind small yards, with shade trees
-      let hs = s + sg * 30;
+      let hs = side < 0 ? plan.resStartNeg : plan.resStartPos;
       while (Math.abs(hs - bs) < span + 120) {
         const setback = 26;
         const across = side < 0 ? front - setback - 15 : front + setback + 15;
@@ -1147,10 +1379,10 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     }
 
     // utility poles with crossarms on the low-across sidewalk edge, receding in perspective
-    const poleAcross = cor.aMin + 1.6;
+    const poleAcross = cor.aMin + 2.4;
     const poles: Array<[number, number]> = [];
-    let ps = start + sg * 12;
-    while (Math.abs(ps - start) < EXT_LEN - 10) {
+    let ps = bs + sg * 12;
+    while (Math.abs(ps - bs) < span + 60) {
       const [px, pz] = toWorld(d, ps, poleAcross);
       pole(px, pz, !alongX(d));
       poles.push([px, pz]);
@@ -1164,10 +1396,10 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
         const sag = 1.6;
         const mx = (ax + bx) / 2 + (crossIsX ? off : 0);
         const mz = (az + bz) / 2 + (crossIsX ? 0 : off);
-        wirePoints.push(ax + (crossIsX ? off : 0), yy, az + (crossIsX ? 0 : off));
+        wirePoints.push(ax + (crossIsX ? off : 0), yy, az + (crossIsX ? off : 0));
         wirePoints.push(mx, yy - sag, mz);
         wirePoints.push(mx, yy - sag, mz);
-        wirePoints.push(bx + (crossIsX ? off : 0), yy, bz + (crossIsX ? 0 : off));
+        wirePoints.push(bx + (crossIsX ? off : 0), yy, bz + (crossIsX ? off : 0));
       }
     }
 
@@ -1196,7 +1428,7 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     const g = new THREE.Group();
     g.name = 'w-main-104';
     const xE = -250.0;
-    const xW = -250.0 - Math.max(30, Math.min(46, wMain104Span));
+    const xW = -250.0 - wMain104Span;
     const zF = LAYOUT.wMainSouth; // 32.4, W. Main south sidewalk front
     const splitZ = 32.4 + 28; // rear 2-story volume begins ~28 ft south of W. Main
     const zB = 92.2;
@@ -1261,8 +1493,6 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
       box(wood, bx - 0.07, bx + 0.07, 17.85, 24.35, splitZ - 0.2, splitZ - 0.14);
       box(wood, bx - 1.45, bx + 1.45, 21.0, 21.14, splitZ - 0.2, splitZ - 0.14);
     }
-    // a couple of glazed ground-floor rear windows on the north face, above the 1-story roof? hidden; skip
-    // west side wall of rear volume: plain brick (already brick material)
     group.add(g);
   }
 
@@ -1272,120 +1502,87 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     const rad = 330 + rnd() * 520;
     const x = Math.cos(ang) * rad;
     const z = Math.sin(ang) * rad;
-    // keep clear of the four street corridors
-    const inCorrX = (z > -70 && z < 85) || false;
+    // keep clear of the four street corridors and all four open alley vistas
+    const inCorrX = z > -70 && z < 85;
     const inCorrZ = x > -80 && x < 80;
-    if (inCorrX || inCorrZ) continue;
+    const inDuppeOrHickman = x > -176 && x < -136;
+    const inStClairOrWard = x > 134 && x < 172;
+    if (inCorrX || inCorrZ || inDuppeOrHickman || inStClairOrWard) continue;
     if (x > 120 && x < 300 && z > 140 && z < 300) continue; // Capitol Theatre block
-    if (x > 300 && x < 520 && z > 136 && z < 192) continue; // TR-95: keep the Capitol alley vista east open
+    if (x > 300 && x < 520 && z > 136 && z < 192) continue; // Capitol alley vista east
     if (rnd() < 0.6) tree(x, z, 0.9 + rnd() * 0.5, treeSeed++);
     else house(x, z, 'S', treeSeed++);
   }
 
-  // ---- 1925 Brick Commercial Streetscape Backdrops closing ALL FOUR corner gaps (NW, NE, SW, SE)
-  const addCornerBlock = (
-    x0: number,
-    x1: number,
-    z0: number,
-    z1: number,
-    h: number,
-    faces: Array<'+x' | '-x' | '+z' | '-z'>,
-    brick: number,
-    signText: string,
-    seed: number,
-  ) => {
-    const bw = Math.abs(x1 - x0);
-    const bd = Math.abs(z1 - z0);
-    const sm = sideMat(brick);
-    const stories = h >= 34 ? 3 : h >= 22 ? 2 : 1;
-    const primarySpan = faces.includes('+z') || faces.includes('-z') ? bw : bd;
-    const bays = Math.max(2, Math.min(6, Math.round(primarySpan / 11)));
-    const style: FacadeStyle = {
-      brick,
-      stories,
-      bays,
-      sign: signText,
-      signBg: seed % 2 === 0 ? 0x241c15 : 0x56201a,
-      awning: true,
-    };
-    const dayTex = distantFacadeTexture(style, seed, false);
-    const nightTex = distantFacadeTexture(style, seed, true);
-    const faceMat = new THREE.MeshStandardMaterial({ map: dayTex, roughness: 0.88 });
-    distantFacadeMats.push({ mat: faceMat, day: dayTex, night: nightTex });
+  // ---- 1925 Sanborn-accurate Corner / Alley Vistas (NW, NE, SW, SE) — NO fake dead-end caps!
 
-    // BoxGeometry material order: +x, -x, +y, -y, +z, -z
-    const mats: THREE.Material[] = [
-      faces.includes('+x') ? faceMat : sm,
-      faces.includes('-x') ? faceMat : sm,
-      roofMat,
-      sm,
-      faces.includes('+z') ? faceMat : sm,
-      faces.includes('-z') ? faceMat : sm,
-    ];
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(bw, h, bd), mats);
-    mesh.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-
-    // Stepped brick parapet + limestone coping along the exposed cornice edge
-    const copingMat = new THREE.MeshStandardMaterial({ color: 0xc8bba2, roughness: 0.78 });
-    const parH = 2.4;
-    const par = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, parH, bd + 0.4), sm);
-    par.position.set((x0 + x1) / 2, h + parH / 2, (z0 + z1) / 2);
-    group.add(par);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.0, 0.75, bd + 1.0), copingMat);
-    cap.position.set((x0 + x1) / 2, h + parH + 0.35, (z0 + z1) / 2);
-    group.add(cap);
-
-    // Dark cloth storefront awning on the primary street-facing wall
-    const awMat = new THREE.MeshStandardMaterial({ color: seed % 3 === 0 ? 0x263428 : 0x382820, roughness: 0.88 });
-    if (faces.includes('+z')) {
-      rect(awMat, x0 + 2, x1 - 2, z1, z1 + 3.8, 9.2, 9.6);
-    }
-    if (faces.includes('-z')) {
-      rect(awMat, x0 + 2, x1 - 2, z0 - 3.8, z0, 9.2, 9.6);
-    }
-    if (faces.includes('+x')) {
-      rect(awMat, x1, x1 + 3.8, z0 + 2, z1 - 2, 9.2, 9.6);
-    }
-    if (faces.includes('-x')) {
-      rect(awMat, x0 - 3.8, x0, z0 + 2, z1 - 2, 9.2, 9.6);
-    }
-  };
-
-  // 1) NW CORNER GAP (past n307 & w501)
-  rect(paving, -248, -144, -248, -153.5, -0.02, 0.04);
-  addCornerBlock(-238, -162, -214, -174, 28, ['+z', '+x'], 0x7b3b2c, 'NORTH SIDE GROCERY', 9101);
-  addCornerBlock(-248, -194, -264, -214, 30, ['+x', '+z'], 0x6c3328, 'FRANKLIN FEED & FLOUR', 9102);
-  addCornerBlock(-194, -162, -268, -214, 26, ['+x'], 0x874532, 'BENTON DRY GOODS', 9103);
-  addCornerBlock(-296, -238, -248, -154, 26, ['+x', '+z'], 0x63352a, 'WEST END HARDWARE', 9104);
+  // 1) NW CORNER — Duppe Alley (26' wide north) & 16' west alley past w501 (Sept. 1925 Sanborn Sheet 2)
+  rect(paving, -168, -144, -370, -153.5, -0.02, 0.04); // open Duppe Alley north to W. Washington
+  rect(paving, -340, -168, -170, -153.9, -0.02, 0.04); // open 16' west alley to N. Maple
+  // 401-409 Duppe Alley: 1-story brick commercial row on the west side of Duppe Alley
+  placeAlleyBlock(-238, -168, -280, -170, 18, ['+x', '+z'], { material: 'brick', color: 0x7b3b2c, seed: 9101 });
+  // 1-story frame shed & 108 N. Maple Tin Shop along the north side of the 16' west alley
+  placeAlleyBlock(-286, -244, -184, -170, 12, ['+z'], { material: 'frame', color: 0xd4ccb2, seed: 9102 });
+  placeAlleyBlock(-336, -292, -188, -170, 13, ['+z'], { material: 'frame', color: 0xdfd8c3, sign: 'TIN SHOP', seed: 9103 });
+  // 2-story brick Hardware & Furniture Warehouse on east side of Duppe Alley north of n307
+  placeAlleyBlock(-144, -86, -330, -255, 28, ['-x'], { material: 'brick', color: 0x6c3328, seed: 9104 });
+  // Open vista beyond Duppe Alley & west alley: trees & clapboard houses
+  tree(-184, -336, 1.0, 9111);
+  tree(-130, -396, 1.05, 9112);
+  tree(-186, -420, 0.95, 9113);
+  house(-206, -372, 'E', 9114);
+  tree(-362, -186, 1.0, 9115);
   pole(-168, -171, false);
   distantLamp(-164, -172);
 
-  // 2) NE CORNER GAP (past street opening between n201 & n101)
-  rect(paving, 141, 163, -292, -153.5, -0.02, 0.04);
-  addCornerBlock(102, 142, -286, -230, 26, ['+x'], 0x78392b, 'CITY BAKERY', 9201);
-  addCornerBlock(162, 206, -286, -230, 28, ['-x'], 0x683226, 'BENTON PRODUCE', 9202);
-  addCornerBlock(110, 215, -334, -290, 30, ['+z'], 0x844331, 'NORTH MAIN GARAGE', 9203);
+  // 2) NE CORNER — St. Clair Alley (16' wide north) between n201 & n101 (Sept. 1925 Sanborn Sheet 2)
+  rect(paving, 142, 162, -366, -153.5, -0.02, 0.04); // open St. Clair Alley north to E. Washington
+  rect(paving, 162, 320, -172, -155, -0.02, 0.03);   // open 16' alley east behind Hudson Hotel
+  // West side of St. Clair Alley: 102 E. Washington 1-story brick store
+  placeAlleyBlock(122, 142, -335, -265, 16, ['+x'], { material: 'brick', color: 0x78392b, seed: 9201 });
+  // East side of St. Clair Alley: 2-story tile/brick store + 104 E. Washington 2-story concrete-block (C.B.)
+  placeAlleyBlock(162, 202, -280, -260, 24, ['-x'], { material: 'brick', color: 0x74402f, seed: 9202 });
+  placeAlleyBlock(162, 202, -335, -292, 24, ['-x'], { material: 'concrete', color: CONCRETE_COL, seed: 9203 });
+  // Beyond E. Washington: Dr. J. P. Brown's open green yards, shade trees & clapboard houses
+  tree(132, -408, 1.05, 9211);
+  tree(176, -424, 1.0, 9212);
+  tree(152, -480, 0.95, 9213);
+  house(206, -432, 'S', 9214);
+  tree(296, -184, 0.95, 9215);
   distantLamp(159, -228);
 
-  // 3) SW CORNER GAP (past w606 & s801)
-  rect(paving, -248, -144, 152, 258, -0.02, 0.04);
-  addCornerBlock(-238, -162, 176, 218, 28, ['-z', '+x'], 0x74382a, 'SOUTHWEST HARDWARE', 9301);
-  addCornerBlock(-248, -194, 218, 268, 26, ['+x', '-z'], 0x864433, 'BENTON MILLINERY', 9302);
-  addCornerBlock(-296, -238, 152, 246, 28, ['+x'], 0x653328, 'STAR GROCERY', 9303);
+  // 3) SW CORNER — Hickman Alley (26' wide south) & 16' west alley past w606 (Sept. 1925 Sanborn Sheet 2)
+  rect(paving, -168, -144.9, 152, 368, -0.02, 0.04); // open Hickman Alley south to W. Church
+  rect(paving, -340, -168, 152.3, 168.3, -0.02, 0.04); // open 16' west alley to S. Maple
+  // West side of Hickman Alley: 2-story & 1-story frame dwellings (58 & 109 W. Church) + 1-story brick Garage behind
+  placeAlleyBlock(-224, -178, 184, 248, 21, ['+x', '-z'], { material: 'frame', color: 0xdfd8c3, seed: 9301 });
+  placeAlleyBlock(-224, -180, 294, 344, 13, ['+x'], { material: 'frame', color: 0xd4ccb2, seed: 9302 });
+  placeAlleyBlock(-328, -242, 172, 282, 16, ['-z', '+x'], { material: 'brick', color: 0x6b3328, sign: 'GARAGE', seed: 9303 });
+  // Open vista south across W. Church & west past S. Maple: shade trees & houses
+  tree(-184, 386, 1.05, 9311);
+  tree(-130, 412, 1.0, 9312);
+  tree(-162, 464, 0.95, 9313);
+  house(-204, 418, 'N', 9314);
+  tree(-366, 160, 0.95, 9315);
   pole(-168, 173, false);
   distantLamp(-164, 174);
 
-  // 4) SE CORNER GAP (Ward Alley south & East Main past e1101 / Capitol)
-  rect(paving, 144, 168, 167, 275, -0.02, 0.04);
+  // 4) SE CORNER — Ward Alley (16' wide south, NO dead-end cap!) & Capitol Theatre Alley east
+  rect(paving, 144.9, 161.2, 167, 392, -0.02, 0.04); // open Ward Alley south to E. Church
   rect(paving, 214, 296, 150, 177, -0.02, 0.04);
-  addCornerBlock(120, 186, 268, 314, 28, ['-z'], 0x793b2c, 'SOUTH END FEED & SEED', 9401);
-  // TR-95: the former 'EAST SIDE MEATS' dead-end block is removed so the Capitol Theatre / e1101
-  // alley opens straight east. Sept. 1925 Sanborn: 1-story brick WARE HO. behind e1101/e1102 on the
-  // north side of the alley, low 1-story brick auto repair / garage on the south side past the
-  // Capitol; beyond them yards, shade trees and clapboard houses to the flat horizon treeline.
+  // West side of Ward Alley: 105-109 E. Church 1-story concrete-block AUTO REP. SHOP (C.B., 17')
+  placeAlleyBlock(102, 144.9, 300, 364, 17, ['+x'], { material: 'concrete', color: CONCRETE_COL, sign: 'AUTO REP.', seed: 9401 });
+  // East side of Ward Alley: 111-113 E. Church 1-story brick PRINTING (16')
+  placeAlleyBlock(161.2, 204, 286, 364, 16, ['-x'], { material: 'brick', color: 0x7a3a2c, sign: 'PRINTING', seed: 9402 });
+  // Beyond E. Church down Ward Alley: shade trees, yards & clapboard houses to flat horizon
+  tree(132, 414, 1.0, 9411);
+  tree(176, 428, 1.05, 9412);
+  tree(152, 488, 0.95, 9413);
+  house(206, 434, 'N', 9414);
+  house(114, 466, 'N', 9415);
+
+  // Capitol Theatre / e1101 alley vista east (Sept. 1925 Sanborn: 1-story brick WARE HO. north,
+  // 1-story brick auto repair south, yards, shade trees and clapboard houses beyond)
   {
     const alleyPave = new THREE.MeshStandardMaterial({ map: bank.paving, color: 0x9c8e82, roughness: 1 });
     rect(alleyPave, 236, 372, 151.3, 176, -0.02, 0.03);
