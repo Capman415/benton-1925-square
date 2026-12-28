@@ -359,22 +359,31 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
   const chBrickMap = bank.brickFor(0x9c4d39).clone();
   chBrickMap.repeat.set(0.11, 0.11);
   chBrickMap.needsUpdate = true;
-  const chBrickBump = bank.brickBump.clone();
-  chBrickBump.repeat.set(0.11, 0.11);
-  chBrickBump.needsUpdate = true;
+  const chBrickNormal = bank.brickNormal ? bank.brickNormal.clone() : null;
+  if (chBrickNormal) {
+    chBrickNormal.repeat.set(0.11, 0.11);
+    chBrickNormal.needsUpdate = true;
+  }
+  const chBrickRough = bank.brickRoughness ? bank.brickRoughness.clone() : null;
+  if (chBrickRough) {
+    chBrickRough.repeat.set(0.11, 0.11);
+    chBrickRough.needsUpdate = true;
+  }
 
   const brick = new THREE.MeshStandardMaterial({
     map: chBrickMap,
-    bumpMap: chBrickBump,
-    bumpScale: 0.24,
-    roughness: 0.84,
+    normalMap: chBrickNormal,
+    normalScale: new THREE.Vector2(0.78, 0.78),
+    roughnessMap: chBrickRough,
+    roughness: 0.98,
     metalness: 0.02,
   });
   const limestone = new THREE.MeshStandardMaterial({
     map: bank.limestone,
-    bumpMap: bank.limestoneBump,
-    bumpScale: 0.14,
-    roughness: 0.72,
+    normalMap: bank.limestoneNormal,
+    normalScale: new THREE.Vector2(0.56, 0.56),
+    roughnessMap: bank.limestoneRoughness,
+    roughness: 0.9,
     metalness: 0.03,
   });
   const corniceCream = new THREE.MeshStandardMaterial({
@@ -527,8 +536,8 @@ export function buildCourthouse(bank: TextureBank): CourthouseBuild {
   }
 
   const windows: THREE.Mesh[] = [];
-  const dayArch = new THREE.MeshStandardMaterial({ map: bank.archDay, roughness: 0.3 });
-  const dayWin = new THREE.MeshStandardMaterial({ map: bank.windowDay, roughness: 0.3 });
+  const dayArch = new THREE.MeshStandardMaterial({ map: bank.archDay, roughness: 0.16, metalness: 0.16, envMapIntensity: 0.9 });
+  const dayWin = new THREE.MeshStandardMaterial({ map: bank.windowDay, roughness: 0.16, metalness: 0.16, envMapIntensity: 0.9 });
 
   // ---- SOUTH FACADE (+Z) ----
   // South Entrance Tower (z = 46): 2nd-floor paired arched windows

@@ -400,16 +400,19 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
 
   const wallMat = new THREE.MeshStandardMaterial({
     map: bank.brickFor(brickColor),
-    bumpMap: bank.brickBump,
-    bumpScale: 0.2,
-    roughness: spec.material === 'fireproof' ? 0.68 : 0.85,
+    normalMap: bank.brickNormal,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: bank.brickRoughness,
+    roughness: spec.material === 'fireproof' ? 0.86 : 1.0,
     metalness: 0.02,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     map: bank.limestone,
-    bumpMap: bank.limestoneBump,
-    bumpScale: 0.12,
-    roughness: 0.72,
+    normalMap: bank.limestoneNormal,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: bank.limestoneRoughness,
+    roughness: 0.92,
+    metalness: 0.02,
   });
   const ironMat = new THREE.MeshStandardMaterial({
     color: 0x24211e,
@@ -516,8 +519,18 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   const nightGlows: NightGlowEntry[] = [];
   const dressing = getStorefrontConfig(spec);
 
-  const rectWinMat = new THREE.MeshStandardMaterial({ map: bank.windowDay, roughness: 0.3 });
-  const archWinMat = new THREE.MeshStandardMaterial({ map: bank.archDay, roughness: 0.3 });
+  const rectWinMat = new THREE.MeshStandardMaterial({
+    map: bank.windowDay,
+    roughness: 0.16,
+    metalness: 0.16,
+    envMapIntensity: 0.9,
+  });
+  const archWinMat = new THREE.MeshStandardMaterial({
+    map: bank.archDay,
+    roughness: 0.16,
+    metalness: 0.16,
+    envMapIntensity: 0.9,
+  });
   const storeMat = new THREE.MeshStandardMaterial({
     map: bank.storeFor(dressing.theme, false),
     roughness: 0.28,
@@ -750,7 +763,9 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
             : awnTextures[hash % awnTextures.length];
     const awnMat = new THREE.MeshStandardMaterial({
       map: awnTex,
-      roughness: 0.78,
+      bumpMap: bank.awningBump,
+      bumpScale: 0.14,
+      roughness: 0.88,
       side: THREE.DoubleSide,
     });
     const awnW = width - 1.4;
@@ -913,68 +928,204 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
         windows.push(p);
       }
 
-      // 3 tall bricked-in 1st-floor segmental-arch openings along west half (varied infill brick)
-      const infillColors = [0xc2a37a, 0x6c4234, 0x8b3c2e];
-      const brickedFrac = [0.46, 0.62, 0.77];
-      brickedFrac.forEach((frac, idx) => {
-        const bx = -w / 2 + frac * w;
-        const bh = idx === 1 ? 9.6 : 7.8;
-        const by = idx === 1 ? 4.9 : 6.4;
-        const infMat = new THREE.MeshStandardMaterial({ map: bank.brickFor(infillColors[idx]), roughness: 0.92 });
-        const inf = new THREE.Mesh(new THREE.BoxGeometry(3.8, bh, 0.18), infMat);
-        inf.position.set(bx, by, 0.06);
-        sideFacade.add(inf);
+      // Helper for an authentic 1925 arched wood-and-glass exterior doorway
+      const brassDoorMat = new THREE.MeshStandardMaterial({
+        color: 0xc8a048,
+        roughness: 0.26,
+        metalness: 0.82,
+        envMapIntensity: 1.1,
+      });
+      const addArchedWoodGlassDoor = (
+        parent: THREE.Group,
+        dx: number,
+        dw: number,
+        dh: number,
+        leafColor = 0x5c261e,
+      ) => {
+        const leafMat = new THREE.MeshStandardMaterial({ color: leafColor, roughness: 0.62 });
+        const casing = new THREE.Mesh(new THREE.BoxGeometry(dw + 0.45, dh + 0.25, 0.28), woodMat);
+        casing.position.set(dx, dh / 2 + 0.2, 0.06);
+        parent.add(casing);
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(dw, dh - 0.15, 0.22), leafMat);
+        leaf.position.set(dx, dh / 2 + 0.12, 0.12);
+        parent.add(leaf);
+        const upperGlass = new THREE.Mesh(new THREE.PlaneGeometry(dw - 0.9, dh * 0.44), archWinMat);
+        upperGlass.position.set(dx, dh * 0.66, 0.25);
+        upperGlass.userData.buildingId = spec.id;
+        windows.push(upperGlass);
+        parent.add(upperGlass);
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.68, 0.16), brassDoorMat);
+        handle.position.set(dx + dw * 0.34, 3.6, 0.26);
+        parent.add(handle);
+        const step = new THREE.Mesh(new THREE.BoxGeometry(dw + 0.9, 0.42, 0.9), trimMat);
+        step.position.set(dx, 0.21, 0.35);
+        parent.add(step);
         const arch = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.1, 2.1, 0.28, 10, 1, false, 0, Math.PI),
+          new THREE.CylinderGeometry(dw / 2 + 0.22, dw / 2 + 0.22, 0.3, 10, 1, false, 0, Math.PI),
           wallMat,
         );
         arch.rotation.z = Math.PI / 2;
         arch.rotation.y = Math.PI / 2;
         arch.scale.set(1, 0.36, 1);
-        arch.position.set(bx, by + bh / 2 + 0.12, 0.12);
-        sideFacade.add(arch);
-        const sill = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.38, 0.5), trimMat);
-        sill.position.set(bx, by - bh / 2 - 0.18, 0.18);
-        sideFacade.add(sill);
+        arch.position.set(dx, dh + 0.3, 0.14);
+        parent.add(arch);
+      };
+
+      // 3 tall 1925 1st-floor segmental-arch openings along west half (2 glazed windows + 1 center arched wood/glass door)
+      const firstFloorFrac = [0.46, 0.62, 0.77];
+      firstFloorFrac.forEach((frac, idx) => {
+        const bx = -w / 2 + frac * w;
+        if (idx === 1) {
+          addArchedWoodGlassDoor(sideFacade, bx, 3.6, 8.8, 0x4c2d1d);
+        } else {
+          const wp = addSideWindow(sideFacade, archWinMat, trimMat, ironMat, bx, 6.4, 3.7, 7.6, true, spec.id);
+          windows.push(wp);
+        }
       });
 
-      // Far-west surviving rust-red side doorway under original two-course segmental brick arch
-      const doorX = -w / 2 + 0.91 * w;
-      const doorMat = new THREE.MeshStandardMaterial({ color: 0x6b2820, roughness: 0.72 });
-      const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(3.4, 8.0, 0.22), doorMat);
-      doorMesh.position.set(doorX, 4.1, 0.08);
-      sideFacade.add(doorMesh);
-      const doorArch = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.9, 1.9, 0.3, 10, 1, false, 0, Math.PI),
-        wallMat,
-      );
-      doorArch.rotation.z = Math.PI / 2;
-      doorArch.rotation.y = Math.PI / 2;
-      doorArch.scale.set(1, 0.36, 1);
-      doorArch.position.set(doorX, 8.2, 0.14);
-      sideFacade.add(doorArch);
+      // Far-west working rust-red wood-and-glass side doorway under two-course segmental brick arch
+      addArchedWoodGlassDoor(sideFacade, -w / 2 + 0.91 * w, 3.4, 8.0, 0x6b2820);
 
-      // 4 low bricked-in basement / coal-chute segmental-arch windows right above the sidewalk
-      const baseInfMat = new THREE.MeshStandardMaterial({ map: bank.brickFor(0x7c4a38), roughness: 0.94 });
+      // 4 low 1925 glazed basement hopper windows under segmental brick arches right above the sidewalk
       for (const frac of [0.36, 0.52, 0.68, 0.83]) {
         const bx = -w / 2 + frac * w;
-        const bw = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.16), baseInfMat);
-        bw.position.set(bx, 0.95, 0.08);
-        sideFacade.add(bw);
+        const bFrame = new THREE.Mesh(new THREE.BoxGeometry(2.75, 1.65, 0.22), ironMat);
+        bFrame.position.set(bx, 1.05, 0.06);
+        sideFacade.add(bFrame);
+        const bGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.3), rectWinMat);
+        bGlass.position.set(bx, 1.05, 0.19);
+        bGlass.userData.buildingId = spec.id;
+        windows.push(bGlass);
+        sideFacade.add(bGlass);
+        const bSill = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.26, 0.42), trimMat);
+        bSill.position.set(bx, 0.16, 0.16);
+        sideFacade.add(bSill);
       }
 
-      // West / rear alley elevation (x = spec.x0, facing -X): 2 2nd-floor segmental-arch windows + 2 bricked-in 1st-floor arches
+      // West / rear alley elevation (x = spec.x0, facing -X):
+      // 2 segmental-arch 2nd-floor windows + 1 glazed 1st-floor arched window + 1 working arched rear doorway + recessed service door
       const rearWall = new THREE.Group();
       rearWall.position.set(spec.x0, 0, cz);
-      rearWall.rotation.y = -Math.PI / 2;
+      rearWall.rotation.y = -Math.PI / 2; // local -x = North (W. Main), local +x = South (rear)
       group.add(rearWall);
       for (const rz of [-d * 0.22, d * 0.18]) {
         const rp = addSideWindow(rearWall, archWinMat, trimMat, ironMat, rz, bayY, 3.2, 6.8, true, spec.id);
         windows.push(rp);
-        const rInf = new THREE.Mesh(new THREE.BoxGeometry(4.2, 8.2, 0.18), baseInfMat);
-        rInf.position.set(rz, 4.3, 0.08);
-        rearWall.add(rInf);
       }
+      // North ground-floor arch: real 1925 glazed segmental-arch window
+      windows.push(addSideWindow(rearWall, archWinMat, trimMat, ironMat, -d * 0.22, 5.6, 3.8, 7.6, true, spec.id));
+      // South ground-floor arch: working arched rear wood-and-glass doorway
+      addArchedWoodGlassDoor(rearWall, d * 0.18, 3.6, 8.2, 0x4b2a1c);
+      // Recessed rear service door further south under the covered bridge
+      addArchedWoodGlassDoor(rearWall, d * 0.39, 3.2, 7.6, 0x3e2418);
+
+      // Hart Block Rear Covered-Bridge Alley (off W. Main St., x = -250.0 .. spec.x0 = -235.6):
+      // Overhead 2nd-story red-brick connector resting on a dark riveted steel I-beam,
+      // dark covered underside ceiling forming a pass-through alley (daylight visible through south end),
+      // tall glazed 1925 rectangular window with limestone sill on the bridge's north face,
+      // and smooth light tan/cream stucco west alley wall on the adjacent W. Main building.
+      const alleyWestX = -250.0;
+      const alleyEastX = spec.x0;
+      const alleyW = alleyEastX - alleyWestX; // 14.4 ft
+      const alleyCx = (alleyWestX + alleyEastX) / 2;
+      const bridgeZ0 = spec.z0 + 5.6;  // set back slightly from W. Main sidewalk
+      const bridgeZ1 = spec.z0 + 43.6; // 38 ft covered bridge depth, open daylight through south end
+      const bridgeD = bridgeZ1 - bridgeZ0;
+      const bridgeCz = (bridgeZ0 + bridgeZ1) / 2;
+      const bridgeBottomY = 13.6;
+      const bridgeTopY = h - 0.4;
+      const bridgeH = bridgeTopY - bridgeBottomY;
+
+      const alleyGroup = new THREE.Group();
+      alleyGroup.name = 'hart-block-covered-alley';
+
+      // 1) Overhead 2nd-story red-brick connector/bridge
+      const bridgeBody = new THREE.Mesh(new THREE.BoxGeometry(alleyW + 0.4, bridgeH, bridgeD), wallMat);
+      bridgeBody.position.set(alleyCx, bridgeBottomY + bridgeH / 2, bridgeCz);
+      bridgeBody.castShadow = true;
+      bridgeBody.receiveShadow = true;
+      alleyGroup.add(bridgeBody);
+
+      // Stone coping along north & south parapet edges of the bridge
+      for (const pz of [bridgeZ0 + 0.5, bridgeZ1 - 0.5]) {
+        const bCoping = new THREE.Mesh(new THREE.BoxGeometry(alleyW + 0.4, 0.85, 1.0), trimMat);
+        bCoping.position.set(alleyCx, bridgeTopY + 0.4, pz);
+        alleyGroup.add(bCoping);
+      }
+
+      // 2) Heavy dark riveted steel I-beam supporting the bridge's north face
+      const steelMat = new THREE.MeshStandardMaterial({
+        color: 0x222528,
+        roughness: 0.44,
+        metalness: 0.72,
+        envMapIntensity: 0.95,
+      });
+      const beamY = bridgeBottomY - 0.55;
+      const topFlange = new THREE.Mesh(new THREE.BoxGeometry(alleyW + 0.6, 0.22, 1.05), steelMat);
+      topFlange.position.set(alleyCx, beamY + 0.45, bridgeZ0 + 0.3);
+      alleyGroup.add(topFlange);
+      const botFlange = new THREE.Mesh(new THREE.BoxGeometry(alleyW + 0.6, 0.22, 1.05), steelMat);
+      botFlange.position.set(alleyCx, beamY - 0.45, bridgeZ0 + 0.3);
+      alleyGroup.add(botFlange);
+      const web = new THREE.Mesh(new THREE.BoxGeometry(alleyW + 0.5, 0.78, 0.26), steelMat);
+      web.position.set(alleyCx, beamY, bridgeZ0 + 0.3);
+      alleyGroup.add(web);
+      // Visible rivet / splice plates along the I-beam web
+      for (const rx of [-4.8, -1.6, 1.6, 4.8]) {
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.68, 0.34), steelMat);
+        plate.position.set(alleyCx + rx, beamY, bridgeZ0 + 0.26);
+        alleyGroup.add(plate);
+      }
+
+      // 3) Dark covered underside ceiling under the bridge (pass-through alley; open daylight at south end!)
+      const undersideMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.94 });
+      const underside = new THREE.Mesh(new THREE.BoxGeometry(alleyW + 0.2, 0.28, bridgeD - 0.2), undersideMat);
+      underside.position.set(alleyCx, bridgeBottomY - 0.14, bridgeCz);
+      alleyGroup.add(underside);
+      // Subtle dark transverse joists under the bridge ceiling
+      for (let jz = bridgeZ0 + 4; jz < bridgeZ1 - 2; jz += 6.5) {
+        const joist = new THREE.Mesh(new THREE.BoxGeometry(alleyW, 0.42, 0.32), undersideMat);
+        joist.position.set(alleyCx, bridgeBottomY - 0.42, jz);
+        alleyGroup.add(joist);
+      }
+
+      // 4) Bridge north face (2nd floor): centered tall rectangular 1925 glazed window with light limestone sill
+      const bridgeFace = new THREE.Group();
+      bridgeFace.position.set(alleyCx, 0, bridgeZ0);
+      bridgeFace.rotation.y = Math.PI; // facing -Z toward W. Main Street
+      alleyGroup.add(bridgeFace);
+      const bridgeWin = addSideWindow(bridgeFace, rectWinMat, trimMat, ironMat, 0, bridgeBottomY + bridgeH * 0.48, 4.4, 7.2, false, spec.id);
+      windows.push(bridgeWin);
+
+      // 5) West alley wall (adjacent W. Main building east face): smooth light tan/cream stucco
+      const stuccoMat = new THREE.MeshStandardMaterial({
+        color: 0xdfd3be,
+        normalMap: bank.sidewalkNormal,
+        normalScale: new THREE.Vector2(0.18, 0.18),
+        roughness: 0.86,
+        metalness: 0.01,
+      });
+      const westAlleyWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, d), stuccoMat);
+      westAlleyWall.position.set(alleyWestX + 0.18, h / 2, cz);
+      westAlleyWall.receiveShadow = true;
+      alleyGroup.add(westAlleyWall);
+
+      // 6) Paved alley floor running cleanly through to open daylight at south end
+      const alleyFloorMat = new THREE.MeshStandardMaterial({
+        map: bank.paving,
+        normalMap: bank.pavingNormal,
+        normalScale: new THREE.Vector2(0.7, 0.7),
+        roughnessMap: bank.pavingRoughness,
+        color: 0x9c8e82,
+        roughness: 1.0,
+      });
+      const alleyFloor = new THREE.Mesh(new THREE.PlaneGeometry(alleyW, d + 14), alleyFloorMat);
+      alleyFloor.rotation.x = -Math.PI / 2;
+      alleyFloor.position.set(alleyCx, 0.03, cz + 4);
+      alleyFloor.receiveShadow = true;
+      alleyGroup.add(alleyFloor);
+
+      group.add(alleyGroup);
     }
   }
 
@@ -1003,7 +1154,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     smReturn.add(sCorn);
 
     // 2 ground-floor storefront bays along South Main with sloped canvas awnings (p038 top right!)
-    const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, roughness: 0.8, side: THREE.DoubleSide });
+    const sAwnMat = new THREE.MeshStandardMaterial({ map: bank.awningTan, bumpMap: bank.awningBump, bumpScale: 0.14, roughness: 0.88, side: THREE.DoubleSide });
     for (const bx of [-d / 2 + 16, -d / 2 + 42]) {
       const sfFrame = new THREE.Mesh(new THREE.BoxGeometry(20, storeH - 0.8, 0.20), woodMat);
       sfFrame.position.set(bx, storeH / 2 - 0.1, 0.06);
@@ -1303,26 +1454,53 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       windows.push(addSideWindow(wFlank, archWinMat, trimMat, ironMat, wx, storeH + 6.6, 2.8, 6.4, true, spec.id));
     }
 
-    // 4 mid-wall diamond (lozenge) openings along the rear half mezzanine level (3 framed/dark, 4th bricked-in at rear corner)
-    const darkDiaMat = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.75 });
-    const brickDiaMat = new THREE.MeshStandardMaterial({ map: bank.brickFor(0x9a7e64), roughness: 0.92 });
+    // 4 mid-wall diamond (lozenge) glazed 1925 mezzanine windows along the rear half
+    const diaGlassMat = new THREE.MeshStandardMaterial({
+      color: 0x243444,
+      roughness: 0.14,
+      metalness: 0.18,
+      envMapIntensity: 0.9,
+    });
     const diaFracs = [0.48, 0.62, 0.76, 0.90];
-    diaFracs.forEach((frac, idx) => {
+    for (const frac of diaFracs) {
       const dx = d / 2 - frac * d;
       const dg = new THREE.Group();
       dg.position.set(dx, storeH + 0.6, 0.12);
       dg.rotation.z = Math.PI / 4;
       const frame = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.35, 0.18), trimMat);
       dg.add(frame);
-      const inner = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 0.22), idx === 3 ? brickDiaMat : darkDiaMat);
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 0.22), diaGlassMat);
       dg.add(inner);
+      const bar1 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.26), trimMat);
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.26), trimMat);
+      dg.add(bar1, bar2);
       wFlank.add(dg);
-    });
+    }
 
     // North/rear corner side entrance doorway
     const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(3.4, 7.6, 0.22), woodMat);
     rearDoor.position.set(d / 2 - 0.90 * d, 3.9, 0.08);
     wFlank.add(rearDoor);
+  }
+
+  // w501 (Nolen Building, NW corner of West Side) — North Flank facing NW corner opening
+  if (spec.id === 'w501') {
+    const nFlank = new THREE.Group();
+    nFlank.position.set(cx, 0, spec.z0);
+    nFlank.rotation.y = Math.PI; // facing -Z (North)
+    group.add(nFlank);
+
+    for (const frac of [0.14, 0.30, 0.46, 0.62, 0.78]) {
+      const wx = -w / 2 + frac * w;
+      windows.push(addSideWindow(nFlank, archWinMat, trimMat, ironMat, wx, storeH + 6.2, 3.0, 6.4, true, spec.id));
+    }
+    for (const frac of [0.30, 0.62]) {
+      const wx = -w / 2 + frac * w;
+      windows.push(addSideWindow(nFlank, rectWinMat, trimMat, ironMat, wx, 8.6, 2.8, 3.8, false, spec.id));
+    }
+    const nDoor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 7.6, 0.24), woodMat);
+    nDoor.position.set(-w / 2 + 0.78 * w, 3.9, 0.08);
+    nFlank.add(nDoor);
   }
 
   // n203 (202 Public Square) — East Flank (north-square-national-bank-east-flank.md §2)

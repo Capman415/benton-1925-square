@@ -4,6 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
+import { applyMobileTextureBudget } from './deviceProfile';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 import { restyleRunnels } from './runnelsAppearance';
@@ -1361,6 +1362,7 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
     ([gltf, animGltf]) => {
       const clone = SkeletonUtils.clone(gltf.scene);
       polishRealisticMaterials(clone, app);
+      applyMobileTextureBudget(clone, 256, true);
 
       // Measure rest pelvis height before applying shared Rocketbox clips
       clone.updateMatrixWorld(true);
@@ -2661,6 +2663,7 @@ export function buildRealisticDriver(
     ([gltf, animGltf]) => {
       const clone = SkeletonUtils.clone(gltf.scene);
       polishRealisticMaterials(clone);
+      applyMobileTextureBudget(clone, 256, true);
 
       clone.updateMatrixWorld(true);
       let restPelvisY = ROCKETBOX_MALE_REF_PELVIS_Y;

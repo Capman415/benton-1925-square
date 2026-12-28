@@ -28,87 +28,9 @@ const EF = 161.2;
 const NF = -154.1;
 const SF = 168.3;
 
-const BOARDS: RooftopBoard[] = [
-  {
-    id: 'woolworth-504',
-    panels: ['F. W. WOOLWORTH CO.', '5 AND 10 CENT STORE'],
-    side: 'west',
-    along: (-98.4 + -78.8) / 2,
-    width: 16.4,
-    height: 3.4,
-    buildingHeight: 26,
-    bg: '#6e1c1c',
-    fg: '#f3e2b0',
-  },
-  {
-    id: 'browning-505',
-    panels: ["BROWNING'S BOOKS", 'STATIONERY'],
-    side: 'west',
-    along: (-78.8 + -40.8) / 2,
-    width: 18.5,
-    height: 3.2,
-    buildingHeight: 28,
-    bg: '#1d2a24',
-    fg: '#f0e2b8',
-  },
-  {
-    id: 'christy-503',
-    panels: ["CHRISTY'S", 'LADIES WEAR'],
-    side: 'west',
-    along: (-118.6 + -98.4) / 2,
-    width: 14.2,
-    height: 3.1,
-    buildingHeight: 26,
-    bg: '#2a2118',
-    fg: '#f2e4bc',
-  },
-  {
-    id: 'mcfall-202',
-    panels: ['McFALL HARDWARE'],
-    side: 'north',
-    along: (94.8 + 119.8) / 2,
-    width: 16.5,
-    height: 3.0,
-    buildingHeight: 28,
-    bg: '#241c16',
-    fg: '#f1e0ae',
-  },
-  {
-    id: 'jackson-802',
-    panels: ['A. D. JACKSON SADDLERY CO.'],
-    side: 'south',
-    along: (-124.2 + -104.1) / 2,
-    width: 16.8,
-    height: 3.0,
-    buildingHeight: 30,
-    bg: '#1c241c',
-    fg: '#f0e0b0',
-  },
-  {
-    id: 'walker-901',
-    panels: ['J. V. WALKER & SONS'],
-    side: 'south',
-    along: (25.6 + 47.4) / 2,
-    width: 15.6,
-    height: 3.0,
-    buildingHeight: 36,
-    bg: '#2a1816',
-    fg: '#f3e3b4',
-  },
-  {
-    id: 'campbell-1101',
-    panels: ['W. E. CAMPBELL', 'HARDWARE'],
-    side: 'east',
-    along: (131.8 + 151.3) / 2,
-    width: 14.8,
-    height: 3.2,
-    buildingHeight: 28,
-    // Raised parapet on the Campbell front hides a board set at the normal coping height.
-    lift: 3.6,
-    bg: '#221c18',
-    fg: '#f0e2b4',
-  },
-];
+// All 7 unproven extrapolated rooftop parapet signboards removed (Dec 28, 2026)
+// so only historically verified signage and real engraved building stonework remain on the Square.
+const BOARDS: RooftopBoard[] = [];
 
 function boardTexture(panels: string[], bg: string, fg: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');

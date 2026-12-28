@@ -19,6 +19,7 @@ import { LocalHistoricalDialogue } from './dialogue/provider';
 import { nextTime } from './scene/atmosphere';
 import { Soundscape } from './audio/soundscape';
 import { BuildingHighlight } from './scene/buildingHighlight';
+import { IS_IOS, LEAN_MOBILE } from './scene/deviceProfile';
 import type { BuildingSpec } from './data/layout';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
@@ -40,12 +41,14 @@ function loadGfx(): GfxMode {
 let gfxMode: GfxMode = loadGfx();
 function pixelRatioFor(mode: GfxMode): number {
   const dpr = window.devicePixelRatio || 1;
-  if (mode === 'high') return Math.min(dpr, 2);
-  if (mode === 'medium') return Math.min(dpr, 1.5);
+  if (mode === 'high') return Math.min(dpr, IS_IOS ? 1.25 : 2);
+  if (mode === 'medium') return Math.min(dpr, IS_IOS ? 1.0 : 1.5);
   if (mode === 'low') return Math.min(dpr, 1);
-  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  if (IS_IOS) return 1; // prevents iOS Safari WebKit Jetsam GPU framebuffer OOM
+  const coarse = window.matchMedia('(pointer: coarse)').matches || LEAN_MOBILE;
+  if (coarse) return Math.min(dpr, 1.25);
   const wide = Math.max(window.innerWidth, window.innerHeight) > 1400;
-  if (!coarse && wide) return Math.min(dpr, 1.25);
+  if (wide) return Math.min(dpr, 1.25);
   return Math.min(dpr, 1.5);
 }
 const renderer = new THREE.WebGLRenderer({
@@ -60,6 +63,13 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  console.warn('WebGL context lost — waiting for restore');
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  applyGraphics(gfxMode);
+});
 
 const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 4200);
 const world = new World();
@@ -83,8 +93,13 @@ const pointer = new THREE.Vector2();
 
 hud.setLoading('Raising the courthouse…');
 world.build(renderer);
-interior.build();
-interior.setTime(world.tod);
+let interiorBuilt = false;
+function ensureInteriorBuilt(): void {
+  if (interiorBuilt) return;
+  interiorBuilt = true;
+  interior.build();
+  if (interiorBuilt) interior.setTime(world.tod);
+}
 hud.mountLandmarks();
 hud.bindChrome();
 hud.onCloseDialogue = () => {
@@ -410,6 +425,7 @@ function jumpInteriorView(viewId: InteriorViewId): void {
  *  - south door -> inside south end, facing north (−Z)
  */
 function enterCourthouse(viewId: InteriorViewId = 'hallway', side?: CourthouseSide): void {
+  ensureInteriorBuilt();
   inInterior = true;
   clearHover();
   camera.near = 0.35;
@@ -525,9 +541,37 @@ document.getElementById('btn-evidence')?.addEventListener('click', () => {
   hud.setEvidenceLabel(world.evidenceOn);
 });
 const soundBtn = document.getElementById('btn-sound');
-if (soundBtn && !soundscape.supported) soundBtn.classList.add('hidden');
+let soundUserMuted = false;
+if (soundBtn && !soundscape.supported) {
+  soundBtn.classList.add('hidden');
+} else if (soundscape.supported) {
+  // Default sound to ON: reflect unmuted state immediately and auto-unlock on first user gesture
+  hud.setSoundLabel(true);
+  const tryStartSound = () => {
+    if (soundUserMuted || soundscape.enabled) return;
+    void soundscape.toggle().then((on) => {
+      if (!soundUserMuted) hud.setSoundLabel(on || true);
+    }).catch(() => { /* wait for gesture */ });
+  };
+  tryStartSound();
+  const unlockOnGesture = (ev: Event) => {
+    if (soundUserMuted || soundscape.enabled) return;
+    if (soundBtn && ev.target instanceof Node && soundBtn.contains(ev.target)) return;
+    tryStartSound();
+  };
+  window.addEventListener('pointerdown', unlockOnGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', unlockOnGesture, { capture: true, passive: true });
+}
 soundBtn?.addEventListener('click', () => {
-  void soundscape.toggle().then((on) => hud.setSoundLabel(on));
+  if (!soundUserMuted) {
+    soundUserMuted = true;
+    hud.setSoundLabel(false);
+    if (soundscape.enabled) void soundscape.toggle();
+  } else {
+    soundUserMuted = false;
+    hud.setSoundLabel(true);
+    if (!soundscape.enabled) void soundscape.toggle();
+  }
 });
 // Settings gear popover: Graphics quality + Look Mode.
 const settingsBtn = document.getElementById('btn-settings');
@@ -562,13 +606,7 @@ function applyGraphics(mode: GfxMode): void {
   gfxMode = mode;
   renderer.setPixelRatio(pixelRatioFor(mode));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  const sun = world.atmosphere.sun;
-  const shadowSize = mode === 'low' ? 1024 : 2048;
-  if (sun.shadow.mapSize.x !== shadowSize) {
-    sun.shadow.mapSize.set(shadowSize, shadowSize);
-    sun.shadow.map?.dispose();
-    sun.shadow.map = null;
-  }
+  world.setGraphicsMode(mode, renderer);
   highlight.setSize(window.innerWidth, window.innerHeight, renderer.getPixelRatio());
   hud.setGraphicsChoice(mode);
   try {
@@ -828,19 +866,20 @@ function frame(): void {
   trackSoundMotion();
   hud.setLockLabel(player.locked);
 
+  const isTouchPrompt = window.matchMedia('(pointer: coarse)').matches;
   if (inInterior) {
     interior.update(dt, player.x, player.y, player.z, world.activeDialogueNpcId);
     const nearIntNpc = findNearestInteriorNpc(14);
     if (nearInteriorExit()) {
-      hud.setPrompt('Press E or click doors to exit to Public Square');
+      hud.setPrompt(isTouchPrompt ? 'Tap doors to exit to Public Square' : 'Press E or click doors to exit to Public Square');
     } else if (nearMapsArchive()) {
       hud.setPrompt(
-        window.matchMedia('(pointer: coarse)').matches
+        isTouchPrompt
           ? 'Tap to browse Courthouse Maps Archive'
           : 'Press E or click to browse Courthouse Maps Archive',
       );
     } else if (nearIntNpc) {
-      hud.setPrompt(`Press E or click to speak with ${nearIntNpc.spec.name}`);
+      hud.setPrompt(isTouchPrompt ? `Tap to chat with ${nearIntNpc.spec.name}` : `Press E or click to speak with ${nearIntNpc.spec.name}`);
     } else {
       hud.setPrompt(null);
     }
@@ -855,11 +894,11 @@ function frame(): void {
     const nearNpc = findNearestNpc(16);
     const nearPed = nearNpc ? null : findNearestPedestrian(14);
     if (player.mode === 'walk' && nearCourthouseEntrance()) {
-      hud.setPrompt('Press E or click doors to enter Franklin County Courthouse');
+      hud.setPrompt(isTouchPrompt ? 'Tap doors to enter Franklin County Courthouse' : 'Press E or click doors to enter Franklin County Courthouse');
     } else if (player.mode === 'walk' && nearNpc) {
-      hud.setPrompt(`Press E or click to speak with ${nearNpc.spec.name}`);
+      hud.setPrompt(isTouchPrompt ? `Tap to chat with ${nearNpc.spec.name}` : `Press E or click to speak with ${nearNpc.spec.name}`);
     } else if (player.mode === 'walk' && nearPed) {
-      hud.setPrompt(`Press E or click to chat with ${nearPed.displayName}`);
+      hud.setPrompt(isTouchPrompt ? `Tap to chat with ${nearPed.displayName}` : `Press E or click to chat with ${nearPed.displayName}`);
     } else {
       hud.setPrompt(null);
     }
@@ -909,6 +948,19 @@ declare global {
       getPedestrianPos: (index: number) => { x: number; z: number; yaw: number; visible: boolean; isStudent: boolean; displayName: string } | null;
       getCruisingCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
       getParkedCarPos: (index: number) => { x: number; z: number; yaw: number } | null;
+      getRenderStats: () => {
+        calls: number;
+        triangles: number;
+        textures: number;
+        geometries: number;
+        estimatedTextureMB: number;
+        gfxMode: GfxMode;
+        pixelRatio: number;
+        shadowMapSize: number;
+        hasEnvironment: boolean;
+        leanMobile: boolean;
+        soundActive: boolean;
+      };
       soundStatus: () => Record<string, unknown>;
       archivalStationsScreen: () => Record<string, { x: number; y: number; left: number; right: number; top: number; bottom: number; visible: boolean } | null>;
       familyChartScreen: () => { x: number; y: number; corners: { x: number; y: number }[]; visible: boolean } | null;
@@ -998,6 +1050,42 @@ window.__benton = {
     if (!v) return null;
     const g = v.group;
     return { x: g.position.x, z: g.position.z, yaw: g.rotation.y };
+  },
+  getRenderStats: () => {
+    const seen = new Set<THREE.Texture>();
+    const addMatTex = (m: THREE.Material | null | undefined) => {
+      if (!m) return;
+      const rec = m as unknown as Record<string, unknown>;
+      for (const k of ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+        const t = rec[k];
+        if (t && (t as THREE.Texture).isTexture) seen.add(t as THREE.Texture);
+      }
+    };
+    world.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (Array.isArray(m)) m.forEach(addMatTex);
+      else addMatTex(m);
+    });
+    let bytes = 0;
+    for (const t of seen) {
+      const img = t.image as { width?: number; height?: number } | undefined;
+      const w = img?.width ?? 0;
+      const h = img?.height ?? 0;
+      if (w > 0 && h > 0) bytes += w * h * 4 * (t.generateMipmaps ? 1.333 : 1);
+    }
+    return {
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      textures: renderer.info.memory.textures,
+      geometries: renderer.info.memory.geometries,
+      estimatedTextureMB: Math.round((bytes / (1024 * 1024)) * 10) / 10,
+      gfxMode,
+      pixelRatio: renderer.getPixelRatio(),
+      shadowMapSize: world.atmosphere.sun.shadow.mapSize.x,
+      hasEnvironment: Boolean(world.scene.environment),
+      leanMobile: LEAN_MOBILE,
+      soundActive: soundBtn?.dataset.sound === 'on',
+    };
   },
   familyChartScreen: () => {
     const chart = interior.scene.getObjectByName('benton-family-lineages-chart');

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from '../assetUrl';
+import { downscaleTextureForMobile, LEAN_MOBILE } from './deviceProfile';
 import { getStorefrontWindow } from '../data/windowManifest';
 import type { StoreTheme } from './textures';
 import type { NightGlowEntry } from './storefrontDressing';
@@ -56,7 +57,7 @@ const adTexCache = new Map<string, THREE.Texture>();
 export function getAdTexture(filename: string): THREE.Texture {
   const cached = adTexCache.get(filename);
   if (cached) return cached;
-  const tex = texLoader.load(assetUrl('ads/' + filename));
+  const tex = texLoader.load(assetUrl('ads/' + filename), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, 256); });
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -86,7 +87,7 @@ export function getStorefrontWindowTexture(buildingId: string): THREE.Texture | 
   if (!entry) return null;
   let tex = windowTexCache.get(buildingId);
   if (!tex) {
-    tex = texLoader.load(assetUrl(entry.image));
+    tex = texLoader.load(assetUrl(entry.image), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, 256); });
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -109,10 +110,10 @@ export function getStorefrontInteriorMat(
     const tex = getStorefrontWindowTexture(buildingId);
     mat = new THREE.MeshStandardMaterial({
       ...(tex ? { map: tex, emissiveMap: tex } : {}),
-      color: tex ? 0xb8ad9e : 0x3b2c20,
+      color: tex ? 0xa69b8c : 0x322419,
       emissive: new THREE.Color(0xffe3b5),
-      emissiveIntensity: 0.24,
-      roughness: 0.78,
+      emissiveIntensity: 0.18,
+      roughness: 0.82,
       metalness: 0.02,
     });
     windowInteriorMatCache.set(buildingId, mat);
@@ -420,8 +421,9 @@ function getPaintedGlassMat(buildingId: string, isBank = false): THREE.MeshStand
     map: tex,
     transparent: true,
     depthWrite: false,
-    roughness: 0.14,
-    metalness: 0.12,
+    roughness: 0.08,
+    metalness: 0.15,
+    envMapIntensity: 0.85,
   });
   paintedGlassMatCache.set(key, mat);
   return mat;
@@ -458,8 +460,9 @@ function getReturnGlassMat(): THREE.MeshStandardMaterial {
     map: tex,
     transparent: true,
     depthWrite: false,
-    roughness: 0.12,
-    metalness: 0.12,
+    roughness: 0.08,
+    metalness: 0.15,
+    envMapIntensity: 0.75,
     side: THREE.DoubleSide,
   });
   return cachedReturnGlassMat;

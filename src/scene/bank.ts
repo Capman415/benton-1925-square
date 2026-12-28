@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
 import { type TextureBank } from './textures';
-import { carvedLimestoneMaps } from './facades';
+import { LEAN_MOBILE } from './deviceProfile';
 import type { BuiltBuilding } from './commercial';
 import { addHangingBladeSign, type NightGlowEntry } from './storefrontDressing';
 import { addFlatPhotographicWindow } from './windowDisplays';
@@ -26,16 +26,18 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
 
   const brickMat = new THREE.MeshStandardMaterial({
     map: bank.brickFor(0xa85038),
-    bumpMap: bank.brickBump,
-    bumpScale: 0.2,
-    roughness: 0.84,
+    normalMap: bank.brickNormal,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: bank.brickRoughness,
+    roughness: 0.98,
     metalness: 0.02,
   });
   const limestone = new THREE.MeshStandardMaterial({
     map: bank.limestone,
-    bumpMap: bank.limestoneBump,
-    bumpScale: 0.14,
-    roughness: 0.68,
+    normalMap: bank.limestoneNormal,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: bank.limestoneRoughness,
+    roughness: 0.88,
     metalness: 0.03,
   });
   const darkBronze = new THREE.MeshStandardMaterial({
@@ -49,7 +51,9 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   });
   const winMat = new THREE.MeshStandardMaterial({
     map: bank.windowDay,
-    roughness: 0.3,
+    roughness: 0.16,
+    metalness: 0.16,
+    envMapIntensity: 0.9,
   });
 
   const nightGlows: NightGlowEntry[] = [];
@@ -212,34 +216,172 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
     }
   }
 
-  // Surviving limestone frieze reads "NATIONAL BANK BUILDING" (Street View of the north face;
-  // the 1950 Wood Building photo shows the same band ending in BANK BUILDING).
-  // Carved limestone entablature above the ground-floor pilasters, not a painted signboard.
-  const friezeW = Math.min(w - 4.2, 42);
+  // Carved cream terra-cotta entablature frieze: "FIRST • NATIONAL • BANK •"
+  // Centered between flanking vertical triglyph brackets and circular metope medallions,
+  // right beneath the dentil row and projecting mutule cornice blocks.
+  const entabW = w - 0.6;
+  const friezeW = Math.min(w - 11.2, 34.0);
   const friezeH = 2.55;
   const friezeY = baseH + 0.72;
   const friezeZ = zFront + 0.72;
-  const friezeBand = new THREE.Mesh(new THREE.BoxGeometry(friezeW, friezeH, 0.85), limestone);
+
+  // Full-width cream terra-cotta entablature backing band
+  const friezeBand = new THREE.Mesh(new THREE.BoxGeometry(entabW, friezeH, 0.85), limestone);
   friezeBand.position.set(cx, friezeY, friezeZ);
   friezeBand.castShadow = true;
   friezeBand.receiveShadow = true;
   group.add(friezeBand);
-  const lipTop = new THREE.Mesh(new THREE.BoxGeometry(friezeW + 0.7, 0.38, 1.25), limestone);
-  lipTop.position.set(cx, friezeY + friezeH / 2 + 0.16, friezeZ + 0.18);
-  lipTop.castShadow = true;
-  group.add(lipTop);
-  const lipBot = new THREE.Mesh(new THREE.BoxGeometry(friezeW + 0.55, 0.32, 1.15), limestone);
+
+  // Lower architrave molding + upper cornice lip
+  const lipBot = new THREE.Mesh(new THREE.BoxGeometry(entabW + 0.55, 0.32, 1.15), limestone);
   lipBot.position.set(cx, friezeY - friezeH / 2 - 0.12, friezeZ + 0.14);
   lipBot.castShadow = true;
   group.add(lipBot);
-  const friezeMaps = carvedLimestoneMaps('FIRST · NATIONAL · BANK', friezeW / friezeH);
+
+  const lipTop = new THREE.Mesh(new THREE.BoxGeometry(entabW + 0.9, 0.42, 1.48), limestone);
+  lipTop.position.set(cx, friezeY + friezeH / 2 + 0.48, friezeZ + 0.30);
+  lipTop.castShadow = true;
+  group.add(lipTop);
+
+  // Dentil row directly beneath the projecting cornice lip
+  const dentilGeo = new THREE.BoxGeometry(0.28, 0.28, 0.32);
+  for (let dx = -entabW / 2 + 0.7; dx <= entabW / 2 - 0.7; dx += 0.68) {
+    const dent = new THREE.Mesh(dentilGeo, limestone);
+    dent.position.set(cx + dx, friezeY + friezeH / 2 + 0.14, friezeZ + 0.56);
+    group.add(dent);
+  }
+
+  // Projecting mutule cornice blocks along the top entablature overhang
+  const mutuleGeo = new THREE.BoxGeometry(1.05, 0.24, 0.62);
+  for (let mx = -entabW / 2 + 1.4; mx <= entabW / 2 - 1.4; mx += 2.72) {
+    const mut = new THREE.Mesh(mutuleGeo, limestone);
+    mut.position.set(cx + mx, friezeY + friezeH / 2 + 0.36, friezeZ + 0.72);
+    group.add(mut);
+  }
+
+  // Flanking vertical triglyph brackets + circular metope medallions on left & right of frieze panel
+  const triglyphBarGeo = new THREE.BoxGeometry(0.20, friezeH - 0.24, 0.22);
+  const medallionOuterGeo = new THREE.CylinderGeometry(0.76, 0.76, 0.20, 18);
+  const medallionInnerGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.26, 16);
+  for (const side of [-1, 1] as const) {
+    // Inner triglyph bracket right next to the carved lettering panel
+    const txInner = cx + side * (friezeW / 2 + 0.75);
+    for (const barOff of [-0.30, 0, 0.30]) {
+      const bar = new THREE.Mesh(triglyphBarGeo, limestone);
+      bar.position.set(txInner + barOff, friezeY, friezeZ + 0.48);
+      group.add(bar);
+    }
+    // Circular metope medallion centered between inner & outer triglyphs
+    const mxMed = cx + side * (friezeW / 2 + 2.75);
+    const medOut = new THREE.Mesh(medallionOuterGeo, limestone);
+    medOut.rotation.x = Math.PI / 2;
+    medOut.position.set(mxMed, friezeY, friezeZ + 0.46);
+    group.add(medOut);
+    const medIn = new THREE.Mesh(medallionInnerGeo, limestone);
+    medIn.rotation.x = Math.PI / 2;
+    medIn.position.set(mxMed, friezeY, friezeZ + 0.49);
+    group.add(medIn);
+    // Outer corner triglyph bracket
+    const txOuter = cx + side * (friezeW / 2 + 4.75);
+    for (const barOff of [-0.30, 0, 0.30]) {
+      const bar = new THREE.Mesh(triglyphBarGeo, limestone);
+      bar.position.set(txOuter + barOff, friezeY, friezeZ + 0.48);
+      group.add(bar);
+    }
+  }
+
+  // Lightweight incised classical serif frieze texture: "FIRST • NATIONAL • BANK •"
+  const fw = LEAN_MOBILE ? 512 : 1024;
+  const fh = LEAN_MOBILE ? 64 : 128;
+  const fc = document.createElement('canvas');
+  fc.width = fw;
+  fc.height = fh;
+  const fctx = fc.getContext('2d')!;
+  const fg = fctx.createLinearGradient(0, 0, 0, fh);
+  fg.addColorStop(0, '#ebe0cc');
+  fg.addColorStop(0.5, '#dfd1b8');
+  fg.addColorStop(1, '#cfc0a4');
+  fctx.fillStyle = fg;
+  fctx.fillRect(0, 0, fw, fh);
+
+  // Subtle cream terra-cotta stone speckle
+  for (let i = 0; i < (LEAN_MOBILE ? 500 : 1400); i++) {
+    const sx = (i * 73.13) % fw;
+    const sy = (i * 29.71) % fh;
+    fctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,238,0.18)' : 'rgba(105,88,64,0.10)';
+    fctx.fillRect(sx, sy, 1.5, 1.5);
+  }
+
+  // Draw generously tracked uppercase classical serif letters + carved circular dots
+  const tokens: Array<{ type: 'word'; text: string } | { type: 'dot' }> = [
+    { type: 'word', text: 'FIRST' },
+    { type: 'dot' },
+    { type: 'word', text: 'NATIONAL' },
+    { type: 'dot' },
+    { type: 'word', text: 'BANK' },
+    { type: 'dot' },
+  ];
+  const fontSize = Math.round(fh * 0.48);
+  const tracking = fw * 0.0085;
+  const dotSpace = fw * 0.036;
+  const dotR = Math.max(2.6, fh * 0.055);
+  fctx.font = `600 ${fontSize}px Georgia, "Times New Roman", serif`;
+  fctx.textAlign = 'center';
+  fctx.textBaseline = 'middle';
+
+  const measureWord = (word: string) => {
+    let total = 0;
+    for (let i = 0; i < word.length; i++) {
+      total += fctx.measureText(word[i]).width + (i < word.length - 1 ? tracking : 0);
+    }
+    return total;
+  };
+  let totalW = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const tk = tokens[i];
+    totalW += tk.type === 'word' ? measureWord(tk.text) : dotSpace;
+  }
+  const cy = fh * 0.52;
+  const ox = Math.max(1.2, fh * 0.022);
+
+  const drawFriezePass = (dx: number, dy: number, fill: string) => {
+    fctx.fillStyle = fill;
+    let x = (fw - totalW) / 2;
+    for (const tk of tokens) {
+      if (tk.type === 'word') {
+        for (let i = 0; i < tk.text.length; i++) {
+          const ch = tk.text[i];
+          const cw = fctx.measureText(ch).width;
+          fctx.fillText(ch, x + cw / 2 + dx, cy + dy);
+          x += cw + (i < tk.text.length - 1 ? tracking : 0);
+        }
+      } else {
+        fctx.beginPath();
+        fctx.arc(x + dotSpace / 2 + dx, cy + dy, dotR, 0, Math.PI * 2);
+        fctx.fill();
+        x += dotSpace;
+      }
+    }
+  };
+  // Incised V-cut chisel shadow (upper-left) + sunlit lip (lower-right) + warm recessed stone core
+  drawFriezePass(-ox, -ox, 'rgba(54,42,28,0.82)');
+  drawFriezePass(ox * 0.9, ox * 0.9, 'rgba(255,249,236,0.78)');
+  drawFriezePass(0, 0, '#5a4935');
+
+  const friezeTex = new THREE.CanvasTexture(fc);
+  friezeTex.colorSpace = THREE.SRGBColorSpace;
+  if (LEAN_MOBILE) {
+    friezeTex.generateMipmaps = false;
+    friezeTex.minFilter = THREE.LinearFilter;
+  } else {
+    friezeTex.anisotropy = 8;
+  }
+
   const friezeFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(friezeW - 0.5, friezeH - 0.28),
+    new THREE.PlaneGeometry(friezeW - 0.3, friezeH - 0.24),
     new THREE.MeshStandardMaterial({
-      map: friezeMaps.map,
-      bumpMap: friezeMaps.bump,
-      bumpScale: 0.42,
-      roughness: 0.8,
+      map: friezeTex,
+      roughness: 0.78,
       metalness: 0.02,
     }),
   );
@@ -380,49 +522,42 @@ export function buildFirstNationalBank(spec: BuildingSpec, bank: TextureBank): B
   }
 
   // Field notes (north-square-national-bank-east-flank.md): verified east-flank segmental-arch windows
-  // above the adjacent 2-story building: front (south) top floor has 2 arches (wide paired south + single north);
-  // rear (north) upper floors have 3 vertical columns (south wide paired glazed, center bricked-in, north single glazed).
-  const brickedInMat = new THREE.MeshStandardMaterial({
-    map: bank.brickFor(0xb08b6a),
-    bumpMap: bank.brickBump,
-    bumpScale: 0.16,
-    roughness: 0.92,
-  });
-  const addEastFlankArch = (zPos: number, yPos: number, ww: number, wh: number, brickedIn: boolean) => {
+  // above the adjacent 2-story building — all restored to real 1925 glazed windows.
+  const addEastFlankArch = (zPos: number, yPos: number, ww: number, wh: number) => {
     const eg = new THREE.Group();
-    eg.position.set(spec.x1 + 0.12, yPos, zPos);
+    eg.position.set(spec.x1 + 0.24, yPos, zPos); // cleanly proud of eastSkin (+0.06)
     eg.rotation.y = Math.PI / 2;
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.36, wh + 0.3, 0.2), brickedIn ? brickedInMat : darkBronze);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.44, wh + 0.34, 0.28), darkBronze);
     eg.add(frame);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(ww - 0.12, wh - 0.12), brickedIn ? brickedInMat : winMat);
-    face.position.z = 0.16;
-    if (!brickedIn) {
-      face.userData.buildingId = spec.id;
-      windows.push(face);
-    }
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(ww - 0.1, wh - 0.1), winMat);
+    face.position.z = 0.20;
+    face.userData.buildingId = spec.id;
+    windows.push(face);
     eg.add(face);
     const archCap = new THREE.Mesh(
-      new THREE.CylinderGeometry((ww + 0.45) / 2, (ww + 0.45) / 2, 0.26, 10, 1, false, 0, Math.PI),
-      lightSideMat,
+      new THREE.CylinderGeometry((ww + 0.55) / 2, (ww + 0.55) / 2, 0.32, 10, 1, false, 0, Math.PI),
+      brickMat,
     );
     archCap.rotation.z = Math.PI / 2;
     archCap.rotation.y = Math.PI / 2;
-    archCap.scale.set(1, 0.34, 1);
-    archCap.position.set(0, wh / 2 + 0.12, 0.08);
+    archCap.scale.set(1, 0.36, 1);
+    archCap.position.set(0, wh / 2 + 0.14, 0.12);
     eg.add(archCap);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.75, 0.42, 0.55), limestone);
-    sill.position.set(0, -wh / 2 - 0.22, 0.18);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.85, 0.48, 0.62), limestone);
+    sill.position.set(0, -wh / 2 - 0.24, 0.22);
     eg.add(sill);
     group.add(eg);
   };
-  // Front (south) top-floor pair
-  addEastFlankArch(zFront - 14.0, 69.8, 5.2, 7.2, false);
-  addEastFlankArch(zFront - 26.5, 69.8, 3.0, 7.2, false);
-  // Rear (north) 3 columns across floors 4, 5, 6 (above adjacent 2-story roof)
-  for (const fy of [45.2, 56.4, 69.8]) {
-    addEastFlankArch(spec.z0 + 36.0, fy, 5.0, 7.0, false); // south column: wide paired glazed
-    addEastFlankArch(spec.z0 + 23.0, fy, 4.4, 7.0, true);  // center column: bricked-in segmental arches
-    addEastFlankArch(spec.z0 + 11.0, fy, 2.9, 7.0, false); // north column: narrow single glazed
+  // Front (south) upper floors above adjacent 2-story building (floors 3-6)
+  for (const fy of [34.0, 45.2, 56.4, 69.8]) {
+    addEastFlankArch(zFront - 14.0, fy, 5.2, 7.0); // wide paired glazed segmental arch
+    addEastFlankArch(zFront - 27.5, fy, 3.2, 7.0); // narrower single glazed segmental arch
+  }
+  // Rear (north) 3 columns across floors 3, 4, 5, 6 (all open glazed 1925 segmental arches)
+  for (const fy of [34.0, 45.2, 56.4, 69.8]) {
+    addEastFlankArch(spec.z0 + 36.0, fy, 5.0, 7.0); // south column: wide paired glazed
+    addEastFlankArch(spec.z0 + 23.0, fy, 4.4, 7.0); // center column: restored 1925 glazed arch
+    addEastFlankArch(spec.z0 + 11.0, fy, 2.9, 7.0); // north column: narrow single glazed
   }
   group.add(eastSkin);
 

@@ -239,7 +239,7 @@ export function getStorefrontConfig(spec: BuildingSpec): StorefrontDressingConfi
           bg: '#231a15',
           fg: '#f6dc8a',
           vertical: true,
-          alongFrac: -0.36,
+          alongFrac: -0.46,
         },
       };
     case 'e1207':
@@ -497,24 +497,6 @@ export function addGhostSigns(group: THREE.Group, spec: BuildingSpec): void {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mat);
     sign.rotation.y = -Math.PI / 2;
     sign.position.set(spec.x0 - 0.09, 41.5, spec.z0 + 18);
-    group.add(sign);
-  } else if (spec.id === 'n307') {
-    // Weathered 1925 Sundblom Coca-Cola brick side-wall mural facing the NW corner exit
-    const cokeFile = 'cocacola-1925-sundblom.jpg';
-    const aspect = AD_ASPECT[cokeFile] ?? 0.79;
-    const mh = 13.8;
-    const mw = mh * aspect;
-    const mat = new THREE.MeshStandardMaterial({
-      map: getAdTexture(cokeFile),
-      color: 0xe0d1b8,
-      transparent: true,
-      opacity: 0.78,
-      roughness: 0.95,
-      depthWrite: false,
-    });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), mat);
-    sign.rotation.y = -Math.PI / 2;
-    sign.position.set(spec.x0 - 0.09, 16.5, spec.z1 - 14);
     group.add(sign);
   } else if (spec.id === 's905') {
     const tex = ghostSignTexture(['READ THE', 'BENTON EVENING NEWS', 'DAILY · 2¢'], '#243040', '#efe4c8');

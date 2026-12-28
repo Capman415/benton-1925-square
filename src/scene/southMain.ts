@@ -355,29 +355,14 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
   fireDoor.position.set(wingX1 + 0.08, 22.7, 191.5);
   group.add(fireDoor);
 
-  // Field notes 1st-floor openings & bricked-in scars along S. Main St. (north to south):
-  // 3 small high-set bricked-in segmental-arch windows + 2 tall full-height bricked-in segmental-arch openings + 1 surviving narrow arched side doorway
-  const brickedMat807 = new THREE.MeshStandardMaterial({ map: bank.brickFor(0x7c3629), roughness: 0.94 });
+  // Restored 1925 1st-floor glazed segmental-arch windows along S. Main St. (north to south):
+  // 3 high-set glazed arched windows + 2 tall glazed arched windows + working arched side doorway
   for (const bz of [203.0, 213.0, 223.0]) {
-    const hiArch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.2, 2.6), brickedMat807);
-    hiArch.position.set(wingX1 + 0.08, 9.8, bz);
-    group.add(hiArch);
-    const hiSill = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 3.0), limestoneMat);
-    hiSill.position.set(wingX1 + 0.16, 8.1, bz);
-    group.add(hiSill);
+    addEastArchedWin(bz, 9.6, 2.6, 3.4, false);
   }
-  for (const bz of [234.0, 242.5]) {
-    const tallArch = new THREE.Mesh(new THREE.BoxGeometry(0.2, 8.2, 3.2), brickedMat807);
-    tallArch.position.set(wingX1 + 0.08, 5.2, bz);
-    group.add(tallArch);
-    const tallSill = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.38, 3.6), limestoneMat);
-    tallSill.position.set(wingX1 + 0.16, 1.0, bz);
-    group.add(tallSill);
+  for (const bz of [233.5, 241.5]) {
+    addEastArchedWin(bz, 5.6, 3.0, 7.6, false);
   }
-  // Surviving narrow original side doorway under segmental arch beside Shoe Repair
-  const sideDoor807 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 7.8, 2.8), darkWoodMat);
-  sideDoor807.position.set(wingX1 + 0.08, 4.0, 251.5);
-  group.add(sideDoor807);
 
   // Small dark-iron 2nd-floor side landing / balcony near the north corner (z = 193, matching Street View!)
   const bal = new THREE.Group();
@@ -419,11 +404,8 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
   brickSign.rotation.y = Math.PI / 2;
   group.add(brickSign);
 
-  // Ground-floor side elevation: smaller arched brick windows + recessed wooden side entry doors
-  for (const wz of [205.5, 215.0, 224.5, 234.0]) {
-    addEastArchedWin(wz, 8.2, 2.7, 5.4, false);
-  }
-  for (const dz of [244.0, 255.5]) {
+  // Ground-floor recessed wooden side entry doors (south of the restored arched windows)
+  for (const dz of [249.5, 258.5]) {
     const dg = new THREE.Group();
     dg.position.set(wingX1, 0, dz);
     dg.rotation.y = Math.PI / 2;
@@ -707,22 +689,42 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
     church.add(dg);
   }
 
-  // 2 Flanking blind brick arches on outer bays (z = 323, z = 367) with limestone keystones & sills
+  // 2 Flanking glazed stained/amber diamond-pane arched church windows on outer portico bays (z = 323, z = 367)
   for (const bz of [323.0, 367.0]) {
     const bg = new THREE.Group();
     bg.position.set(chFrontWallX, colBaseY + 11.5, bz);
     bg.rotation.y = Math.PI / 2;
 
-    const recess = new THREE.Mesh(new THREE.BoxGeometry(4.8, 10.2, 0.25), churchBrickMat);
-    recess.position.z = 0.08;
-    bg.add(recess);
+    // Dark recessed sash backing + lower rectangular stained-glass pane + semicircular arched fanlight
+    const frameBack = new THREE.Mesh(new THREE.BoxGeometry(4.85, 10.1, 0.24), darkWoodMat);
+    frameBack.position.z = 0.08;
+    bg.add(frameBack);
+    const fanBack = new THREE.Mesh(new THREE.CircleGeometry(2.42, 22, 0, Math.PI), darkWoodMat);
+    fanBack.position.set(0, 4.95, 0.21);
+    bg.add(fanBack);
+
+    const rectGlass = new THREE.Mesh(new THREE.PlaneGeometry(4.35, 9.65), stainedMat);
+    rectGlass.position.set(0, 0.02, 0.24);
+    bg.add(rectGlass);
+    const archGlass = new THREE.Mesh(new THREE.CircleGeometry(2.18, 22, 0, Math.PI), stainedMat);
+    archGlass.position.set(0, 4.85, 0.25);
+    bg.add(archGlass);
+
+    // Classic dark wood vertical center mullion + spring-line transom bar
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.16, 11.8, 0.14), darkWoodMat);
+    mullion.position.set(0, 0.95, 0.28);
+    bg.add(mullion);
+    const transomBar = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.18, 0.14), darkWoodMat);
+    transomBar.position.set(0, 4.85, 0.28);
+    bg.add(transomBar);
+
+    // Brick arch hood + limestone keystone + springer blocks + sill
     const archTrim = new THREE.Mesh(
       new THREE.TorusGeometry(2.45, 0.26, 8, 18, Math.PI),
       churchBrickMat,
     );
     archTrim.position.set(0, 4.9, 0.22);
     bg.add(archTrim);
-    // Limestone keystone + springer blocks + sill
     const keystone = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.35, 0.55), limestoneMat);
     keystone.position.set(0, 7.35, 0.26);
     bg.add(keystone);

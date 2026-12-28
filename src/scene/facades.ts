@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEAN_MOBILE } from './deviceProfile';
 import type { BuildingSpec } from '../data/layout';
 import type { StoreTheme } from './textures';
 import { buildShadowboxDisplay, buildStorefrontDisplayRoom, getPrismTransomTexture } from './windowDisplays';
@@ -1420,26 +1421,133 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
       windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, -archOff, y, winW, winH, winW * 0.44, spec.id));
       windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, archOff, y, winW, winH, winW * 0.44, spec.id));
 
-      const plaqueW = Math.min(arch.datePlaqueText && arch.datePlaqueText.length > 6 ? 5.6 : 3.2, archOff * 1.18);
-      if (arch.datePlaqueText) {
-        addCarvedStoneTablet(facade, arch.datePlaqueText, 0, y + winH * 0.32, 0.24, plaqueW, 2.15);
-        if (arch.datePlaqueText.includes('I.O.O.F')) {
-          // Arched stone crown + three-link Odd Fellows emblem above the datestone
-          const archCrown = new THREE.Mesh(
-            new THREE.CylinderGeometry(plaqueW * 0.44, plaqueW * 0.44, 0.34, 14, 1, false, 0, Math.PI),
-            trimMat,
-          );
-          archCrown.rotation.z = Math.PI / 2;
-          archCrown.rotation.y = Math.PI / 2;
-          archCrown.scale.set(1, 0.45, 1);
-          archCrown.position.set(0, y + winH * 0.32 + 1.12, 0.26);
-          facade.add(archCrown);
-          for (const lx of [-0.55, 0, 0.55]) {
-            const link = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 6, 12), getBrassMat());
-            link.position.set(lx, y + winH * 0.32 + 1.42, 0.46);
-            facade.add(link);
-          }
+      const plaqueW = Math.min(arch.datePlaqueText && arch.datePlaqueText.length > 6 ? 5.2 : 3.2, archOff * 1.14);
+      if (arch.datePlaqueText && arch.datePlaqueText.includes('I.O.O.F')) {
+        // Photo-matched segmental-arched weathered limestone I.O.O.F. 1886 tablet:
+        // curved red-brick eyebrow arch hood, thin projecting pale stone sill ledge,
+        // and stacked 3-row layout (curved 3-link chain emblem -> I. O. O. F. -> 1886.).
+        const py = y + winH * 0.30;
+        const tabW = plaqueW;
+        const tabH = 2.85;
+        const archRise = 0.72;
+        const rectH = tabH - archRise;
+
+        const tabShape = new THREE.Shape();
+        tabShape.moveTo(-tabW / 2, -tabH / 2);
+        tabShape.lineTo(tabW / 2, -tabH / 2);
+        tabShape.lineTo(tabW / 2, -tabH / 2 + rectH);
+        tabShape.quadraticCurveTo(0, tabH / 2 + archRise * 0.55, -tabW / 2, -tabH / 2 + rectH);
+        tabShape.closePath();
+
+        const cw = LEAN_MOBILE ? 256 : 512;
+        const ch = LEAN_MOBILE ? 160 : 320;
+        const tc = document.createElement('canvas');
+        tc.width = cw;
+        tc.height = ch;
+        const tctx = tc.getContext('2d')!;
+        const tg = tctx.createLinearGradient(0, 0, 0, ch);
+        tg.addColorStop(0, '#cfc2a8');
+        tg.addColorStop(0.5, '#ddd0b7');
+        tg.addColorStop(1, '#c3b498');
+        tctx.fillStyle = tg;
+        tctx.fillRect(0, 0, cw, ch);
+        for (let i = 0; i < (LEAN_MOBILE ? 250 : 900); i++) {
+          const gx = (i * 53.7) % cw;
+          const gy = (i * 31.3) % ch;
+          tctx.fillStyle = i % 2 === 0 ? 'rgba(255,248,232,0.16)' : 'rgba(84,68,48,0.14)';
+          tctx.fillRect(gx, gy, 2, 2);
         }
+
+        // Row 1: curved 3-link Odd Fellows chain emblem following the top arch
+        const drawThreeLinks = (ox: number, oy: number, stroke: string, lw: number) => {
+          tctx.strokeStyle = stroke;
+          tctx.lineWidth = lw;
+          const specs = [
+            { x: cw * 0.36, y: ch * 0.27, rot: -0.26 },
+            { x: cw * 0.50, y: ch * 0.21, rot: 0 },
+            { x: cw * 0.64, y: ch * 0.27, rot: 0.26 },
+          ];
+          for (const lk of specs) {
+            tctx.save();
+            tctx.translate(lk.x + ox, lk.y + oy);
+            tctx.rotate(lk.rot);
+            tctx.beginPath();
+            tctx.ellipse(0, 0, cw * 0.088, ch * 0.068, 0, 0, Math.PI * 2);
+            tctx.stroke();
+            tctx.restore();
+          }
+        };
+        const lw = Math.max(2.5, cw * 0.014);
+        drawThreeLinks(-1.5, -1.5, 'rgba(46,36,24,0.82)', lw);
+        drawThreeLinks(1.4, 1.4, 'rgba(255,248,230,0.75)', lw * 0.85);
+        drawThreeLinks(0, 0, '#5a4936', lw * 0.72);
+
+        // Row 2: large incised "I. O. O. F."
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        const drawIncisedText = (txt: string, ty: number) => {
+          tctx.fillStyle = 'rgba(42,32,20,0.84)';
+          tctx.fillText(txt, cw / 2 - 2, ty - 2);
+          tctx.fillStyle = 'rgba(255,248,230,0.74)';
+          tctx.fillText(txt, cw / 2 + 1.8, ty + 1.8);
+          tctx.fillStyle = '#50402e';
+          tctx.fillText(txt, cw / 2, ty);
+        };
+        tctx.font = `700 ${Math.round(ch * 0.25)}px Georgia, "Times New Roman", serif`;
+        drawIncisedText('I. O. O. F.', ch * 0.56);
+
+        // Row 3: smaller centered "1886."
+        tctx.font = `700 ${Math.round(ch * 0.165)}px Georgia, "Times New Roman", serif`;
+        drawIncisedText('1886.', ch * 0.82);
+
+        const ioofTex = new THREE.CanvasTexture(tc);
+        ioofTex.colorSpace = THREE.SRGBColorSpace;
+        if (LEAN_MOBILE) {
+          ioofTex.generateMipmaps = false;
+          ioofTex.minFilter = THREE.LinearFilter;
+        } else {
+          ioofTex.anisotropy = 8;
+        }
+
+        const tabGeo = new THREE.ShapeGeometry(tabShape, 18);
+        const pos = tabGeo.attributes.position;
+        const uvs = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) {
+          uvs[i * 2] = (pos.getX(i) + tabW / 2) / tabW;
+          uvs[i * 2 + 1] = (pos.getY(i) + tabH / 2) / tabH;
+        }
+        tabGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+
+        const tabMesh = new THREE.Mesh(
+          tabGeo,
+          new THREE.MeshStandardMaterial({ map: ioofTex, roughness: 0.84, metalness: 0.02 }),
+        );
+        tabMesh.position.set(0, py, 0.14);
+        facade.add(tabMesh);
+
+        // Curved red-brick eyebrow arch hood hugging the segmental top curve
+        const hoodSegs = 11;
+        for (let i = 0; i < hoodSegs; i++) {
+          const t0 = (i + 0.5) / hoodSegs;
+          const u = -tabW / 2 + t0 * tabW;
+          const curveY = (1 - t0) * (1 - t0) * (-tabH / 2 + rectH)
+            + 2 * (1 - t0) * t0 * (tabH / 2 + archRise * 0.55)
+            + t0 * t0 * (-tabH / 2 + rectH);
+          const slope = 2 * (1 - t0) * (tabH / 2 + archRise * 0.55 - (-tabH / 2 + rectH))
+            + 2 * t0 * ((-tabH / 2 + rectH) - (tabH / 2 + archRise * 0.55));
+          const brick = new THREE.Mesh(new THREE.BoxGeometry(tabW / hoodSegs + 0.14, 0.44, 0.34), wallMat);
+          brick.position.set(u, py + curveY + 0.24, 0.22);
+          brick.rotation.z = Math.atan2(slope, tabW);
+          facade.add(brick);
+        }
+
+        // Thin projecting pale stone sill ledge underneath the tablet
+        const sillLedge = new THREE.Mesh(new THREE.BoxGeometry(tabW + 0.65, 0.26, 0.46), trimMat);
+        sillLedge.position.set(0, py - tabH / 2 - 0.13, 0.26);
+        sillLedge.castShadow = true;
+        facade.add(sillLedge);
+      } else if (arch.datePlaqueText) {
+        addCarvedStoneTablet(facade, arch.datePlaqueText, 0, y + winH * 0.32, 0.24, plaqueW, 2.15);
       } else {
         const plaqueBox = new THREE.Mesh(new THREE.BoxGeometry(plaqueW, 2.2, 0.45), trimMat);
         plaqueBox.position.set(0, y + winH * 0.32, 0.22);
@@ -1488,25 +1596,29 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
 
     case 'checkerboard-3bay': {
       const bandW = width - 1.6;
-      const darkStrip = new THREE.Mesh(new THREE.BoxGeometry(bandW, 1.35, 0.45), ironMat);
-      darkStrip.position.set(0, h - 2.6, 0.2);
+      const bandY = h - 1.25; // tucked cleanly under cornice, well above top-floor window arches
+      const darkStrip = new THREE.Mesh(new THREE.BoxGeometry(bandW, 1.15, 0.45), ironMat);
+      darkStrip.position.set(0, bandY, 0.2);
       facade.add(darkStrip);
 
       const blocks = Math.max(8, Math.floor(bandW / 1.55));
       for (let i = 0; i < blocks; i++) {
         const bx = -bandW / 2 + 0.75 + ((bandW - 1.5) * i) / Math.max(1, blocks - 1);
-        const lightBlock = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.66, 0.56), trimMat);
-        lightBlock.position.set(bx, h - 2.6, 0.26);
+        const lightBlock = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.56), trimMat);
+        lightBlock.position.set(bx, bandY, 0.26);
         facade.add(lightBlock);
       }
 
       const cols = Math.max(2, Math.min(6, Math.floor((width - 3.6) / 6.2)));
       const span = Math.max(4.4, width - 5.6);
       const winW = Math.min(3.1, (span / Math.max(2, cols)) * 0.54);
-      const winH = Math.min(7.2, ((h - storeH - 5.5) / upperFloors) * 0.66);
+      const winH = upperFloors >= 2
+        ? Math.min(6.4, ((h - storeH - 7.0) / upperFloors) * 0.64)
+        : Math.min(7.2, (h - storeH - 5.5) * 0.66);
 
       for (let f = 0; f < upperFloors; f++) {
-        const y = getFloorY(f) - 0.45;
+        const topClearShift = upperFloors >= 2 && f === upperFloors - 1 ? 1.85 : 0.45;
+        const y = getFloorY(f) - topClearShift;
         for (let c = 0; c < cols; c++) {
           const x = -span / 2 + (span * c) / (cols - 1);
           windows.push(addCurvedArchedWindow(facade, archWinMat, wallMat, trimMat, ironMat, x, y, winW, winH, 0.52, spec.id));

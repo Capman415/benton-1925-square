@@ -4,6 +4,7 @@ import { LAYOUT } from '../data/layout';
 import type { TextureBank } from './textures';
 import type { TimeOfDay } from './atmosphere';
 import { buildShadeTree, createFoliageMats } from './foliage';
+import { LEAN_MOBILE } from './deviceProfile';
 
 /**
  * Realistic sky, drifting cumulus clouds, extended 1925 Main Street vistas and the
@@ -46,7 +47,10 @@ function tex(c: HTMLCanvasElement, repeatX = false): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = repeatX ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-  t.anisotropy = 4;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 1;
   return t;
 }
 
@@ -69,8 +73,8 @@ function dirToUV(d: THREE.Vector3): [number, number] {
 
 // ---------------------------------------------------------------- sky dome
 function skyTexture(tod: TimeOfDay, sunDir: THREE.Vector3): THREE.CanvasTexture {
-  const W = 2048;
-  const H = 1024;
+  const W = LEAN_MOBILE ? 1024 : 2048;
+  const H = LEAN_MOBILE ? 512 : 1024;
   const [c, ctx] = makeCanvas(W, H);
   const horizonV = 0.5; // v of the horizon line
   const yAt = (v: number) => (1 - v) * H;
@@ -216,8 +220,8 @@ function puff(
  * pale grey-blue underside and sunlit warm-white tops.
  */
 function cloudTexture(tod: TimeOfDay, seed: number, density: number, sunDir: THREE.Vector3): THREE.CanvasTexture {
-  const W = 2048;
-  const H = 1024;
+  const W = LEAN_MOBILE ? 1024 : 2048;
+  const H = LEAN_MOBILE ? 512 : 1024;
   const [c, ctx] = makeCanvas(W, H);
   const rnd = mulberry32(seed);
   const pal = CLOUD_PALETTES[tod];
@@ -311,8 +315,8 @@ function cloudTexture(tod: TimeOfDay, seed: number, density: number, sunDir: THR
 
 // ---------------------------------------------------------------- horizon panorama ring
 function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
-  const W = 4096;
-  const H = 512;
+  const W = LEAN_MOBILE ? 1024 : 2048;
+  const H = LEAN_MOBILE ? 256 : 512;
   const [c, ctx] = makeCanvas(W, H);
   const rnd = mulberry32(1925);
   // canvas y: 0 top .. H bottom (bottom sits below ground level)
@@ -664,61 +668,76 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     evening: new THREE.Vector3(-1, 0.04, 0.25), // low in the west
   };
 
-  // ---- sky dome
-  const skyMats = {} as Record<TimeOfDay, THREE.MeshBasicMaterial>;
-  for (const k of ['day', 'golden', 'evening'] as TimeOfDay[]) {
-    skyMats[k] = new THREE.MeshBasicMaterial({
-      map: skyTexture(k, sunDirs[k]),
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      toneMapped: false,
-    });
-  }
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 48, 32), skyMats[tod]);
-  sky.renderOrder = -20;
-  sky.frustumCulled = false;
-  group.add(sky);
-
-  // ---- two drifting cloud layers
-  const cloudLayers: Array<{ mesh: THREE.Mesh; mats: Record<TimeOfDay, THREE.MeshBasicMaterial>; speed: number }> = [];
-  const layerDefs = [
-    { r: CLOUD_RADIUS_HIGH, seed: 11, density: 1.0, speed: 0.0022, opacity: 0.95 },
-    { r: CLOUD_RADIUS_LOW, seed: 29, density: 0.55, speed: 0.0036, opacity: 0.8 },
-  ];
-  for (const def of layerDefs) {
-    const mats = {} as Record<TimeOfDay, THREE.MeshBasicMaterial>;
-    for (const k of ['day', 'golden', 'evening'] as TimeOfDay[]) {
-      mats[k] = new THREE.MeshBasicMaterial({
-        map: cloudTexture(k, def.seed, def.density, sunDirs[k]),
+  // ---- sky dome (lazy per TimeOfDay for lean mobile/iOS GPU memory)
+  const skyMats: Partial<Record<TimeOfDay, THREE.MeshBasicMaterial>> = {};
+  const getSkyMat = (k: TimeOfDay) => {
+    if (!skyMats[k]) {
+      skyMats[k] = new THREE.MeshBasicMaterial({
+        map: skyTexture(k, sunDirs[k]),
         side: THREE.BackSide,
-        transparent: true,
-        opacity: def.opacity,
         depthWrite: false,
         fog: false,
         toneMapped: false,
       });
     }
-    const m = new THREE.Mesh(new THREE.SphereGeometry(def.r, 48, 32), mats[tod]);
+    return skyMats[k]!;
+  };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 36, 24), getSkyMat(tod));
+  sky.renderOrder = -20;
+  sky.frustumCulled = false;
+  group.add(sky);
+
+  // ---- drifting cloud layers (1 layer on LEAN_MOBILE, 2 on desktop; lazy per TimeOfDay)
+  const cloudLayers: Array<{
+    mesh: THREE.Mesh;
+    getMat: (k: TimeOfDay) => THREE.MeshBasicMaterial;
+    speed: number;
+  }> = [];
+  const layerDefs = LEAN_MOBILE
+    ? [{ r: CLOUD_RADIUS_HIGH, seed: 11, density: 1.0, speed: 0.0022, opacity: 0.92 }]
+    : [
+        { r: CLOUD_RADIUS_HIGH, seed: 11, density: 1.0, speed: 0.0022, opacity: 0.95 },
+        { r: CLOUD_RADIUS_LOW, seed: 29, density: 0.55, speed: 0.0036, opacity: 0.8 },
+      ];
+  for (const def of layerDefs) {
+    const mats: Partial<Record<TimeOfDay, THREE.MeshBasicMaterial>> = {};
+    const getMat = (k: TimeOfDay) => {
+      if (!mats[k]) {
+        mats[k] = new THREE.MeshBasicMaterial({
+          map: cloudTexture(k, def.seed, def.density, sunDirs[k]),
+          side: THREE.BackSide,
+          transparent: true,
+          opacity: def.opacity,
+          depthWrite: false,
+          fog: false,
+          toneMapped: false,
+        });
+      }
+      return mats[k]!;
+    };
+    const m = new THREE.Mesh(new THREE.SphereGeometry(def.r, 36, 24), getMat(tod));
     m.renderOrder = -15;
     m.frustumCulled = false;
     group.add(m);
-    cloudLayers.push({ mesh: m, mats, speed: def.speed });
+    cloudLayers.push({ mesh: m, getMat, speed: def.speed });
   }
 
-  // ---- 360° horizon panorama ring
-  const ringMats = {} as Record<TimeOfDay, THREE.MeshBasicMaterial>;
-  for (const k of ['day', 'golden', 'evening'] as TimeOfDay[]) {
-    ringMats[k] = new THREE.MeshBasicMaterial({
-      map: horizonTexture(k),
-      side: THREE.BackSide,
-      transparent: true,
-      depthWrite: false,
-      fog: true,
-    });
-  }
+  // ---- 360° horizon panorama ring (lazy per TimeOfDay)
+  const ringMats: Partial<Record<TimeOfDay, THREE.MeshBasicMaterial>> = {};
+  const getRingMat = (k: TimeOfDay) => {
+    if (!ringMats[k]) {
+      ringMats[k] = new THREE.MeshBasicMaterial({
+        map: horizonTexture(k),
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+        fog: true,
+      });
+    }
+    return ringMats[k]!;
+  };
   const ringH = 900;
-  const ring = new THREE.Mesh(new THREE.CylinderGeometry(RING_RADIUS, RING_RADIUS, ringH, 96, 1, true), ringMats[tod]);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(RING_RADIUS, RING_RADIUS, ringH, 72, 1, true), getRingMat(tod));
   // canvas ground line at 0.86H -> place so it lands near y = 0..-6
   ring.position.y = ringH * (0.86 - 0.5) - 4; // ground line of the painting sits just below street level
   ring.renderOrder = -10;
@@ -1228,9 +1247,9 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
   group.add(new THREE.LineSegments(wireGeo, wireMat));
 
   const setTime = (t: TimeOfDay) => {
-    sky.material = skyMats[t];
-    for (const l of cloudLayers) l.mesh.material = l.mats[t];
-    ring.material = ringMats[t];
+    sky.material = getSkyMat(t);
+    for (const l of cloudLayers) l.mesh.material = l.getMat(t);
+    ring.material = getRingMat(t);
     for (const gm of distantLampGlobes) gm.emissiveIntensity = t === 'evening' ? 1.6 : t === 'golden' ? 0.45 : 0.08;
     const isEve = t === 'evening';
     for (const df of distantFacadeMats) {

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { LEAN_MOBILE } from './deviceProfile';
+
+const PROC_SIZE = LEAN_MOBILE ? 256 : 512;
 
 function canvas(w = 512, h = w): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -41,8 +44,83 @@ function hash2(a: number, b: number): number {
   return s - Math.floor(s);
 }
 
+/**
+ * Converts a grayscale height canvas into a compact 256x256 tangent-space normal map.
+ * Keeps mobile startup fast and GPU memory light while giving crisp directional relief.
+ */
+function heightToNormalTexture(
+  srcCanvas: HTMLCanvasElement,
+  strength: number,
+  repeatX = 1,
+  repeatY = 1,
+): THREE.CanvasTexture {
+  const S = 256;
+  const [, tctx] = canvas(S, S);
+  tctx.drawImage(srcCanvas, 0, 0, S, S);
+  const srcData = tctx.getImageData(0, 0, S, S).data;
+
+  const [out, octx] = canvas(S, S);
+  const dst = octx.createImageData(S, S);
+  const d = dst.data;
+
+  const hAt = (x: number, y: number): number => {
+    const wx = ((x % S) + S) % S;
+    const wy = ((y % S) + S) % S;
+    return srcData[(wy * S + wx) * 4] / 255;
+  };
+
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const dx = (hAt(x + 1, y) - hAt(x - 1, y)) * strength;
+      const dy = (hAt(x, y + 1) - hAt(x, y - 1)) * strength;
+      const nx = -dx;
+      const ny = dy;
+      const nz = 1.0;
+      const invLen = 1 / Math.hypot(nx, ny, nz);
+      const i = (y * S + x) * 4;
+      d[i] = clamp((nx * invLen * 0.5 + 0.5) * 255);
+      d[i + 1] = clamp((ny * invLen * 0.5 + 0.5) * 255);
+      d[i + 2] = clamp((nz * invLen * 0.5 + 0.5) * 255);
+      d[i + 3] = 255;
+    }
+  }
+  octx.putImageData(dst, 0, 0);
+  return toTexture(out, repeatX, repeatY, false);
+}
+
+/** Converts a grayscale height canvas into a 256x256 roughness map (low height = rougher mortar/joints). */
+function heightToRoughnessTexture(
+  srcCanvas: HTMLCanvasElement,
+  lowHeightRough: number,
+  highHeightRough: number,
+  repeatX = 1,
+  repeatY = 1,
+): THREE.CanvasTexture {
+  const S = 256;
+  const [, tctx] = canvas(S, S);
+  tctx.drawImage(srcCanvas, 0, 0, S, S);
+  const srcData = tctx.getImageData(0, 0, S, S).data;
+
+  const [out, octx] = canvas(S, S);
+  const dst = octx.createImageData(S, S);
+  const d = dst.data;
+
+  for (let i = 0; i < S * S; i++) {
+    const h = srcData[i * 4] / 255;
+    const rough = lowHeightRough + (highHeightRough - lowHeightRough) * h;
+    const v = clamp(rough * 255);
+    const o = i * 4;
+    d[o] = v;
+    d[o + 1] = v;
+    d[o + 2] = v;
+    d[o + 3] = 255;
+  }
+  octx.putImageData(dst, 0, 0);
+  return toTexture(out, repeatX, repeatY, false);
+}
+
 export function brickTexture(base: number, repeat = 3): THREE.CanvasTexture {
-  const S = 512;
+  const S = PROC_SIZE;
   const [c, ctx] = canvas(S);
   // Warm weathered lime mortar
   ctx.fillStyle = '#c4b6a2';
@@ -87,7 +165,7 @@ export function brickTexture(base: number, repeat = 3): THREE.CanvasTexture {
 }
 
 export function brickBumpTexture(repeat = 3): THREE.CanvasTexture {
-  const S = 512;
+  const S = PROC_SIZE;
   const [c, ctx] = canvas(S);
   ctx.fillStyle = '#404040'; // recessed mortar
   ctx.fillRect(0, 0, S, S);
@@ -109,7 +187,7 @@ export function brickBumpTexture(repeat = 3): THREE.CanvasTexture {
 }
 
 export function limestoneTexture(): THREE.CanvasTexture {
-  const S = 512;
+  const S = PROC_SIZE;
   const [c, ctx] = canvas(S);
   ctx.fillStyle = '#dcd3c2';
   ctx.fillRect(0, 0, S, S);
@@ -143,7 +221,7 @@ export function limestoneTexture(): THREE.CanvasTexture {
 }
 
 export function limestoneBumpTexture(): THREE.CanvasTexture {
-  const S = 512;
+  const S = PROC_SIZE;
   const [c, ctx] = canvas(S);
   ctx.fillStyle = '#c8c8c8';
   ctx.fillRect(0, 0, S, S);
@@ -210,7 +288,7 @@ export function grassTexture(): THREE.CanvasTexture {
 export function sidewalkTexture(): THREE.CanvasTexture {
   // One tile = 12 ft x 12 ft of scored concrete: 4 ft slabs with tooled joints,
   // faint trowel mottling and light weathering.
-  const S = 512;
+  const S = PROC_SIZE;
   const [c, ctx] = canvas(S);
   ctx.fillStyle = '#c9c3b6';
   ctx.fillRect(0, 0, S, S);
@@ -245,7 +323,7 @@ export function sidewalkTexture(): THREE.CanvasTexture {
 }
 
 export function sidewalkBumpTexture(): THREE.CanvasTexture {
-  const S = 512;
+  const S = PROC_SIZE;
   const [c, ctx] = canvas(S);
   ctx.fillStyle = '#c8c8c8';
   ctx.fillRect(0, 0, S, S);
@@ -367,16 +445,33 @@ export function windowTexture(
     ctx.fillStyle = grad;
     ctx.fillRect(14, 14, 228, 356);
 
-    // Subtle interior shade in upper third during day
+    // Recessed interior depth + subtle upper window shade + crisp diagonal sky reflection
     if (!night) {
-      ctx.fillStyle = 'rgba(218,210,192,0.16)';
-      ctx.fillRect(14, 14, 228, 92);
-      // Sky reflection diagonal sheen
-      ctx.fillStyle = 'rgba(180,212,240,0.14)';
+      // Deep shadow cast inside the masonry reveal at top & left jambs
+      const revealTop = ctx.createLinearGradient(0, 14, 0, 74);
+      revealTop.addColorStop(0, 'rgba(8,10,14,0.62)');
+      revealTop.addColorStop(1, 'rgba(8,10,14,0)');
+      ctx.fillStyle = revealTop;
+      ctx.fillRect(14, 14, 228, 60);
+
+      // Rolled linen window shade in upper third
+      ctx.fillStyle = 'rgba(216,204,180,0.22)';
+      ctx.fillRect(18, 18, 220, 86);
+      ctx.fillStyle = 'rgba(32,26,20,0.38)';
+      ctx.fillRect(18, 102, 220, 4);
+
+      // Sky reflection diagonal sheen across glass panes
+      const refl = ctx.createLinearGradient(14, 14, 240, 360);
+      refl.addColorStop(0, 'rgba(198,224,248,0.24)');
+      refl.addColorStop(0.38, 'rgba(180,210,236,0.12)');
+      refl.addColorStop(0.52, 'rgba(180,210,236,0.02)');
+      refl.addColorStop(0.82, 'rgba(214,226,238,0.09)');
+      refl.addColorStop(1, 'rgba(214,226,238,0)');
+      ctx.fillStyle = refl;
       ctx.beginPath();
-      ctx.moveTo(22, 14);
-      ctx.lineTo(130, 14);
-      ctx.lineTo(42, 370);
+      ctx.moveTo(18, 14);
+      ctx.lineTo(156, 14);
+      ctx.lineTo(58, 370);
       ctx.lineTo(14, 370);
       ctx.closePath();
       ctx.fill();
@@ -530,13 +625,48 @@ export function awningTexture(stripeA: number, stripeB: number): THREE.CanvasTex
   const [c, ctx] = canvas(256, 128);
   const w = 32;
   for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = shade(i % 2 === 0 ? stripeA : stripeB, 0);
+    const col = i % 2 === 0 ? stripeA : stripeB;
+    ctx.fillStyle = shade(col, 0);
     ctx.fillRect(i * w, 0, w, 128);
+    // Subtle stitched seam & light fold crease between canvas strips
+    ctx.fillStyle = 'rgba(20,16,12,0.16)';
+    ctx.fillRect(i * w, 0, 1.5, 128);
+    ctx.fillStyle = 'rgba(255,250,240,0.08)';
+    ctx.fillRect(i * w + 2, 0, 1.5, 128);
   }
-  // Subtle canvas weave shading
-  ctx.fillStyle = 'rgba(0,0,0,0.12)';
-  ctx.fillRect(0, 108, 256, 20);
+  // Fine woven cotton duck canvas cross-hatch grain
+  ctx.fillStyle = 'rgba(255,250,238,0.045)';
+  for (let y = 0; y < 128; y += 3) ctx.fillRect(0, y, 256, 1);
+  ctx.fillStyle = 'rgba(22,18,14,0.045)';
+  for (let x = 0; x < 256; x += 3) ctx.fillRect(x, 0, 1, 128);
+
+  // Subtle sun-faded upper slope -> deeper weathered lower valance hem
+  const grad = ctx.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, 'rgba(255,248,236,0.10)');
+  grad.addColorStop(0.65, 'rgba(0,0,0,0.02)');
+  grad.addColorStop(0.84, 'rgba(18,14,10,0.16)');
+  grad.addColorStop(1, 'rgba(12,10,8,0.28)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 128);
   return toTexture(c, 2, 1, true);
+}
+
+export function awningBumpTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(128, 128);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 2) {
+    ctx.fillStyle = y % 4 === 0 ? '#969696' : '#6c6c6c';
+    ctx.fillRect(0, y, 128, 1);
+  }
+  for (let x = 0; x < 128; x += 2) {
+    ctx.fillStyle = x % 4 === 0 ? 'rgba(170,170,170,0.5)' : 'rgba(90,90,90,0.5)';
+    ctx.fillRect(x, 0, 1, 128);
+  }
+  // Ribbed seam lines every 16px
+  ctx.fillStyle = '#484848';
+  for (let x = 0; x < 128; x += 16) ctx.fillRect(x, 0, 1, 128);
+  return toTexture(c, 2, 1, false);
 }
 
 export function signTexture(
@@ -1553,19 +1683,64 @@ export function sandstoneCurbTexture(): THREE.CanvasTexture {
   return toTexture(c, 1, 1, true);
 }
 
+/** Soft 32x64 linear ambient-occlusion strip (dark at v=0, fades to transparent at v=1). */
+export function contactStripTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(32, 64);
+  const g = ctx.createLinearGradient(0, 64, 0, 0);
+  g.addColorStop(0.0, 'rgba(0,0,0,1.0)');
+  g.addColorStop(0.28, 'rgba(0,0,0,0.62)');
+  g.addColorStop(0.65, 'rgba(0,0,0,0.20)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Soft 64x64 radial grounding contact shadow for trees, streetlamps, and vehicles. */
+export function contactBlobTexture(): THREE.CanvasTexture {
+  const [c, ctx] = canvas(64, 64);
+  const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 31);
+  g.addColorStop(0.0, 'rgba(0,0,0,0.92)');
+  g.addColorStop(0.42, 'rgba(0,0,0,0.58)');
+  g.addColorStop(0.75, 'rgba(0,0,0,0.18)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export class TextureBank {
   brick = new Map<number, THREE.CanvasTexture>();
   brickBump = brickBumpTexture(3);
+  brickNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.brickBump.image as HTMLCanvasElement, 2.2, 3, 3);
+  brickRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.brickBump.image as HTMLCanvasElement, 0.96, 0.78, 3, 3);
   limestone = limestoneTexture();
   sandstoneCurb = sandstoneCurbTexture();
   limestoneBump = limestoneBumpTexture();
+  limestoneNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.limestoneBump.image as HTMLCanvasElement, 1.8, 2, 2);
+  limestoneRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.limestoneBump.image as HTMLCanvasElement, 0.92, 0.64, 2, 2);
   roof = roofTexture();
   grass = grassTexture();
   sidewalk = sidewalkTexture();
   paving = pavingTexture();
   pavingBump = pavingBumpTexture();
+  pavingNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.pavingBump.image as HTMLCanvasElement, 2.6, 1, 1);
+  pavingRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.pavingBump.image as HTMLCanvasElement, 0.96, 0.64, 1, 1);
   sidewalkBump = sidewalkBumpTexture();
+  sidewalkNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.sidewalkBump.image as HTMLCanvasElement, 2.0, 1, 1);
+  sidewalkRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.sidewalkBump.image as HTMLCanvasElement, 0.96, 0.78, 1, 1);
   fluteBump = fluteBumpTexture();
+  awningBump: THREE.CanvasTexture | null = LEAN_MOBILE ? null : awningBumpTexture();
+  contactStrip = contactStripTexture();
+  contactBlob = contactBlobTexture();
   windowDay = windowTexture(false, false, 2);
   windowNight = windowTexture(true, false, 2);
   archDay = windowTexture(false, true, 2);
@@ -1604,5 +1779,41 @@ export class TextureBank {
     const tex = brickTexture(color, 3);
     this.brick.set(color, tex);
     return tex;
+  }
+
+  /** Scale texture anisotropy across all cached textures for Graphics quality tiers. */
+  setAnisotropy(aniso: number): void {
+    const clamped = Math.max(1, Math.round(aniso));
+    const apply = (t: THREE.Texture | null | undefined) => {
+      if (!t || t.anisotropy === clamped) return;
+      t.anisotropy = clamped;
+      t.needsUpdate = true;
+    };
+    for (const t of this.brick.values()) apply(t);
+    for (const t of this.themedStore.values()) apply(t);
+    apply(this.brickBump);
+    apply(this.brickNormal);
+    apply(this.brickRoughness);
+    apply(this.limestone);
+    apply(this.sandstoneCurb);
+    apply(this.limestoneBump);
+    apply(this.limestoneNormal);
+    apply(this.limestoneRoughness);
+    apply(this.roof);
+    apply(this.grass);
+    apply(this.sidewalk);
+    apply(this.sidewalkBump);
+    apply(this.sidewalkNormal);
+    apply(this.sidewalkRoughness);
+    apply(this.paving);
+    apply(this.pavingBump);
+    apply(this.pavingNormal);
+    apply(this.pavingRoughness);
+    apply(this.awningRed);
+    apply(this.awningGreen);
+    apply(this.awningNavy);
+    apply(this.awningTan);
+    apply(this.awningDark);
+    apply(this.awningBump);
   }
 }

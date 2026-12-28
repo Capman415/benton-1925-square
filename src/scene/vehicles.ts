@@ -5,6 +5,8 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
 import { LAYOUT } from '../data/layout';
 import { buildRealisticDriver, type RealisticDriverStyle } from './people';
+import { contactBlobTexture } from './textures';
+import { applyMobileTextureBudget } from './deviceProfile';
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
@@ -75,6 +77,28 @@ interface LoopPoint {
 }
 
 const WHEEL_RADIUS = 1.28;
+
+let cachedVehicleShadowMat: THREE.MeshBasicMaterial | null = null;
+function addVehicleGroundShadow(group: THREE.Group, len = 11.4, width = 5.2): void {
+  if (!cachedVehicleShadowMat) {
+    cachedVehicleShadowMat = new THREE.MeshBasicMaterial({
+      color: 0x0e0a07,
+      map: contactBlobTexture(),
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -2,
+    });
+  }
+  const geo = new THREE.PlaneGeometry(len, width);
+  geo.rotateX(-Math.PI / 2);
+  const shadow = new THREE.Mesh(geo, cachedVehicleShadowMat);
+  shadow.position.set(0, 0.042, 0);
+  shadow.renderOrder = 1;
+  group.add(shadow);
+}
 const SPOKE_COUNT = 10;
 
 function makeArtilleryWheel(
@@ -136,32 +160,37 @@ function build1920sCar(kind: VehicleKind, bodyColor: number, withPointLight = fa
 
   const bodyMat = new THREE.MeshStandardMaterial({
     color: bodyColor,
-    roughness: 0.42,
-    metalness: 0.25,
+    roughness: 0.22,
+    metalness: 0.36,
+    envMapIntensity: 1.15,
   });
   const fenderMat = new THREE.MeshStandardMaterial({
-    color: 0x161719,
-    roughness: 0.38,
-    metalness: 0.3,
+    color: 0x141518,
+    roughness: 0.24,
+    metalness: 0.38,
+    envMapIntensity: 1.1,
   });
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.92 });
-  const woodWheelMat = new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.72 });
+  const woodWheelMat = new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.68 });
   const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xb8964c,
-    roughness: 0.35,
-    metalness: 0.75,
+    color: 0xc8a252,
+    roughness: 0.22,
+    metalness: 0.86,
+    envMapIntensity: 1.25,
   });
   const darkTrimMat = new THREE.MeshStandardMaterial({
-    color: 0x222326,
-    roughness: 0.55,
-    metalness: 0.35,
+    color: 0x202226,
+    roughness: 0.42,
+    metalness: 0.45,
+    envMapIntensity: 0.95,
   });
   const glassMat = new THREE.MeshStandardMaterial({
     color: 0x8ea8b8,
-    roughness: 0.12,
-    metalness: 0.4,
+    roughness: 0.08,
+    metalness: 0.24,
+    envMapIntensity: 1.15,
     transparent: true,
-    opacity: 0.62,
+    opacity: 0.58,
   });
   const seatMat = new THREE.MeshStandardMaterial({ color: 0x2e211a, roughness: 0.85 });
   const canvasMat = new THREE.MeshStandardMaterial({ color: 0x2a2722, roughness: 0.92 });
@@ -187,6 +216,7 @@ function build1920sCar(kind: VehicleKind, bodyColor: number, withPointLight = fa
   const wheelBaseHalf = isTruck ? 4.6 : 4.15;
   const trackHalf = 2.38;
 
+  addVehicleGroundShadow(group, isTruck ? 13.4 : 11.4, isTruck ? 5.8 : 5.2);
   // Chassis frame rails
   const chassisLen = isTruck ? 12.6 : 11.2;
   const chassis = new THREE.Mesh(
@@ -562,6 +592,7 @@ function buildModelTGlb(
   const headlightBeams: THREE.Mesh[] = [];
 
   const isTouring = bodyStyle === 'touring';
+  addVehicleGroundShadow(group, isTouring ? 11.6 : 11.0, 5.2);
   const headX = isTouring ? 4.76 : 4.56;
   const headY = isTouring ? 2.85 : 2.88;
   const headZ = isTouring ? 1.34 : 1.60;
@@ -651,27 +682,33 @@ function buildModelTGlb(
         const n = (m.name || '').trim();
         if (isTouring) {
           if (n === 'body_true') {
-            m.color.setHex(isGreen ? 0x355c44 : isMaroon ? 0x6e2830 : 0x26282e);
-            m.roughness = 0.28;
-            m.metalness = 0.28;
+            m.color.setHex(isGreen ? 0x355c44 : isMaroon ? 0x6e2830 : 0x202228);
+            m.roughness = 0.22;
+            m.metalness = 0.36;
+            m.envMapIntensity = 1.15;
           } else if (n === 'headlight_lens') {
             m.color.setHex(0xfff0c8);
             m.emissive = new THREE.Color(0xffcf70);
             m.emissiveIntensity = built.lastHeadEmissive ?? 0.05;
-            m.roughness = 0.18;
+            m.roughness = 0.14;
+            m.envMapIntensity = 1.0;
             headlightMats.push(m);
           } else if (n === 'windshield_glass') {
             m.color.setHex(0xd2e2e6);
             m.transparent = true;
-            m.opacity = driverStyle ? 0.20 : 0.30;
-            m.roughness = 0.10;
-            m.metalness = 0.22;
+            m.opacity = driverStyle ? 0.20 : 0.32;
+            m.roughness = 0.08;
+            m.metalness = 0.24;
+            m.envMapIntensity = 1.15;
+          } else {
+            m.envMapIntensity = 0.95;
           }
         } else {
-          // 1925 Ford Model T Coupe PBR atlas (already refurbished to sleek Japan Black enamel)
+          // 1925 Ford Model T Coupe PBR atlas (sleek Japan Black enamel with crisp specular reflection)
           if (isGreen) m.color.setHex(0xd6f0de);
           else if (isMaroon) m.color.setHex(0xf2d0d6);
           else m.color.setHex(0xffffff);
+          m.envMapIntensity = 1.1;
         }
         return m;
       };
@@ -681,6 +718,7 @@ function buildModelTGlb(
         : remap(mesh.material);
     });
 
+    applyMobileTextureBudget(clone, 384, true);
     // Both GLBs are pre-grounded at exact vertex minY = 0; add +0.02 ft so tires kiss the brick cleanly
     clone.position.y = 0.02;
     group.add(clone);

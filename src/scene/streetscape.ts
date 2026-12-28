@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LAYOUT } from '../data/layout';
 import type { TextureBank } from './textures';
+import { addContactBlob, createContactBlobMat } from './contactShadows';
 import {
   buildLawnLandscaping,
   courthouseLawnTexture,
@@ -127,13 +128,15 @@ function addBench(group: THREE.Group, x: number, z: number, rot = 0): void {
 interface LampMats {
   iron: THREE.MeshStandardMaterial;
   globe: THREE.MeshStandardMaterial;
+  shadow: THREE.MeshBasicMaterial;
 }
 
 function makeLampMats(bank: TextureBank): LampMats {
   const iron = new THREE.MeshStandardMaterial({
-    color: 0x232523,
-    roughness: 0.48,
-    metalness: 0.55,
+    color: 0x202321,
+    roughness: 0.36,
+    metalness: 0.68,
+    envMapIntensity: 0.95,
     bumpMap: bank.fluteBump,
     bumpScale: 0.6,
   });
@@ -141,9 +144,11 @@ function makeLampMats(bank: TextureBank): LampMats {
     color: 0xf6f2e6,
     emissive: 0xffdfa0,
     emissiveIntensity: 0.08,
-    roughness: 0.32,
+    roughness: 0.22,
+    envMapIntensity: 0.75,
   });
-  return { iron, globe };
+  const shadow = createContactBlobMat(bank, 0.38);
+  return { iron, globe, shadow };
 }
 
 function cyl(
@@ -179,6 +184,7 @@ function addGlobeLamp(
   const lamp = new THREE.Group();
   lamp.position.set(x, baseY, z);
   const { iron } = mats;
+  addContactBlob(lamp, mats.shadow, 0, 0.024, 0, 3.4, 3.4);
   // stepped base
   cyl(lamp, iron, 0.78, 0.86, 0.28, 0, 8);
   cyl(lamp, iron, 0.62, 0.74, 0.55, 0.28, 8);
@@ -224,6 +230,7 @@ function addThreeGlobeLamp(
   lamp.position.set(x, baseY, z);
   lamp.rotation.y = rotY;
   const { iron } = mats;
+  addContactBlob(lamp, mats.shadow, 0, 0.024, 0, 3.8, 3.8);
   cyl(lamp, iron, 0.82, 0.92, 0.3, 0, 8);
   cyl(lamp, iron, 0.66, 0.78, 0.6, 0.3, 8);
   cyl(lamp, iron, 0.48, 0.62, 1.7, 0.9, 12);
@@ -291,6 +298,7 @@ function addCrossbarLamp(
   lamp.position.set(x, baseY, z);
   lamp.rotation.y = rotY;
   const { iron } = mats;
+  addContactBlob(lamp, mats.shadow, 0, 0.024, 0, 3.6, 3.6);
   // Stepped pedestal & fluted shaft
   cyl(lamp, iron, 0.76, 0.86, 0.28, 0, 8);
   cyl(lamp, iron, 0.6, 0.72, 0.55, 0.28, 8);
@@ -365,6 +373,7 @@ function addFiveGlobeLamp(
   const lamp = new THREE.Group();
   lamp.position.set(x, baseY, z);
   const { iron } = mats;
+  addContactBlob(lamp, mats.shadow, 0, 0.024, 0, 4.2, 4.2);
   cyl(lamp, iron, 0.88, 0.98, 0.32, 0, 8);
   cyl(lamp, iron, 0.7, 0.82, 0.6, 0.32, 8);
   cyl(lamp, iron, 0.52, 0.66, 1.75, 0.92, 12);
@@ -683,29 +692,37 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
 
   const paving = new THREE.MeshStandardMaterial({
     map: bank.paving,
-    bumpMap: bank.pavingBump,
-    bumpScale: 0.35,
-    roughness: 0.9,
+    normalMap: bank.pavingNormal,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: bank.pavingRoughness,
+    roughness: 1.0,
+    metalness: 0.04,
   });
   const gutterMat = new THREE.MeshStandardMaterial({
     map: bank.paving,
-    bumpMap: bank.pavingBump,
-    bumpScale: 0.3,
-    color: 0xb8a89c,
-    roughness: 0.92,
+    normalMap: bank.pavingNormal,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: bank.pavingRoughness,
+    color: 0xa8988b,
+    roughness: 1.0,
+    metalness: 0.04,
   });
   const walk = new THREE.MeshStandardMaterial({
     map: bank.sidewalk,
-    bumpMap: bank.sidewalkBump,
-    bumpScale: 0.25,
-    roughness: 0.9,
+    normalMap: bank.sidewalkNormal,
+    normalScale: new THREE.Vector2(0.62, 0.62),
+    roughnessMap: bank.sidewalkRoughness,
+    roughness: 1.0,
+    metalness: 0.02,
   });
   const curbMat = new THREE.MeshStandardMaterial({
     map: bank.sandstoneCurb,
-    bumpMap: bank.limestoneBump,
-    bumpScale: 0.04,
-    color: 0xdfd3be,
-    roughness: 0.84,
+    normalMap: bank.limestoneNormal,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: bank.limestoneRoughness,
+    color: 0xdccfb8,
+    roughness: 0.94,
+    metalness: 0.02,
   });
   const lawnMat = new THREE.MeshStandardMaterial({ map: bank.grass, roughness: 0.95 });
 
@@ -965,9 +982,9 @@ export function buildStreetscape(bank: TextureBank): Streetscape {
 export function setStreetNight(scape: Streetscape, night: boolean, golden: boolean): void {
   for (const g of scape.lampGlobes) {
     const mat = g.material as THREE.MeshStandardMaterial;
-    mat.emissiveIntensity = night ? 1.6 : golden ? 0.45 : 0.08;
+    mat.emissiveIntensity = night ? 1.85 : golden ? 0.52 : 0.08;
   }
   for (const l of scape.lampLights) {
-    l.intensity = night ? 26 : golden ? 5 : 0;
+    l.intensity = night ? 32 : golden ? 6.5 : 0;
   }
 }

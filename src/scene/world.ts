@@ -59,11 +59,14 @@ import { buildSkyAndHorizon, type SkyHorizon } from './skyAndHorizon';
 import { enableOutdoorLife, npcStreetDirection } from './npcLife';
 import { buildCavalliStore } from './cavalliStore';
 import {
+  applyEnvironment,
   applyTimeOfDay,
   buildAtmosphere,
   type Atmosphere,
   type TimeOfDay,
 } from './atmosphere';
+import { buildSquareContactShadows } from './contactShadows';
+import { applyMobileTextureBudget, IS_IOS, LEAN_MOBILE } from './deviceProfile';
 
 export class World {
   readonly scene = new THREE.Scene();
@@ -87,7 +90,9 @@ export class World {
   birgerAssociates!: BirgerAssociates;
   atmosphere!: Atmosphere;
   skyHorizon!: SkyHorizon;
+  contactShadows!: THREE.Group;
   tod: TimeOfDay = 'day';
+  private envScale = 1.0;
   evidenceOn = false;
   activeDialogueNpcId: string | null = null;
   activeDialoguePedestrianId: string | null = null;
@@ -99,6 +104,8 @@ export class World {
     this.scene.add(this.skyHorizon.group);
     this.streets = buildStreetscape(this.bank);
     this.scene.add(this.streets.group);
+    this.contactShadows = buildSquareContactShadows(this.bank);
+    this.scene.add(this.contactShadows);
 
     // 1925 48-star U.S. flag and 1915-design Illinois state flag on the south courthouse lawn.
     this.lawnFlags = buildLawnFlags();
@@ -184,6 +191,12 @@ export class World {
     for (const unit of dynamicRoots) {
       for (const child of unit.children) batchDynamicUnit(child);
     }
+    if (LEAN_MOBILE) {
+      for (const child of this.scene.children) {
+        if (child === this.skyHorizon.group) continue;
+        applyMobileTextureBudget(child, 256, true);
+      }
+    }
     freezeStaticMatrices(this.scene, dynamicRoots);
     syncPointLightVisibility(this.scene);
     this.optimizeStats = {
@@ -199,6 +212,7 @@ export class World {
     const night = tod === 'evening';
     const golden = tod === 'golden';
     applyTimeOfDay(this.atmosphere, tod, renderer);
+    applyEnvironment(this.scene, this.atmosphere, tod, renderer, this.envScale);
     setCourthouseNight(this.courthouse.windows, night, this.bank);
     for (const b of this.buildings) setBuildingNight(b, night, this.bank);
     setCapitolNight(this.capitol, night, this.bank);
@@ -213,6 +227,53 @@ export class World {
     setCrowdTime(this.crowd, tod);
     this.skyHorizon.setTime(tod);
     syncPointLightVisibility(this.scene);
+  }
+
+  setGraphicsMode(
+    mode: 'auto' | 'high' | 'medium' | 'low',
+    renderer: THREE.WebGLRenderer,
+  ): void {
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    let shadowSize = 2048;
+    let envScale = 1.0;
+    let aniso = Math.min(8, maxAniso);
+    let showContact = true;
+
+    if (mode === 'high') {
+      shadowSize = 2048;
+      envScale = 1.1;
+      aniso = Math.min(8, maxAniso);
+      showContact = true;
+    } else if (mode === 'medium') {
+      shadowSize = 1024;
+      envScale = 0.75;
+      aniso = Math.min(4, maxAniso);
+      showContact = true;
+    } else if (mode === 'low') {
+      shadowSize = 1024;
+      envScale = 0;
+      aniso = Math.min(2, maxAniso);
+      showContact = false;
+    } else {
+      // 'auto': keep iPhone/touch mobile well inside WebKit GPU memory budget while desktop gets full PBR
+      const mobile = coarse || LEAN_MOBILE;
+      shadowSize = mobile ? 1024 : 2048;
+      envScale = IS_IOS ? 0 : mobile ? 0.55 : 1.0;
+      aniso = Math.min(IS_IOS ? 2 : mobile ? 4 : 8, maxAniso);
+      showContact = true;
+    }
+
+    const sun = this.atmosphere.sun;
+    if (sun.shadow.mapSize.x !== shadowSize) {
+      sun.shadow.mapSize.set(shadowSize, shadowSize);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+    }
+    this.envScale = envScale;
+    applyEnvironment(this.scene, this.atmosphere, this.tod, renderer, envScale);
+    this.bank.setAnisotropy(aniso);
+    if (this.contactShadows) this.contactShadows.visible = showContact;
   }
 
   setEvidence(on: boolean): void {
