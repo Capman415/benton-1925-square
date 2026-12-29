@@ -120,9 +120,9 @@ export function computeZoneGains(x: number, z: number, ly = 5.5): ZoneGains {
     capitol: g(CAPITOL_POS, 24, 0.8, 0.6) * (1 - smoothstep01(84, 100, Math.hypot(CAPITOL_POS.x - x, CAPITOL_POS.z - z))) * capitolCornerFactor(x, z),
     woolworthPiano: pocket(WOOLWORTH_POS, 18, 0.9, 0.42, 56, 74),
     moonlightCafe: pocket(MOONLIGHT_POS, 12, 1.1, 0.5, 20, 32) * cafeShare,
-    bank: pocket(BANK_POS, 10, 1.2, 0.42, 16, 27) * bankShare,
-    saddlery: pocket(SADDLERY_POS, 14, 1.0, 0.5, 30, 48),
-    saddleryHorse: g(SADDLERY_HORSE_POS, 16, 0.8, 0.5) * (1 - smoothstep01(62, 85, Math.hypot(SADDLERY_HORSE_POS.x - x, SADDLERY_HORSE_POS.z - z))),
+    bank: pocket(BANK_POS, 16, 0.95, 0.28, 24, 38) * bankShare,
+    saddlery: pocket(SADDLERY_POS, 22, 0.85, 0.32, 42, 62),
+    saddleryHorse: g(SADDLERY_HORSE_POS, 22, 0.75, 0.65) * (1 - smoothstep01(58, 82, Math.hypot(SADDLERY_HORSE_POS.x - x, SADDLERY_HORSE_POS.z - z))),
     campbellHardware: pocket(CAMPBELL_POS, 10, 1.2, 0.45, 18, 32),
     mcfallHardware: pocket(MCFALL_POS, 10, 1.2, 0.45, 18, 32),
     lawnBirds: g(LAWN_BIRDS_POS, 70, 0.7, 0.11),
@@ -159,6 +159,12 @@ export class Soundscape {
   /** Recorded ambience inputs (created with the graph, fed once the MP3 decodes). */
   private birdsInput: GainNode | null = null;
   private cricketsInput: GainNode | null = null;
+  private chatterInput: GainNode | null = null;
+  private saddleryInput: GainNode | null = null;
+  private bankInput: GainNode | null = null;
+  private woolworthInput: GainNode | null = null;
+  private woolworthLoaded = false;
+  private horseSnortPlaying = false;
 
   get enabled(): boolean {
     return this.on;
@@ -530,6 +536,12 @@ export class Soundscape {
       ['train', assetUrl('audio/steam-train-1925.mp3'), null],
       ['bells', assetUrl('audio/church-bells-1925.mp3'), null],
       ['radio', assetUrl('audio/moonlight-radio-1925.mp3'), this.radioInput],
+      ['chatter', assetUrl('audio/square-chatter-1925.mp3'), this.chatterInput],
+      ['saddlery', assetUrl('audio/saddlery-workshop-1925.mp3'), this.saddleryInput],
+      ['bank', assetUrl('audio/bank-office-1925.mp3'), this.bankInput],
+      ['woolworth', assetUrl('audio/woolworth-piano-1925.mp3'), this.woolworthInput],
+      ['wagon', assetUrl('audio/horse-wagon-1925.mp3'), null],
+      ['horseSnort', assetUrl('audio/horse-snort-1925.mp3'), null],
     ];
     await Promise.all(
       jobs.map(async ([key, url, input]) => {
@@ -539,6 +551,7 @@ export class Soundscape {
           const buf = await ctx.decodeAudioData(await res.arrayBuffer());
           this.buffers.set(key, buf);
           if (key === 'radio') this.radioLoaded = true;
+          if (key === 'woolworth') this.woolworthLoaded = true;
           if (input) {
             const src = ctx.createBufferSource();
             src.buffer = buf;
@@ -779,6 +792,10 @@ export class Soundscape {
     pianoIn.connect(body).connect(warm).connect(piano.gain);
     this.roomDecay(warm, 0.11, 0.32, 0.28);
     this.pianoBus = pianoIn;
+    const woolworthIn = ctx.createGain();
+    woolworthIn.gain.value = 0.85;
+    woolworthIn.connect(pianoIn);
+    this.woolworthInput = woolworthIn;
 
     // North Side: Moonlight Cafe (murmur, dish clatter, 1925 AM radio)
     const cafe = this.makeEmitter(MOONLIGHT_POS, 12, 1.1, 0.5, { near: 6500, far: 1800 });
@@ -866,16 +883,22 @@ export class Soundscape {
     trem.start();
     fbTone.connect(fb);
 
-    // North Side: First National Bank business life
-    const bank = this.makeEmitter(BANK_POS, 10, 1.2, 0.42, { near: 6000, far: 1800 });
+    // North Side: First National Bank business life (real mechanical typewriter field recording)
+    const bank = this.makeEmitter(BANK_POS, 16, 0.95, 0.28, { near: 6800, far: 2200 });
     this.pockets.bank = bank;
-    this.bankBus = bank.gain;
+    const bankIn = ctx.createGain();
+    bankIn.gain.value = 1;
+    bankIn.connect(bank.gain);
+    this.bankInput = bankIn;
 
-    // South Side: A. D. Jackson saddlery workshop + hitched horse
-    const sad = this.makeEmitter(SADDLERY_POS, 14, 1.0, 0.5, { near: 6500, far: 1800 });
+    // South Side: A. D. Jackson saddlery workshop + hitched horse (real field recordings)
+    const sad = this.makeEmitter(SADDLERY_POS, 22, 0.85, 0.32, { near: 7200, far: 2400 });
     this.pockets.saddlery = sad;
-    this.saddleryBus = sad.gain;
-    const horse = this.makeEmitter(SADDLERY_HORSE_POS, 16, 0.8, 0.5, { near: 5000, far: 1600 });
+    const sadIn = ctx.createGain();
+    sadIn.gain.value = 1;
+    sadIn.connect(sad.gain);
+    this.saddleryInput = sadIn;
+    const horse = this.makeEmitter(SADDLERY_HORSE_POS, 22, 0.75, 0.65, { near: 6200, far: 2000 });
     this.pockets.saddleryHorse = horse;
     this.saddleryHorseBus = horse.gain;
 
@@ -889,34 +912,15 @@ export class Soundscape {
     const birds = this.makeEmitter(LAWN_BIRDS_POS, 70, 0.7, 0.11, { near: 9000, far: 3500 });
     this.birdsInput = birds.gain;
 
-    // Daytime human bed: distant sidewalk chatter + courtyard murmur (fades out at dusk/evening)
+    // Outdoor town-square human chatter & footsteps (real field recording: square-chatter-1925.mp3)
     const human = ctx.createGain();
-    human.gain.value = 1;
-    human.connect(this.dayBed!);
+    human.gain.value = 0.22;
+    human.connect(this.exteriorLP!);
     this.humanBed = human;
-    const chat = this.loopNoise(this.noisePink!);
-    const cbp = ctx.createBiquadFilter();
-    cbp.type = 'bandpass';
-    cbp.frequency.value = 700;
-    cbp.Q.value = 0.7;
-    const clp = ctx.createBiquadFilter();
-    clp.type = 'lowpass';
-    clp.frequency.value = 1800;
-    const cg = ctx.createGain();
-    cg.gain.value = 0.05;
-    const cl1 = ctx.createOscillator();
-    cl1.frequency.value = 0.37;
-    const cl1d = ctx.createGain();
-    cl1d.gain.value = 0.025;
-    cl1.connect(cl1d).connect(cg.gain);
-    cl1.start();
-    const cl2 = ctx.createOscillator();
-    cl2.frequency.value = 3.1;
-    const cl2d = ctx.createGain();
-    cl2d.gain.value = 0.012;
-    cl2.connect(cl2d).connect(cg.gain);
-    cl2.start();
-    chat.connect(cbp).connect(clp).connect(cg).connect(human);
+    const chatterIn = ctx.createGain();
+    chatterIn.gain.value = 1;
+    chatterIn.connect(human);
+    this.chatterInput = chatterIn;
 
     // Courthouse interior: subtle ticking wall clock + quiet wood-hall air, only while inside
     const ib = ctx.createGain();
@@ -933,7 +937,7 @@ export class Soundscape {
     this.clockBus = ib;
 
     this.schedulePocketEvents();
-    this.scheduleWagon(30 + Math.random() * 20);
+    this.scheduleWagon(8 + Math.random() * 7);
     this.pianoNext = ctx.currentTime + 0.5;
     const pianoTimer = window.setInterval(() => this.pianoScheduler(), 180);
     this.timers.push(pianoTimer);
@@ -941,8 +945,6 @@ export class Soundscape {
 
   private pianoBus: GainNode | null = null;
   private cafeBus: GainNode | null = null;
-  private bankBus: GainNode | null = null;
-  private saddleryBus: GainNode | null = null;
   private saddleryHorseBus: GainNode | null = null;
   private clockBus: GainNode | null = null;
 
@@ -972,7 +974,7 @@ export class Soundscape {
   /** Period Tin Pan Alley / ragtime fox-trot phrases in F and B-flat, stride left hand. */
   private pianoScheduler(): void {
     const ctx = this.ctx;
-    if (!ctx || !this.on || ctx.state !== 'running' || !this.pianoBus) return;
+    if (!ctx || !this.on || ctx.state !== 'running' || !this.pianoBus || this.woolworthLoaded) return;
     const e = this.pockets.woolworthPiano;
     if (e && e.gain.gain.value < 0.0005) {
       this.pianoNext = Math.max(this.pianoNext, ctx.currentTime + 0.1);
@@ -1039,80 +1041,25 @@ export class Soundscape {
         this.noiseBurst(this.cafeBus, t, { dur: 0.03, freq: f, q: 3, gain: 0.05 });
       }
     }, 2.5, 6, 2);
-    // Bank: upstairs typewriter / adding-machine clacks and soft brass / coin-drawer sounds
-    loop(() => {
-      if (!this.pocketAudible('bank') || !this.bankBus) return;
-      const t0 = this.ctx!.currentTime + 0.03;
-      if (Math.random() < 0.7) {
-        const n = 4 + Math.floor(Math.random() * 7);
-        for (let i = 0; i < n; i++) {
-          const t = t0 + i * (0.09 + Math.random() * 0.07);
-          this.noiseBurst(this.bankBus, t, { dur: 0.025, freq: 2600 + Math.random() * 800, q: 2.2, gain: 0.16 });
-          this.tone(this.bankBus, t, { f0: 1900, f1: 1200, dur: 0.03, gain: 0.04 });
-        }
-        if (Math.random() < 0.4) {
-          const t = t0 + n * 0.14 + 0.1;
-          this.tone(this.bankBus, t, { f0: 2100, dur: 0.35, gain: 0.07 }); // carriage bell
-        }
-      } else {
-        // coin drawer: wooden slide + brass/coin jingle
-        this.noiseBurst(this.bankBus, t0, { dur: 0.22, freq: 500, q: 1.0, gain: 0.12, pink: true });
-        for (let i = 0; i < 5; i++) {
-          const t = t0 + 0.18 + Math.random() * 0.25;
-          this.tone(this.bankBus, t, { f0: 3800 + Math.random() * 2500, dur: 0.09, gain: 0.025 });
-        }
-      }
-    }, 3, 7, 3);
-    // Saddlery workshop: mallet taps, brass buckle clinks, leather creaks
-    loop(() => {
-      if (!this.pocketAudible('saddlery') || !this.saddleryBus) return;
-      const t0 = this.ctx!.currentTime + 0.03;
-      const r = Math.random();
-      if (r < 0.45) {
-        const n = 2 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < n; i++) {
-          const t = t0 + i * (0.28 + Math.random() * 0.1);
-          this.tone(this.saddleryBus, t, { f0: 210, f1: 120, dur: 0.09, gain: 0.22 });
-          this.noiseBurst(this.saddleryBus, t, { dur: 0.05, freq: 700, q: 1.1, gain: 0.18, pink: true });
-        }
-      } else if (r < 0.75) {
-        for (let i = 0; i < 3; i++) {
-          const t = t0 + Math.random() * 0.4;
-          const f = 3200 + Math.random() * 1800;
-          this.tone(this.saddleryBus, t, { f0: f, dur: 0.22, gain: 0.035 });
-          this.tone(this.saddleryBus, t, { f0: f * 1.37, dur: 0.14, gain: 0.018 });
-        }
-      } else {
-        // leather creak: slow stick-slip pulses
-        const n = 5 + Math.floor(Math.random() * 5);
-        for (let i = 0; i < n; i++) {
-          const t = t0 + i * 0.06;
-          this.noiseBurst(this.saddleryBus, t, { dur: 0.035, freq: 900 + i * 60, q: 4, gain: 0.07 });
-        }
-      }
-    }, 2.2, 5.5, 1.5);
-    // Hitched horse: gentle snort, harness jingle, hoof stamp on brick
+    // Hitched horse at A. D. Jackson Saddlery: real horse snort/whinny field recording
     loop(() => {
       const e = this.pockets.saddleryHorse;
-      if (!e || e.gain.gain.value < 0.0008 || this.lastInside || !this.saddleryHorseBus) return;
-      const t0 = this.ctx!.currentTime + 0.03;
-      const r = Math.random();
-      if (r < 0.34) {
-        // snort: breathy noise with flutter
-        for (let i = 0; i < 6; i++) {
-          this.noiseBurst(this.saddleryHorseBus, t0 + i * 0.045, { dur: 0.04, freq: 380 + Math.random() * 200, q: 1.4, gain: 0.16, pink: true });
-        }
-      } else if (r < 0.67) {
-        for (let i = 0; i < 4; i++) {
-          const t = t0 + Math.random() * 0.35;
-          const f = 4200 + Math.random() * 2200;
-          this.tone(this.saddleryHorseBus, t, { f0: f, dur: 0.18, gain: 0.03 });
-        }
-      } else {
-        this.hoofOnBrick(this.saddleryHorseBus, t0, 0.5);
-        if (Math.random() < 0.5) this.hoofOnBrick(this.saddleryHorseBus, t0 + 0.24, 0.4);
-      }
-    }, 4, 9, 4);
+      if (!e || e.gain.gain.value < 0.002 || this.lastInside || !this.saddleryHorseBus || this.horseSnortPlaying) return;
+      const buf = this.buffers.get('horseSnort');
+      if (!buf || !this.ctx) return;
+      this.horseSnortPlaying = true;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = 0.94 + Math.random() * 0.12;
+      src.connect(this.saddleryHorseBus);
+      src.start(this.ctx.currentTime + 0.03);
+      src.onended = () => {
+        this.horseSnortPlaying = false;
+      };
+      window.setTimeout(() => {
+        this.horseSnortPlaying = false;
+      }, (buf.duration + 1.5) * 1000);
+    }, 7, 14, 2.5);
     // Hardware stores & open storefronts: brass shop-door bell or light hardware clink
     for (const key of ['campbellHardware', 'mcfallHardware']) {
       loop(() => {
@@ -1136,16 +1083,7 @@ export class Soundscape {
         }
       }, 9, 20, 5 + Math.random() * 6);
     }
-    // Daytime footsteps on brick + occasional courtyard murmur accents
-    loop(() => {
-      if (!this.humanBed || this.lastInside) return;
-      const t0 = this.ctx!.currentTime + 0.03;
-      const n = 3 + Math.floor(Math.random() * 4);
-      for (let i = 0; i < n; i++) {
-        const t = t0 + i * (0.42 + Math.random() * 0.1);
-        this.noiseBurst(this.humanBed, t, { dur: 0.05, freq: 1100 + Math.random() * 500, q: 1.3, gain: 0.05, pink: true });
-      }
-    }, 6, 13, 5);
+    // Town-square chatter & footsteps are now supplied by real field recording (square-chatter-1925.mp3).
     // Courthouse interior wall clock tick
     loop(() => {
       if (!this.clockBus || !this.lastInside) return;
@@ -1155,59 +1093,39 @@ export class Soundscape {
     }, 1.0, 1.0, 0.6);
   }
 
-  private hoofOnBrick(dest: AudioNode, t: number, amp: number): void {
-    this.noiseBurst(dest, t, { dur: 0.07, freq: 1000 + Math.random() * 400, q: 1.5, gain: 0.5 * amp });
-    this.tone(dest, t, { f0: 170, f1: 80, dur: 0.08, gain: 0.35 * amp });
-  }
-
   private scheduleWagon(first: number): void {
     const run = () =>
       this.later(
         () => this.playWagon(),
         first,
-        () => this.scheduleWagon(45 + Math.random() * 30),
+        () => this.scheduleWagon(20 + Math.random() * 15),
       );
     run();
   }
 
-  /** Distant horse-and-wagon passing along a side street: clopping on brick + wheel rumble, panned across. */
+  /** Horse-and-wagon passing along a Square perimeter street: real hooves on brick, panned across. */
   private playWagon(): void {
     const ctx = this.ctx!;
+    const buf = this.buffers.get('wagon');
+    if (!buf) return;
     const streets = [
-      { x: -300, z: 8 },
-      { x: 300, z: 6 },
-      { x: 0, z: -290 },
-      { x: 0, z: 300 },
+      { x: -125, z: 8 },
+      { x: 125, z: 6 },
+      { x: 0, z: -125 },
+      { x: 0, z: 125 },
     ];
     const s = streets[Math.floor(Math.random() * streets.length)];
-    const e = this.makeEmitter({ x: s.x, y: 3, z: s.z }, 120, 0.7, 0.5, { near: 1800, far: 700 });
-    const dur = 11;
+    const e = this.makeEmitter({ x: s.x, y: 3, z: s.z }, 165, 0.45, 0.68, { near: 5800, far: 2200 });
+    const dur = buf.duration;
     const t0 = ctx.currentTime + 0.05;
     const along = Math.abs(s.x) > 1; // anchored east/west: street runs along z
     const dir = Math.random() < 0.5 ? 1 : -1;
     this.wagonPath = { e, t0, dur, along, dir, sx: s.x, sz: s.z };
-    const steps = 26;
-    for (let i = 0; i < steps; i++) {
-      const t = t0 + (i * dur) / steps;
-      const k = i / (steps - 1);
-      const env = Math.sin(Math.PI * k) * 0.8 + 0.2;
-      this.hoofOnBrick(e.gain, t, 0.32 * env);
-      this.hoofOnBrick(e.gain, t + 0.13, 0.24 * env);
-      if (i % 4 === 0) this.tone(e.gain, t + 0.05, { f0: 5000 + Math.random() * 800, dur: 0.12, gain: 0.012 * env });
-    }
-    const rumble = ctx.createBufferSource();
-    rumble.buffer = this.noisePink;
-    rumble.loop = true;
-    const rlp = ctx.createBiquadFilter();
-    rlp.type = 'lowpass';
-    rlp.frequency.value = 220;
-    const rg = ctx.createGain();
-    rg.gain.setValueAtTime(0.0001, t0);
-    rg.gain.exponentialRampToValueAtTime(0.25, t0 + dur * 0.5);
-    rg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    rumble.connect(rlp).connect(rg).connect(e.gain);
-    rumble.start(t0);
-    rumble.stop(t0 + dur + 0.1);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(e.gain);
+    src.start(t0);
+    src.onended = () => this.dropEmitter(e);
     window.setTimeout(() => this.dropEmitter(e), (dur + 2) * 1000);
   }
 
@@ -1236,6 +1154,10 @@ export class Soundscape {
     const evening = f.tod === 'evening';
     this.dayBed!.gain.setTargetAtTime(evening ? 0 : f.tod === 'golden' ? 0.85 : 1, now, 0.8);
     this.eveningBed!.gain.setTargetAtTime(evening ? 1 : 0, now, 0.8);
+    if (this.humanBed) {
+      const chatterTarget = f.inside ? 0 : evening ? 0.05 : f.tod === 'golden' ? 0.17 : 0.22;
+      this.humanBed.gain.setTargetAtTime(chatterTarget, now, 0.6);
+    }
     if (this.capitolLevel && this.capitolEmitter) {
       this.capitolEmitter.maxGain = evening ? 0.8 : 0.58;
     }
@@ -1262,9 +1184,9 @@ export class Soundscape {
     const pocketDuck: Array<[Emitter | undefined, number, number]> = [
       [this.pockets.woolworthPiano, zones.woolworthPiano, 0.42],
       [this.pockets.moonlightCafe, zones.moonlightCafe, 0.5],
-      [this.pockets.bank, zones.bank, 0.42],
-      [this.pockets.saddlery, zones.saddlery, 0.5],
-      [this.pockets.saddleryHorse, zones.saddleryHorse, 0.5],
+      [this.pockets.bank, zones.bank, 0.28],
+      [this.pockets.saddlery, zones.saddlery, 0.32],
+      [this.pockets.saddleryHorse, zones.saddleryHorse, 0.65],
       [this.pockets.campbellHardware, zones.campbellHardware, 0.45],
       [this.pockets.mcfallHardware, zones.mcfallHardware, 0.45],
     ];

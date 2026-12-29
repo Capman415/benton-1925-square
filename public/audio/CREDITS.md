@@ -127,3 +127,62 @@ for distance, blended with a subtle open-air distance reverb (short reflections 
 brick fronts plus a soft decaying tail), loudness normalized to about -20 LUFS, and faded
 out gently at the end. Played once about 13-17 s after sound is turned on, then every
 ~75-110 s, positioned at the First Baptist Church on South Main.
+
+## Field recordings & 1922 piano upgrade (added December 2026)
+
+All six clips below are mono 44.1 kHz, 56 kbps MP3s encoded with `ffmpeg` (high-pass
+filtered, loudness-normalized, with smooth fade-in/fade-out edges for click-free playback).
+
+### `horse-wagon-1925.mp3` — passing horse-and-wagon hooves on stone/brick (18.1 s, mono 56 kbps)
+
+| Field | Detail |
+| --- | --- |
+| Title | "Catedral de Sevilla, Plaza Virgen de los Reyes, Sevilla, Spain - Hooves & Voices: Outside Sevilla Cathedral" |
+| Recordist | Tiago CarvE (aporee ::: maps) |
+| License | Public Domain Mark 1.0 (<https://creativecommons.org/publicdomain/mark/1.0/>) |
+| Source | <https://archive.org/details/aporee_69071_80144> |
+
+### `horse-snort-1925.mp3` — hitched horse whinny & snort at A. D. Jackson Saddlery (7.5 s, mono 56 kbps)
+
+| Field | Detail |
+| --- | --- |
+| Title | "Horse Sound Effects" (`053889_horse_neighingwav-40655.mp3`) |
+| Creator | cl0udn0te (Internet Archive) |
+| License | CC0 1.0 Universal (<https://creativecommons.org/publicdomain/zero/1.0/>) |
+| Source | <https://archive.org/details/horse-sound-effects> |
+
+### `square-chatter-1925.mp3` — outdoor town-square pedestrian chatter & footsteps (25.1 s seamless loop, mono 56 kbps)
+
+| Field | Detail |
+| --- | --- |
+| Title | "San Michele Church, Pavia, Italy - 01- October, Sunday 3PM- Sunny, 20C, crowded with tourists" |
+| Recordist | Giovanni Raciti (aporee ::: maps) |
+| License | Public Domain Mark 1.0 (<https://creativecommons.org/publicdomain/mark/1.0/>) |
+| Source | <https://archive.org/details/aporee_15086_17599> |
+
+### `saddlery-workshop-1925.mp3` — hammering & hand-sawing workshop at A. D. Jackson Saddlery (22.0 s loop, mono 56 kbps)
+
+| Field | Detail |
+| --- | --- |
+| Title | "riverside promenade, Srem, Poland - garden works" |
+| Recordist | maciej janasik (aporee ::: maps) |
+| License | Public Domain Mark 1.0 (<https://creativecommons.org/publicdomain/mark/1.0/>) |
+| Source | <https://archive.org/details/aporee_66863_77342> |
+
+### `bank-office-1925.mp3` — vintage mechanical typewriter at First National Bank (20.0 s loop, mono 56 kbps)
+
+| Field | Detail |
+| --- | --- |
+| Title | "103 N Fahm St, Savannah, GA 31401, USA - The Baxly pool lounge Typewriter" |
+| Recordist | jpilar20 (aporee ::: maps) |
+| License | Public Domain Mark 1.0 (<https://creativecommons.org/publicdomain/mark/1.0/>) |
+| Source | <https://archive.org/details/aporee_65525_75683> |
+
+### `woolworth-piano-1925.mp3` — 1922 upright ragtime piano at F. W. Woolworth Co. (25.1 s loop, mono 56 kbps)
+
+| Field | Detail |
+| --- | --- |
+| Title | **Coaxing the Piano** (recorded December 7, 1922) |
+| Performer / Composer | Frank Westphal (piano), composed by Zez Confrey |
+| License | Public Domain Mark 1.0 (<https://creativecommons.org/publicdomain/mark/1.0/>) |
+| Source | <https://archive.org/details/loc-jukebox-669590-coaxing-the-piano> |
