@@ -1,5 +1,4 @@
 import { LAYOUT } from './layout';
-import { CAVALLI_STORE } from './cavalliStore';
 export type HatStyle = 'homburg' | 'boater' | 'fedora' | 'cap' | 'cloche' | 'sodacap' | 'ushercap' | 'none';
 
 export type NpcGender = 'male' | 'female';
@@ -390,11 +389,11 @@ export const NPCS: NpcSpec[] = [
     portrait: 'portraits/august-cavalli.webp',
     portraitKind: 'archival',
     name: 'August Cavalli',
-    role: 'Cavalli’s Grocery · 621 S. Wilson St., Boneyard Woods',
-    x: 27.5,
-    z: 304.65,
-    y: CAVALLI_STORE.sidewalkY,
-    yaw: -Math.PI / 2,
+    role: 'Strolling the Square with Netta · In town for supplies',
+    x: 60,
+    z: 161.0,
+    y: 0.5,
+    yaw: Math.PI / 2,
     coat: 0xe4dcc8,
     pants: 0xcfc6ae,
     hat: 'cap',
@@ -408,11 +407,11 @@ export const NPCS: NpcSpec[] = [
     portrait: 'portraits/netta-cavalli.webp',
     portraitKind: 'archival',
     name: 'Netta Cavalli',
-    role: 'Cavalli’s Grocery · 621 S. Wilson St., Boneyard Woods',
-    x: 27.8,
-    z: 312.1,
-    y: CAVALLI_STORE.sidewalkY,
-    yaw: -Math.PI / 2,
+    role: 'Strolling the Square with August · In town for supplies',
+    x: 60,
+    z: 163.6,
+    y: 0.5,
+    yaw: Math.PI / 2,
     coat: 0xb9a58a,
     hat: 'none',
     dress: true,

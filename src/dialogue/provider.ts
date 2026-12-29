@@ -1003,36 +1003,37 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   august_cavalli: {
     root: {
       id: 'root',
-      text: 'Buon giorno! August Cavalli. Netta and I keep Cavalli’s Grocery out on South Wilson Street, in the Boneyard Woods. We came into town to the Square today to do our buying. What can I tell you?',
+      text: 'Buon giorno! August Cavalli. Netta and I came into the Square today to do our buying—flour, coffee, a few things for the house. We like to take our time and walk the sidewalks together. What can I tell you?',
       choices: [
-        { label: 'Tell me about your store', nextId: 'store' },
-        { label: 'Where are you from?', nextId: 'italy' },
-        { label: 'Who comes to your store?', nextId: 'neighbors' },
+        { label: 'What are you shopping for?', nextId: 'supplies' },
+        { label: 'How do you two like Benton?', nextId: 'benton' },
+        { label: 'What’s the talk around the Square?', nextId: 'gossip' },
       ],
     },
-    store: {
-      id: 'store',
-      text: 'We bought the ground at 621 South Wilson Street in 1923, in what they call the Cavalli Addition, out in the Boneyard Woods. Ours was the first business in that neighborhood to have a telephone, so folks come by when they need to get word to someone.',
+    supplies: {
+      id: 'supplies',
+      text: 'Coffee and sugar from the grocers, a few things from the hardware, and Netta wants to look at the dry goods. Saturday brings half the county to the Square, so we come early and stroll before the sidewalks get crowded.',
       choices: [
-        { label: 'Who comes to your store?', nextId: 'neighbors' },
-        { label: 'Where are you from?', nextId: 'italy' },
+        { label: 'How do you two like Benton?', nextId: 'benton' },
+        { label: 'What’s the talk around the Square?', nextId: 'gossip' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
-    italy: {
-      id: 'italy',
-      text: 'I was born in Parma, in Italy, in 1888, and Netta was born eleven years later in Cuggioni. We both came to America young, and we met and married here in Franklin County. We have two boys, Nick and George.',
+    benton: {
+      id: 'benton',
+      text: 'I was born in Parma, in Italy, in 1888, and Netta was born eleven years later in Cuggioni. We both came to America young, and we met and married here in Franklin County. We have two boys, Nick and George. Benton has been good to us, and Netta is my best friend as well as my wife.',
       choices: [
-        { label: 'Tell me about your store', nextId: 'store' },
+        { label: 'What are you shopping for?', nextId: 'supplies' },
+        { label: 'What’s the talk around the Square?', nextId: 'gossip' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
-    neighbors: {
-      id: 'neighbors',
-      text: 'Mostly the families who came to work the Franklin County coal fields and settled out our way. The miners stop in after their shift. And Dr. Vise comes by on his calls, tying his horse and buggy to the store post—when folks see the doctor’s rig there, word spreads that he’s on call.',
+    gossip: {
+      id: 'gossip',
+      text: 'Everybody is talking about the Capitol Theatre and its pictures, and the Hudson Hotel over on the northeast corner. Netta heard the Baptist church down South Main is still the pride of the town since they finished it in ’22. And of course folks always have something to say about the county business at the Courthouse.',
       choices: [
-        { label: 'Tell me about your store', nextId: 'store' },
-        { label: 'Where are you from?', nextId: 'italy' },
+        { label: 'What are you shopping for?', nextId: 'supplies' },
+        { label: 'How do you two like Benton?', nextId: 'benton' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
@@ -1040,25 +1041,37 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   netta_cavalli: {
     root: {
       id: 'root',
-      text: 'Hello, and welcome. I’m Netta Cavalli. August and I run the grocery out on South Wilson Street. It’s a fine day to be on the Square, isn’t it?',
+      text: 'Hello, and welcome! I’m Netta Cavalli. August and I are spending the day on the Square, picking up supplies and visiting with friends. It’s a fine day for a stroll together, isn’t it?',
       choices: [
-        { label: 'What is the Boneyard Woods like?', nextId: 'woods' },
-        { label: 'Is your store a gathering place?', nextId: 'gather' },
+        { label: 'What brings you to the Square?', nextId: 'supplies' },
+        { label: 'Tell me about you and August.', nextId: 'together' },
+        { label: 'Any news around town?', nextId: 'gossip' },
       ],
     },
-    woods: {
-      id: 'woods',
-      text: 'It’s a new neighborhood, settled mostly by people who came to Franklin County for the coal fields. We opened our store there in 1923, and it has been busy ever since.',
+    supplies: {
+      id: 'supplies',
+      text: 'We have a list—thread and cloth, a sack of flour, and something sweet for the boys. I like to stop at the windows and see what’s new. August pretends to be patient, but he always ends up looking too.',
       choices: [
-        { label: 'Is your store a gathering place?', nextId: 'gather' },
+        { label: 'Tell me about you and August.', nextId: 'together' },
+        { label: 'Any news around town?', nextId: 'gossip' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },
-    gather: {
-      id: 'gather',
-      text: 'Oh yes. Neighbors stop to talk, the miners trade there after shift, and with the telephone folks can get word out when they need to. A little store can be the heart of a neighborhood.',
+    together: {
+      id: 'together',
+      text: 'We met here in Franklin County, both of us far from Italy, and we have been side by side ever since. Our boys, Nick and George, keep us busy. A walk around the Square together is our favorite part of coming to town.',
       choices: [
-        { label: 'What is the Boneyard Woods like?', nextId: 'woods' },
+        { label: 'What brings you to the Square?', nextId: 'supplies' },
+        { label: 'Any news around town?', nextId: 'gossip' },
+        { label: 'Back to other topics', nextId: 'root' },
+      ],
+    },
+    gossip: {
+      id: 'gossip',
+      text: 'Oh, the Square is full of news. The ladies say Woolworth’s has lovely new things on the counters, and everyone is talking about the pictures at the Capitol Theatre. And have you seen the new First Baptist Church down South Main? Those limestone columns are beautiful.',
+      choices: [
+        { label: 'What brings you to the Square?', nextId: 'supplies' },
+        { label: 'Tell me about you and August.', nextId: 'together' },
         { label: 'Back to other topics', nextId: 'root' },
       ],
     },

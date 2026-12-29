@@ -57,7 +57,6 @@ import {
 } from './people';
 import { buildSkyAndHorizon, type SkyHorizon } from './skyAndHorizon';
 import { enableOutdoorLife, npcStreetDirection } from './npcLife';
-import { buildCavalliStore } from './cavalliStore';
 import {
   applyEnvironment,
   applyTimeOfDay,
@@ -121,7 +120,6 @@ export class World {
 
     this.southMain = buildSouthMainArchitecture(this.bank);
     this.scene.add(this.southMain.group);
-    this.scene.add(buildCavalliStore(this.bank));
 
     this.sidewalkProps = buildSidewalkProps(this.bank);
     this.scene.add(this.sidewalkProps.group);

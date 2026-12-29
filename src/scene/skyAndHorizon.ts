@@ -1,4 +1,3 @@
-import { CAVALLI_STORE } from '../data/cavalliStore';
 import * as THREE from 'three';
 import { LAYOUT } from '../data/layout';
 import type { TextureBank } from './textures';
@@ -1290,10 +1289,11 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
         { s0: 408, s1: 444, depth: 40, stories: 1, h: 15, material: 'frame', color: 0xd4ccb2, awning: false },
         { s0: 446, s1: 482, depth: 52, stories: 1, h: 15, material: 'frame', color: 0xdfd8c3, sign: 'GARAGE', awning: false },
       ],
-      // East side of S. Main (x = 25.6): 104-108 Tin Shop -> Cavalli Grocery (291.84..327.07) -> 114-118 brick -> E. Church -> 200-220B -> Christian Church
+      // East side of S. Main (x = 25.6): 104-108 Tin Shop -> 110-112 2-story brick warehouse -> 114-118 brick -> E. Church -> 200-220B -> Christian Church
       pos: [
         { s0: 250, s1: 291, depth: 64, stories: 2, h: 26, material: 'brick', color: 0x7a3a2c, sign: 'TIN SHOP', awning: true },
-        // z = 291.84..327.07 reserved for CAVALLI_STORE
+        // Sept. 1925 Sanborn: 110-112 S. Main, 2-story brick "WARE HO." between the Tin Shop and 114-118.
+        { s0: 291, s1: 328, depth: 52, stories: 2, h: 25, material: 'brick', color: 0x74372a, sign: 'WAREHOUSE', awning: false },
         { s0: 328, s1: 372, depth: 80, stories: 2, h: 28, material: 'brick', color: 0x6b3328, awning: false },
         // E. Church St. (372..422)
         { s0: 426, s1: 454, depth: 24, stories: 1, h: 12, material: 'brick', color: 0x74402f, awning: false, setback: 10 },
@@ -1413,8 +1413,7 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     // distant streetlamps and parked 1920s cars
     const lampAcross = cor.aMax - 2.2;
     for (let k = 0; k < 3; k++) {
-      // Keep the lamp at the end of Cavalli's storefront, clear of its sign and owners.
-      const ls = d === 'S' && k === 0 ? CAVALLI_STORE.southZ - 0.8 : bs + sg * (40 + k * 120);
+      const ls = bs + sg * (40 + k * 120);
       const [lx, lz] = toWorld(d, ls, lampAcross);
       distantLamp(lx, lz);
     }

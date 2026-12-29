@@ -1,7 +1,6 @@
 import { BUILDINGS } from '../data/buildings';
 import { COURTHOUSE_OUTLINE, LAYOUT } from '../data/layout';
 import { hitsCourthouseStairs } from '../data/courthouseStairs';
-import { CAVALLI_STORE } from '../data/cavalliStore';
 
 const RADIUS = 1.7;
 
@@ -40,10 +39,8 @@ function hitsBuilding(x: number, z: number): boolean {
       return true;
     }
   }
-  if (
-    x > CAVALLI_STORE.frontX - RADIUS && x < CAVALLI_STORE.backX + RADIUS &&
-    z > CAVALLI_STORE.northZ - RADIUS && z < CAVALLI_STORE.southZ + RADIUS
-  ) return true;
+  // East side of S. Main corridor frontage (Sept. 1925 Sanborn blocks incl. 110-112 warehouse), solid at the building line.
+  if (x > 25.6 - RADIUS * 0.35 && x < 110 && z > 246 && z < 374) return true;
   // Keep visitors on the Capitol Theatre sidewalk and out of any rear service pockets.
   if (x > 159.5 && x < 255 && z > 174.2 && z < 255) return true;
   // 807 Public Square long South Main wing extension (z = 246..295) & 1922 First Baptist Church (z = 307..384)

@@ -6,6 +6,9 @@ import type { AgentPos, BuiltNpc, SkeletalRig } from './people';
 type Point = readonly [number, number];
 type Route = readonly [Point, Point];
 
+/** Square store-owner who sweeps the sidewalk with the wooden broom. */
+export const SWEEPER_ID = 'campbell';
+
 /**
  * Disjoint local routes for outdoor dialogue NPCs. Enabled only by the outdoor World,
  * so interior characters (including the daytime Sheriff) remain at their posts.
@@ -29,8 +32,6 @@ export const OUTDOOR_ROUTES: Readonly<Record<string, Route>> = {
   campbell: [[157.5, 139], [157.5, 144]],
   webster: [[-158.6, -131], [-158.6, -126]],
   birger: [[-46, 163.5], [-41, 163.5]],
-  august_cavalli: [[27.5, 302.5], [27.5, 306.8]],
-  netta_cavalli: [[27.8, 311.5], [27.8, 312.7]],
   vise: [[43.5, -149.8], [48.5, -149.8]],
   seeber: [[59.5, -149.8], [64.5, -149.8]],
   browning: [[-158, -58], [-158, -54.5]],
@@ -314,7 +315,7 @@ function findBone(root: THREE.Object3D, suffix: string): THREE.Object3D | undefi
 
 function makeBroom(): BroomRig {
   const group = new THREE.Group();
-  group.name = 'netta-cavalli-wooden-broom';
+  group.name = 'storefront-wooden-broom';
 
   const wood = new THREE.MeshStandardMaterial({ color: 0x9a6335, roughness: 0.62 });
   const woodDark = new THREE.MeshStandardMaterial({ color: 0x704522, roughness: 0.7 });
@@ -463,12 +464,302 @@ function makeBroom(): BroomRig {
   return { group, contacts };
 }
 
+
+// ---------------------------------------------------------------------------
+// August & Netta Cavalli: a married couple strolling the Square sidewalks together.
+// They share one arc-length clock along a storefront-sidewalk route, so they stay
+// side-by-side (~2.6 ft apart), turn together, and pause together.
+// Route: South Side -> SE corner -> East Side -> NE corner -> North Side (east of
+// N. Main), then back the same way, around the NW/SW corners and up the West Side,
+// then back. The North Main roadway opening has no raised sidewalk, so the couple
+// turns back at its edges instead of stepping down into the street.
+// ---------------------------------------------------------------------------
+const COUPLE_PATH: ReadonlyArray<Point> = [
+  [-143, 161.4],
+  [143, 161.4],
+  [150.5, 159.6],
+  [155.3, 153.5],
+  [155.3, -137],
+  [153.2, -144.6],
+  [146.5, -148.2],
+  [30.4, -148.2],
+  [146.5, -148.2],
+  [153.2, -144.6],
+  [155.3, -137],
+  [155.3, 153.5],
+  [150.5, 159.6],
+  [143, 161.4],
+  [-143, 161.4],
+  [-150.5, 159.6],
+  [-155.5, 153.5],
+  [-155.5, -137],
+  [-153.2, -144.6],
+  [-146.5, -148.2],
+  [-30.4, -148.2],
+];
+const COUPLE_HALF_GAP = 1.3; // ft, so the pair walks ~2.6 ft apart
+const COUPLE_SPEED = 2.55;
+
+interface CoupleState {
+  s: number;
+  dir: 1 | -1;
+  speed: number;
+  pause: number;
+  pauseLook: number;
+  nextPauseS: number;
+  travelled: number;
+  pauseCount: number;
+  blockedFor: number;
+  hardBlocked: boolean;
+  augustTalking: boolean;
+  nettaTalking: boolean;
+  cum: number[];
+  total: number;
+}
+
+const coupleCum: number[] = [0];
+for (let i = 1; i < COUPLE_PATH.length; i++) {
+  const [ax, az] = COUPLE_PATH[i - 1];
+  const [bx, bz] = COUPLE_PATH[i];
+  coupleCum.push(coupleCum[i - 1] + Math.hypot(bx - ax, bz - az));
+}
+
+const couple: CoupleState = {
+  // Start on the South Side sidewalk, strolling east.
+  s: 200,
+  dir: 1,
+  speed: 0,
+  pause: 2.5,
+  pauseLook: 0,
+  nextPauseS: 34,
+  travelled: 0,
+  pauseCount: 0,
+  blockedFor: 0,
+  hardBlocked: false,
+  augustTalking: false,
+  nettaTalking: false,
+  cum: coupleCum,
+  total: coupleCum[coupleCum.length - 1],
+};
+
+function coupleSample(s: number): { x: number; z: number; tx: number; tz: number } {
+  const c = couple.cum;
+  const clamped = THREE.MathUtils.clamp(s, 0, couple.total);
+  let i = 1;
+  while (i < c.length - 1 && c[i] < clamped) i++;
+  const [ax, az] = COUPLE_PATH[i - 1];
+  const [bx, bz] = COUPLE_PATH[i];
+  const len = Math.max(1e-6, c[i] - c[i - 1]);
+  const t = (clamped - c[i - 1]) / len;
+  return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, tx: (bx - ax) / len, tz: (bz - az) / len };
+}
+
+/** Smoothed tangent so the pair swings around corners together instead of snapping. */
+function coupleTangent(s: number): Point {
+  const a = coupleSample(s - 2.2);
+  const b = coupleSample(s + 2.2);
+  let tx = a.tx + b.tx;
+  let tz = a.tz + b.tz;
+  const l = Math.hypot(tx, tz);
+  if (l < 1e-4) {
+    const m = coupleSample(s);
+    tx = m.tx * couple.dir;
+    tz = m.tz * couple.dir;
+    return [tx, tz];
+  }
+  return [tx / l, tz / l];
+}
+
+function coupleWindowYaw(x: number, z: number, seed: number): number {
+  const jitter = (hash01(seed, 700 + couple.pauseCount * 5) - 0.5) * 0.4;
+  if (hash01(seed, 701 + couple.pauseCount * 5) < 0.3) return Math.atan2(-x, -z) + jitter;
+  if (z > 125) return jitter;
+  if (z < -115) return Math.PI + jitter;
+  if (x < -120) return -Math.PI / 2 + jitter;
+  if (x > 120) return Math.PI / 2 + jitter;
+  return Math.atan2(-x, -z) + jitter;
+}
+
+function isCouple(id: string): boolean {
+  return id === 'august_cavalli' || id === 'netta_cavalli';
+}
+
+function placeCoupleMember(npc: BuiltNpc, side: 1 | -1): void {
+  const p = coupleSample(couple.s);
+  const [tx, tz] = coupleTangent(couple.s);
+  // Left normal of the path tangent; offsets are tied to the path, not travel direction,
+  // so the pair keeps the same sides when they turn back.
+  const nx = -tz;
+  const nz = tx;
+  npc.x = p.x + nx * COUPLE_HALF_GAP * side;
+  npc.z = p.z + nz * COUPLE_HALF_GAP * side;
+  npc.group.position.x = npc.x;
+  npc.group.position.z = npc.z;
+}
+
+function enableCouple(npc: BuiltNpc): void {
+  const pose = createIdlePoseState('npc:' + npc.spec.id);
+  const life: LifeState = {
+    route: [COUPLE_PATH[0], COUPLE_PATH[1]],
+    targetT: 0,
+    speed: 0,
+    maxSpeed: COUPLE_SPEED,
+    pause: couple.pause,
+    pauseDuration: couple.pause,
+    restYawOffset: 0,
+    dwellYawOffset: 0,
+    cycle: 0,
+    seed: pose.seed,
+    talking: false,
+    conversing: false,
+    time: pose.time,
+    sweepPhase: 0,
+    sweepWeight: 0,
+    sweepCycle: 0,
+    broom: null,
+    pose,
+  };
+  npc.life = life;
+  const side: 1 | -1 = npc.spec.id === 'august_cavalli' ? 1 : -1;
+  placeCoupleMember(npc, side);
+  const [tx, tz] = coupleTangent(couple.s);
+  npc.yaw = Math.atan2(tx, tz);
+  npc.group.rotation.y = npc.yaw;
+  npc.rig.beforePose = () => restoreIdlePose(life.pose);
+  npc.rig.afterPose = () => applyNpcPose(npc, life);
+}
+
+function updateCouple(
+  npc: BuiltNpc,
+  dt: number,
+  px: number,
+  pz: number,
+  isTalking: boolean,
+  agents: readonly AgentPos[],
+  tick: TickRig,
+): void {
+  const life = npc.life!;
+  life.time += dt;
+  const isAugust = npc.spec.id === 'august_cavalli';
+  if (isAugust) couple.augustTalking = isTalking;
+  else couple.nettaTalking = isTalking;
+  const held = couple.augustTalking || couple.nettaTalking;
+
+  // Only August advances the shared clock; Netta follows the same sample.
+  if (isAugust) {
+    if (held) {
+      couple.speed = Math.max(0, couple.speed - 9 * dt);
+    } else if (couple.pause > 0) {
+      couple.pause -= dt;
+      couple.speed = Math.max(0, couple.speed - 6 * dt);
+    } else {
+      couple.speed = Math.min(COUPLE_SPEED, couple.speed + 2.2 * dt);
+    }
+    let step = couple.speed * dt * couple.dir;
+    // Slow through the turn-back points at either end.
+    const endDist = couple.dir > 0 ? couple.total - couple.s : couple.s;
+    if (endDist < 5) step *= Math.max(0.35, endDist / 5);
+    let blocked = false;
+    couple.hardBlocked = false;
+    const ns = couple.s + step;
+    const probe = coupleSample(ns);
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
+      if (a.id === 'npc:august_cavalli' || a.id === 'npc:netta_cavalli') continue;
+      // Block only when someone is close to either partner and ahead of the pair.
+      const dA = Math.hypot(a.x - probe.x, a.z - probe.z);
+      if (dA < 4.5) {
+        const ahead = (a.x - probe.x) * probe.tx * couple.dir + (a.z - probe.z) * probe.tz * couple.dir;
+        const nearMember = Math.min(
+          Math.hypot(a.x - (probe.x - probe.tz * COUPLE_HALF_GAP), a.z - (probe.z + probe.tx * COUPLE_HALF_GAP)),
+          Math.hypot(a.x - (probe.x + probe.tz * COUPLE_HALF_GAP), a.z - (probe.z - probe.tx * COUPLE_HALF_GAP)),
+        );
+        if (ahead > -0.6 && nearMember < 1.75) blocked = true;
+        if (ahead > -0.6 && nearMember < 1.05) couple.hardBlocked = true;
+      }
+    }
+    if (Math.hypot(px - probe.x, pz - probe.z) < 2.2) {
+      blocked = true;
+      couple.hardBlocked = true;
+    }
+    // Yield briefly, but never freeze forever behind someone lingering beside the lane.
+    couple.blockedFor = blocked && !held ? couple.blockedFor + dt : 0;
+    if (blocked && !held && (couple.blockedFor < 2.5 || couple.hardBlocked)) {
+      couple.speed = 0;
+      step = 0;
+    }
+    if (!held && couple.pause <= 0) {
+      couple.s = THREE.MathUtils.clamp(couple.s + step, 0, couple.total);
+      couple.travelled += Math.abs(step);
+      if (couple.s >= couple.total - 0.05 && couple.dir > 0) {
+        couple.dir = -1;
+        couple.pause = 3.5;
+        couple.pauseCount++;
+        const p = coupleSample(couple.s);
+        couple.pauseLook = coupleWindowYaw(p.x, p.z, life.seed);
+      } else if (couple.s <= 0.05 && couple.dir < 0) {
+        couple.dir = 1;
+        couple.pause = 3.5;
+        couple.pauseCount++;
+        const p = coupleSample(couple.s);
+        couple.pauseLook = coupleWindowYaw(p.x, p.z, life.seed);
+      } else if (couple.travelled >= couple.nextPauseS - 200 + 0 && couple.travelled > 30) {
+        // handled below
+      }
+    }
+    if (!held && couple.pause <= 0 && couple.travelled >= couple.nextPauseS) {
+      couple.pauseCount++;
+      couple.pause = 4.0 + hash01(life.seed, 720 + couple.pauseCount * 3) * 4.0;
+      couple.nextPauseS = couple.travelled + 30 + hash01(life.seed, 730 + couple.pauseCount * 3) * 22;
+      couple.speed = 0;
+      const p = coupleSample(couple.s);
+      couple.pauseLook = coupleWindowYaw(p.x, p.z, life.seed);
+    }
+  }
+
+  const side: 1 | -1 = isAugust ? 1 : -1;
+  const prevX = npc.x;
+  const prevZ = npc.z;
+  placeCoupleMember(npc, side);
+  const moved = Math.hypot(npc.x - prevX, npc.z - prevZ);
+  npc.vx = dt > 0 ? (npc.x - prevX) / dt : 0;
+  npc.vz = dt > 0 ? (npc.z - prevZ) / dt : 0;
+  life.speed = moved / Math.max(dt, 1e-4);
+  life.pause = couple.pause;
+
+  const [tx, tz] = coupleTangent(couple.s);
+  const travelYaw = Math.atan2(tx * couple.dir, tz * couple.dir);
+  let desiredYaw = travelYaw;
+  if (isTalking) {
+    if (Math.hypot(px - npc.x, pz - npc.z) > 0.01) desiredYaw = Math.atan2(px - npc.x, pz - npc.z);
+  } else if (held) {
+    // Partner is talking with the visitor: turn gently toward the visitor too.
+    if (Math.hypot(px - npc.x, pz - npc.z) > 0.01 && Math.hypot(px - npc.x, pz - npc.z) < 16) {
+      desiredYaw = Math.atan2(px - npc.x, pz - npc.z);
+    }
+  } else if (couple.pause > 0 || couple.speed < 0.15) {
+    // Pause together: look toward the shop windows, with a slight lean toward each other.
+    desiredYaw = couple.pauseLook + side * 0.08;
+  }
+  npc.yaw = turnYaw(npc.yaw, desiredYaw, dt, isTalking ? 5.5 : 3.0, isTalking ? 4.5 : 2.2);
+  npc.group.rotation.y = npc.yaw;
+
+  const walking = life.speed > 0.16;
+  const walkBlend = THREE.MathUtils.clamp(life.speed / COUPLE_SPEED, 0, 1);
+  stepIdlePose(life.pose, dt, walkBlend, isTalking, null);
+  tick(npc.rig, dt, walking, npc.x, npc.group.position.y, npc.z, Math.max(0.55, life.speed / 2.8), isTalking, isTalking);
+}
+
 export function enableOutdoorLife(npc: BuiltNpc, index: number): void {
+  if (isCouple(npc.spec.id)) {
+    enableCouple(npc);
+    return;
+  }
   const route = OUTDOOR_ROUTES[npc.spec.id];
   if (!route) return;
   const pose = createIdlePoseState('npc:' + npc.spec.id);
   const seed = pose.seed;
-  const sweeping = npc.spec.id === 'netta_cavalli';
+  const sweeping = npc.spec.id === SWEEPER_ID;
 
   // Distinct per-character resting angle (±16° to ±50°), alternating direction by hash
   const restSign = hash01(seed, 5) > 0.5 ? 1 : -1;
@@ -495,8 +786,6 @@ export function enableOutdoorLife(npc: BuiltNpc, index: number): void {
       ? 0.65
       : npc.spec.id === 'mayor'
         ? 2.05
-        : npc.spec.id === 'august_cavalli'
-          ? 1.50
           : 1.55 + hash01(seed, 41) * 0.52,
     pause,
     pauseDuration: Math.max(pause, 0.1),
@@ -517,7 +806,7 @@ export function enableOutdoorLife(npc: BuiltNpc, index: number): void {
   npc.x = route[0][0] + (route[1][0] - route[0][0]) * startT;
   npc.z = route[0][1] + (route[1][1] - route[0][1]) * startT;
   if (sweeping) {
-    npc.yaw = -Math.PI / 2;
+    npc.yaw = npc.spec.yaw;
     npc.group.rotation.y = npc.yaw;
     life.broom = makeBroom();
     npc.group.add(life.broom.group);
@@ -817,7 +1106,7 @@ function applyNpcPose(npc: BuiltNpc, life: LifeState): void {
     return;
   }
 
-  // Netta Cavalli's broom-sweeping IK pose (preserved intact)
+  // Storefront broom-sweeping IK pose (transferred from Netta Cavalli to the hardware proprietor)
   const group = npc.group;
   group.updateMatrixWorld(true);
   group.getWorldQuaternion(_qGroup);
@@ -925,6 +1214,10 @@ export function updateOutdoorLife(
 ): void {
   const life = npc.life!;
   if (dt <= 0) return;
+  if (isCouple(npc.spec.id)) {
+    updateCouple(npc, dt, px, pz, isTalking, agents, tick);
+    return;
+  }
   life.time += dt;
   const sweeping = life.broom !== null;
 
@@ -954,7 +1247,7 @@ export function updateOutdoorLife(
   } else if (life.pause > 0) {
     life.pause -= dt;
     if (sweeping) {
-      desiredYaw = -Math.PI / 2;
+      desiredYaw = npc.spec.yaw;
     } else {
       // Check for a nearby idle neighbor on the same sidewalk/lawn for conversational posture
       partner = findConversationPartner('npc:' + npc.spec.id, npc.x, npc.group.position.y, npc.z, agents);
@@ -969,7 +1262,7 @@ export function updateOutdoorLife(
     }
   } else {
     const heading = Math.atan2(dirX, dirZ);
-    desiredYaw = sweeping ? -Math.PI / 2 : heading;
+    desiredYaw = sweeping ? npc.spec.yaw : heading;
     const facing = sweeping ? 1 : Math.abs(angleDiff(npc.yaw, heading));
     const align = sweeping ? 1 : THREE.MathUtils.clamp(1 - (facing - 0.25) / 0.90, 0, 1);
     desired = life.maxSpeed * align;
