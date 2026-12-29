@@ -798,15 +798,22 @@ export function lobbyBannerTexture(): THREE.CanvasTexture {
   ctx.strokeStyle = '#e8d8a8';
   ctx.lineWidth = 4;
   ctx.strokeRect(5, 5, 502, 118);
-  ctx.fillStyle = '#f5ead0';
   ctx.textAlign = 'center';
-  ctx.font = 'italic 20px Georgia, serif';
-  ctx.fillText('What Sort Of Girls Do Men Want?', 256, 30);
-  ctx.font = 'bold 34px Georgia, serif';
-  ctx.fillText('The Perfect Flapper', 256, 68);
+  // Keep every line centered inside the cream border with ~7% breathing room on each side.
+  // The bottom credit line used to run almost edge to edge (and read as clipped on angled views).
+  const bannerMargin = Math.round(512 * 0.07) + 7; // 7% plus the cream border stroke
+  const bannerMaxW = 512 - 2 * bannerMargin;
+  const fitLine = (text: string, font: (px: number) => string, px: number, y: number) => {
+    ctx.font = font(px);
+    const w = ctx.measureText(text).width;
+    if (w > bannerMaxW) ctx.font = font(Math.floor(px * (bannerMaxW / w) * 10) / 10);
+    ctx.fillText(text, 256, y);
+  };
+  ctx.fillStyle = '#f5ead0';
+  fitLine('What Sort Of Girls Do Men Want?', (px) => `italic ${px}px Georgia, serif`, 20, 30);
+  fitLine('The Perfect Flapper', (px) => `bold ${px}px Georgia, serif`, 34, 68);
   ctx.fillStyle = '#e2be70';
-  ctx.font = 'bold 21px Georgia, serif';
-  ctx.fillText('with COLLEEN MOORE  •  A First National Picture', 256, 102);
+  fitLine('with COLLEEN MOORE  •  A First National Picture', (px) => `bold ${px}px Georgia, serif`, 21, 102);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
