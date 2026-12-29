@@ -623,8 +623,6 @@ export const INTERIOR_NPCS: NpcSpec[] = [
   {
     id: 'court_bailiff',
     gender: 'male',
-    portrait: 'portraits/sheriff.webp',
-    portraitKind: 'portrait',
     name: 'Court Bailiff',
     role: 'Franklin County Circuit Court · Second Floor',
     x: 4.8,
