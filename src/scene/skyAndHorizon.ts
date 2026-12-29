@@ -1385,13 +1385,19 @@ export function buildSkyAndHorizon(bank: TextureBank, tod: TimeOfDay): SkyHorizo
     let ps = bs + sg * 12;
     while (Math.abs(ps - bs) < span + 60) {
       const [px, pz] = toWorld(d, ps, poleAcross);
-      pole(px, pz, !alongX(d));
-      poles.push([px, pz]);
+      // Keep First Baptist Church's portico, steps, and W. Church St. corner clear.
+      const inFrontOfBaptistChurch = d === 'S' && pz >= 295 && pz <= 385;
+      if (!inFrontOfBaptistChurch) {
+        pole(px, pz, !alongX(d));
+        poles.push([px, pz]);
+      }
       ps += sg * 78;
     }
     for (let i = 0; i + 1 < poles.length; i++) {
       const [ax, az] = poles[i];
       const [bx, bz] = poles[i + 1];
+      // End each run at an existing pole rather than bridging the church frontage.
+      if (d === 'S' && Math.min(az, bz) < 385 && Math.max(az, bz) > 295) continue;
       const crossIsX = !alongX(d);
       for (const [yy, off] of [[32, 3], [32, -3], [29.6, 2.2], [29.6, -2.2]] as const) {
         const sag = 1.6;

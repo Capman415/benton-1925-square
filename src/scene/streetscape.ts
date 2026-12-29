@@ -570,8 +570,8 @@ function addUtilityPolesAndWires(group: THREE.Group, baseY: number): void {
     { id: 's-east-mid', x: 86.0, z: 157.4, rotY: Math.PI / 2 },
     { id: 's-east-end', x: 147.0, z: 157.4, rotY: Math.PI / 2 },
     { id: 'smain-w1', x: -21.4, z: 215.0, rotY: 0 },
+    // Terminate north of W. Church St. to keep the First Baptist Church front clear.
     { id: 'smain-w2', x: -21.4, z: 278.0, rotY: 0 },
-    { id: 'smain-w3', x: -21.4, z: 342.0, rotY: 0 },
     { id: 'smain-e1', x: 21.7, z: 215.0, rotY: 0 },
     { id: 'smain-e2', x: 21.7, z: 278.0, rotY: 0 },
     { id: 'smain-e3', x: 21.7, z: 342.0, rotY: 0 },
@@ -638,7 +638,6 @@ function addUtilityPolesAndWires(group: THREE.Group, baseY: number): void {
     ['s-east-mid', 's-east-end'],
     ['s-sw-main', 'smain-w1'],
     ['smain-w1', 'smain-w2'],
-    ['smain-w2', 'smain-w3'],
     ['s-se-main', 'smain-e1'],
     ['smain-e1', 'smain-e2'],
     ['smain-e2', 'smain-e3'],
