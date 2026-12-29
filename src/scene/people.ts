@@ -4,7 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
-import { applyMobileTextureBudget } from './deviceProfile';
+import { applyMobileTextureBudget, IS_IOS_ULTRA, TIER_BUDGET } from './deviceProfile';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 import { restyleRunnels } from './runnelsAppearance';
@@ -348,7 +348,7 @@ function getBentonHighSweaterTexture(baseTex: THREE.Texture): THREE.CanvasTextur
   const img = baseTex.image as CanvasImageSource & { width?: number; height?: number };
   if (!img || !img.width || !img.height) return null;
 
-  const size = 512;
+  const size = TIER_BUDGET.peopleTexDim;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
@@ -433,7 +433,7 @@ function getTintedBodyTexture(
   const img = baseTex.image as CanvasImageSource & { width?: number; height?: number };
   if (!img || !img.width || !img.height) return null;
 
-  const size = 512;
+  const size = TIER_BUDGET.peopleTexDim;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
@@ -706,10 +706,11 @@ interface CharacterAppearance {
 
 function labelSprite(name: string, role: string): THREE.Sprite {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 128;
+  c.width = IS_IOS_ULTRA ? 256 : 512;
+  c.height = IS_IOS_ULTRA ? 64 : 128;
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
+  if (IS_IOS_ULTRA) ctx.scale(0.5, 0.5);
   ctx.fillStyle = 'rgba(28, 24, 18, 0.86)';
   ctx.fillRect(8, 8, 496, 112);
   ctx.strokeStyle = '#d4b36a';
@@ -1362,7 +1363,7 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
     ([gltf, animGltf]) => {
       const clone = SkeletonUtils.clone(gltf.scene);
       polishRealisticMaterials(clone, app);
-      applyMobileTextureBudget(clone, 256, true);
+      applyMobileTextureBudget(clone, TIER_BUDGET.peopleTexDim, true);
 
       // Measure rest pelvis height before applying shared Rocketbox clips
       clone.updateMatrixWorld(true);
@@ -1480,6 +1481,8 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
           restyleDorris(clone, headAnchor);
         }
       }
+      // Re-apply mobile texture budget after NPC restyling (which builds 1024px head/wardrobe atlases)
+      applyMobileTextureBudget(clone, TIER_BUDGET.peopleTexDim, true);
 
       // Attach varsity "B", Sheriff star badge, shop aprons, buttons, or paper bag to Rocketbox Spine2
       const chestBone = findRocketboxBone(clone, 'Spine2');
@@ -2663,7 +2666,7 @@ export function buildRealisticDriver(
     ([gltf, animGltf]) => {
       const clone = SkeletonUtils.clone(gltf.scene);
       polishRealisticMaterials(clone);
-      applyMobileTextureBudget(clone, 256, true);
+      applyMobileTextureBudget(clone, TIER_BUDGET.peopleTexDim, true);
 
       clone.updateMatrixWorld(true);
       let restPelvisY = ROCKETBOX_MALE_REF_PELVIS_Y;

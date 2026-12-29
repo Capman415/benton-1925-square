@@ -4,7 +4,7 @@ import { LAYOUT } from '../data/layout';
 import type { TextureBank } from './textures';
 import type { TimeOfDay } from './atmosphere';
 import { buildShadeTree, createFoliageMats } from './foliage';
-import { LEAN_MOBILE } from './deviceProfile';
+import { IS_IOS, LEAN_MOBILE, scheduleCanvasReleaseAfterUpload, TIER_BUDGET } from './deviceProfile';
 
 /**
  * Realistic sky, drifting cumulus clouds, extended 1925 Main Street vistas and the
@@ -51,6 +51,7 @@ function tex(c: HTMLCanvasElement, repeatX = false): THREE.CanvasTexture {
   t.minFilter = THREE.LinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = 1;
+  if (IS_IOS) scheduleCanvasReleaseAfterUpload(t);
   return t;
 }
 
@@ -73,8 +74,8 @@ function dirToUV(d: THREE.Vector3): [number, number] {
 
 // ---------------------------------------------------------------- sky dome
 function skyTexture(tod: TimeOfDay, sunDir: THREE.Vector3): THREE.CanvasTexture {
-  const W = LEAN_MOBILE ? 1024 : 2048;
-  const H = LEAN_MOBILE ? 512 : 1024;
+  const W = TIER_BUDGET.skyW;
+  const H = TIER_BUDGET.skyH;
   const [c, ctx] = makeCanvas(W, H);
   const horizonV = 0.5; // v of the horizon line
   const yAt = (v: number) => (1 - v) * H;
@@ -220,8 +221,8 @@ function puff(
  * pale grey-blue underside and sunlit warm-white tops.
  */
 function cloudTexture(tod: TimeOfDay, seed: number, density: number, sunDir: THREE.Vector3): THREE.CanvasTexture {
-  const W = LEAN_MOBILE ? 1024 : 2048;
-  const H = LEAN_MOBILE ? 512 : 1024;
+  const W = TIER_BUDGET.skyW;
+  const H = TIER_BUDGET.skyH;
   const [c, ctx] = makeCanvas(W, H);
   const rnd = mulberry32(seed);
   const pal = CLOUD_PALETTES[tod];
@@ -322,8 +323,8 @@ function cloudTexture(tod: TimeOfDay, seed: number, density: number, sunDir: THR
 // roof is drawn three times (x - W, x, x + W), so the painting is exactly periodic and
 // the cylinder's UV seam (which faces due south, down S. Main St.) is invisible.
 function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
-  const W = LEAN_MOBILE ? 1024 : 2048;
-  const H = LEAN_MOBILE ? 256 : 512;
+  const W = TIER_BUDGET.horizonW;
+  const H = TIER_BUDGET.horizonH;
   const [c, ctx] = makeCanvas(W, H);
   const rnd = mulberry32(1925);
   // canvas y: 0 top .. H bottom (bottom sits below ground level)
@@ -522,7 +523,7 @@ function horizonTexture(tod: TimeOfDay): THREE.CanvasTexture {
 
 // ---------------------------------------------------------------- ground skirt
 function townGroundTexture(): THREE.CanvasTexture {
-  const S = 512;
+  const S = TIER_BUDGET.groundSize;
   const [c, ctx] = makeCanvas(S, S);
   const rnd = mulberry32(414);
   ctx.fillStyle = '#7d8456';
@@ -566,8 +567,8 @@ interface FacadeStyle {
 }
 
 function distantFacadeTexture(s: FacadeStyle, seed: number, night = false): THREE.CanvasTexture {
-  const W = 256;
-  const H = 256;
+  const W = TIER_BUDGET.distantFacadeSize;
+  const H = TIER_BUDGET.distantFacadeSize;
   const [c, ctx] = makeCanvas(W, H);
   const rnd = mulberry32(seed);
   const kind: FacadeMaterialKind = s.material ?? 'brick';

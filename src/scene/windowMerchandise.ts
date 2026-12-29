@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from '../assetUrl';
+import { downscaleTextureForMobile, IS_IOS, TIER_BUDGET } from './deviceProfile';
 import type { NightGlowEntry } from './storefrontDressing';
 
 // ============================================================================
@@ -72,7 +73,9 @@ function getCutoutMaterial(
   if (!mat) {
     let tex = cutoutTexCache.get(key);
     if (!tex) {
-      tex = texLoader.load(assetUrl(CUTOUTS[key].file));
+      tex = texLoader.load(assetUrl(CUTOUTS[key].file), (loaded) => {
+        if (IS_IOS) downscaleTextureForMobile(loaded, TIER_BUDGET.cutoutTexDim);
+      });
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       tex.minFilter = THREE.LinearMipmapLinearFilter;

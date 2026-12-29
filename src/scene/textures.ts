@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { LEAN_MOBILE } from './deviceProfile';
+import { IS_IOS, LEAN_MOBILE, TIER_BUDGET } from './deviceProfile';
 
-const PROC_SIZE = LEAN_MOBILE ? 256 : 512;
+const PROC_SIZE = TIER_BUDGET.procSize;
 
 function canvas(w = 512, h = w): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
@@ -1719,25 +1719,25 @@ export function contactBlobTexture(): THREE.CanvasTexture {
 
 export class TextureBank {
   brick = new Map<number, THREE.CanvasTexture>();
-  brickBump = brickBumpTexture(3);
-  brickNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.brickBump.image as HTMLCanvasElement, 2.2, 3, 3);
-  brickRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.brickBump.image as HTMLCanvasElement, 0.96, 0.78, 3, 3);
+  brickBump: THREE.CanvasTexture | null = IS_IOS ? null : brickBumpTexture(3);
+  brickNormal: THREE.CanvasTexture | null = LEAN_MOBILE || !this.brickBump ? null : heightToNormalTexture(this.brickBump.image as HTMLCanvasElement, 2.2, 3, 3);
+  brickRoughness: THREE.CanvasTexture | null = LEAN_MOBILE || !this.brickBump ? null : heightToRoughnessTexture(this.brickBump.image as HTMLCanvasElement, 0.96, 0.78, 3, 3);
   limestone = limestoneTexture();
   sandstoneCurb = sandstoneCurbTexture();
-  limestoneBump = limestoneBumpTexture();
-  limestoneNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.limestoneBump.image as HTMLCanvasElement, 1.8, 2, 2);
-  limestoneRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.limestoneBump.image as HTMLCanvasElement, 0.92, 0.64, 2, 2);
+  limestoneBump: THREE.CanvasTexture | null = IS_IOS ? null : limestoneBumpTexture();
+  limestoneNormal: THREE.CanvasTexture | null = LEAN_MOBILE || !this.limestoneBump ? null : heightToNormalTexture(this.limestoneBump.image as HTMLCanvasElement, 1.8, 2, 2);
+  limestoneRoughness: THREE.CanvasTexture | null = LEAN_MOBILE || !this.limestoneBump ? null : heightToRoughnessTexture(this.limestoneBump.image as HTMLCanvasElement, 0.92, 0.64, 2, 2);
   roof = roofTexture();
   grass = grassTexture();
   sidewalk = sidewalkTexture();
   paving = pavingTexture();
-  pavingBump = pavingBumpTexture();
-  pavingNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.pavingBump.image as HTMLCanvasElement, 2.6, 1, 1);
-  pavingRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.pavingBump.image as HTMLCanvasElement, 0.96, 0.64, 1, 1);
-  sidewalkBump = sidewalkBumpTexture();
-  sidewalkNormal: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToNormalTexture(this.sidewalkBump.image as HTMLCanvasElement, 2.0, 1, 1);
-  sidewalkRoughness: THREE.CanvasTexture | null = LEAN_MOBILE ? null : heightToRoughnessTexture(this.sidewalkBump.image as HTMLCanvasElement, 0.96, 0.78, 1, 1);
-  fluteBump = fluteBumpTexture();
+  pavingBump: THREE.CanvasTexture | null = IS_IOS ? null : pavingBumpTexture();
+  pavingNormal: THREE.CanvasTexture | null = LEAN_MOBILE || !this.pavingBump ? null : heightToNormalTexture(this.pavingBump.image as HTMLCanvasElement, 2.6, 1, 1);
+  pavingRoughness: THREE.CanvasTexture | null = LEAN_MOBILE || !this.pavingBump ? null : heightToRoughnessTexture(this.pavingBump.image as HTMLCanvasElement, 0.96, 0.64, 1, 1);
+  sidewalkBump: THREE.CanvasTexture | null = IS_IOS ? null : sidewalkBumpTexture();
+  sidewalkNormal: THREE.CanvasTexture | null = LEAN_MOBILE || !this.sidewalkBump ? null : heightToNormalTexture(this.sidewalkBump.image as HTMLCanvasElement, 2.0, 1, 1);
+  sidewalkRoughness: THREE.CanvasTexture | null = LEAN_MOBILE || !this.sidewalkBump ? null : heightToRoughnessTexture(this.sidewalkBump.image as HTMLCanvasElement, 0.96, 0.78, 1, 1);
+  fluteBump: THREE.CanvasTexture | null = IS_IOS ? null : fluteBumpTexture();
   awningBump: THREE.CanvasTexture | null = LEAN_MOBILE ? null : awningBumpTexture();
   contactStrip = contactStripTexture();
   contactBlob = contactBlobTexture();
@@ -1787,7 +1787,7 @@ export class TextureBank {
     const apply = (t: THREE.Texture | null | undefined) => {
       if (!t || t.anisotropy === clamped) return;
       t.anisotropy = clamped;
-      t.needsUpdate = true;
+      if (!t.userData?.__canvasReleased) t.needsUpdate = true;
     };
     for (const t of this.brick.values()) apply(t);
     for (const t of this.themedStore.values()) apply(t);

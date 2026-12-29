@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from '../assetUrl';
-import { downscaleTextureForMobile, LEAN_MOBILE } from './deviceProfile';
+import { downscaleTextureForMobile, LEAN_MOBILE, TIER_BUDGET } from './deviceProfile';
 import { getStorefrontWindow } from '../data/windowManifest';
 import type { StoreTheme } from './textures';
 import type { NightGlowEntry } from './storefrontDressing';
@@ -57,7 +57,7 @@ const adTexCache = new Map<string, THREE.Texture>();
 export function getAdTexture(filename: string): THREE.Texture {
   const cached = adTexCache.get(filename);
   if (cached) return cached;
-  const tex = texLoader.load(assetUrl('ads/' + filename), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, 256); });
+  const tex = texLoader.load(assetUrl('ads/' + filename), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, TIER_BUDGET.adTexDim); });
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -87,7 +87,7 @@ export function getStorefrontWindowTexture(buildingId: string): THREE.Texture | 
   if (!entry) return null;
   let tex = windowTexCache.get(buildingId);
   if (!tex) {
-    tex = texLoader.load(assetUrl(entry.image), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, 256); });
+    tex = texLoader.load(assetUrl(entry.image), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, TIER_BUDGET.windowTexDim); });
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     tex.minFilter = THREE.LinearMipmapLinearFilter;

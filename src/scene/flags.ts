@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from '../assetUrl';
+import { downscaleTextureForMobile, IS_IOS, IS_IOS_ULTRA, TIER_BUDGET } from './deviceProfile';
 
 /**
  * Two period flagpoles on the south (front) courthouse lawn, flanking the main entrance walk:
@@ -40,7 +41,7 @@ function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: numb
 
 /** 48-star flag, official proportions 1 : 1.9 (hoist : fly). */
 export function usFlag48Texture(): THREE.CanvasTexture {
-  const H = 420;
+  const H = IS_IOS ? (IS_IOS_ULTRA ? 100 : 136) : 420;
   const W = Math.round(H * 1.9); // 798
   const [c, ctx] = makeCanvas(W, H);
   const stripeH = H / 13;
@@ -71,7 +72,9 @@ export function usFlag48Texture(): THREE.CanvasTexture {
 }
 
 function illinoisFlag1925Texture(): THREE.Texture {
-  const t = new THREE.TextureLoader().load(assetUrl('flags/illinois-1925.png'));
+  const t = new THREE.TextureLoader().load(assetUrl('flags/illinois-1925.png'), (loaded) => {
+    if (IS_IOS) downscaleTextureForMobile(loaded, TIER_BUDGET.flagTexDim);
+  });
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;

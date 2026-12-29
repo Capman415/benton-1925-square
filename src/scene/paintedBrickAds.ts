@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from '../assetUrl';
-import { downscaleTextureForMobile, LEAN_MOBILE } from './deviceProfile';
+import { downscaleTextureForMobile, LEAN_MOBILE, TIER_BUDGET } from './deviceProfile';
 
 /**
  * 1925 painted-brick side-wall advertisements, styled after Christopher's photo of the
@@ -68,7 +68,7 @@ const loader = new THREE.TextureLoader();
 
 function loadSignTexture(path: string): THREE.Texture {
   if (path === 'procedural:coca-cola') return createCocaColaBrickTexture();
-  const tex = loader.load(assetUrl(path), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, 384); });
+  const tex = loader.load(assetUrl(path), (loaded) => { if (LEAN_MOBILE) downscaleTextureForMobile(loaded, TIER_BUDGET.signTexDim); });
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;

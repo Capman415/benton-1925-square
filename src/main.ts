@@ -19,32 +19,41 @@ import { LocalHistoricalDialogue } from './dialogue/provider';
 import { nextTime } from './scene/atmosphere';
 import { Soundscape } from './audio/soundscape';
 import { BuildingHighlight } from './scene/buildingHighlight';
-import { IS_IOS, LEAN_MOBILE } from './scene/deviceProfile';
+import {
+  GFX_KEY,
+  GRAPHICS_TIER,
+  IOS_IN_APP_WEBVIEW,
+  IOS_OOM_FALLBACK,
+  IOS_TIER,
+  IS_IOS,
+  IS_IOS_ULTRA,
+  LEAN_MOBILE,
+  TIER_BUDGET,
+  loadSavedGfxMode,
+  markIOSBootSucceeded,
+  markIOSContextLost,
+  type GfxMode,
+  type GraphicsTier,
+  type IOSTier,
+} from './scene/graphicsTier';
 import type { BuildingSpec } from './data/layout';
 
 const canvas = document.getElementById('scene') as HTMLCanvasElement;
 // Graphics quality: 'auto' keeps phones crisp but caps high-DPI laptop/Chromebook screens,
 // 'high' is the original full-resolution look, 'medium' caps resolution a little lower,
 // 'low' (formerly 'smooth') lowers resolution + shadows for slower GPUs.
-type GfxMode = 'auto' | 'high' | 'medium' | 'low';
-const GFX_KEY = 'benton1925.graphics';
-function loadGfx(): GfxMode {
-  try {
-    const v = localStorage.getItem(GFX_KEY);
-    if (v === 'smooth') return 'low';
-    if (v === 'auto' || v === 'high' || v === 'medium' || v === 'low') return v;
-  } catch {
-    /* storage unavailable */
-  }
-  return 'auto';
-}
-let gfxMode: GfxMode = loadGfx();
+let gfxMode: GfxMode = loadSavedGfxMode();
 function pixelRatioFor(mode: GfxMode): number {
   const dpr = window.devicePixelRatio || 1;
-  if (mode === 'high') return Math.min(dpr, IS_IOS ? 1.25 : 2);
-  if (mode === 'medium') return Math.min(dpr, IS_IOS ? 1.0 : 1.5);
-  if (mode === 'low') return Math.min(dpr, 1);
-  if (IS_IOS) return 1; // prevents iOS Safari WebKit Jetsam GPU framebuffer OOM
+  if (IS_IOS) {
+    if (IS_IOS_ULTRA || mode === 'ultra-lean' || mode === 'low' || mode === 'medium' || mode === 'auto') {
+      return 1; // prevents iOS WebKit Jetsam GPU framebuffer OOM
+    }
+    return Math.min(dpr, 1.25);
+  }
+  if (mode === 'high') return Math.min(dpr, 2);
+  if (mode === 'medium') return Math.min(dpr, 1.5);
+  if (mode === 'low' || mode === 'ultra-lean') return Math.min(dpr, 1);
   const coarse = window.matchMedia('(pointer: coarse)').matches || LEAN_MOBILE;
   if (coarse) return Math.min(dpr, 1.25);
   const wide = Math.max(window.innerWidth, window.innerHeight) > 1400;
@@ -53,18 +62,19 @@ function pixelRatioFor(mode: GfxMode): number {
 }
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: gfxMode !== 'low',
+  antialias: IS_IOS ? TIER_BUDGET.antialias : gfxMode !== 'low' && gfxMode !== 'ultra-lean',
   alpha: false,
-  powerPreference: 'high-performance',
+  powerPreference: IS_IOS ? 'default' : 'high-performance',
 });
 renderer.setPixelRatio(pixelRatioFor(gfxMode));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = IS_IOS ? TIER_BUDGET.shadowMapEnabled : true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
+  markIOSContextLost();
   console.warn('WebGL context lost — waiting for restore');
 });
 canvas.addEventListener('webglcontextrestored', () => {
@@ -857,6 +867,7 @@ function trackSoundMotion(): void {
   soundPrev = { x: player.x, z: player.z };
   if (moved > 0.002 && moved < 4 && (inInterior || player.mode === 'walk')) soundMoving = true;
 }
+let iosRenderedFrames = 0;
 function frame(): void {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.05);
@@ -903,6 +914,9 @@ function frame(): void {
       hud.setPrompt(null);
     }
     renderer.render(world.scene, camera);
+  }
+  if (IS_IOS && ++iosRenderedFrames === 2) {
+    markIOSBootSucceeded();
   }
   camera.getWorldDirection(soundDir);
   const listenerYaw =
@@ -955,11 +969,21 @@ declare global {
         geometries: number;
         estimatedTextureMB: number;
         gfxMode: GfxMode;
+        graphicsTier: GraphicsTier;
+        iosTier: IOSTier | null;
+        oomFallback: boolean;
+        inAppWebView: boolean;
         pixelRatio: number;
+        shadowMapEnabled: boolean;
         shadowMapSize: number;
         hasEnvironment: boolean;
         leanMobile: boolean;
         soundActive: boolean;
+      };
+      getTextureAudit: () => {
+        totalSeen: number;
+        totalMB: number;
+        top: Array<{ w: number; h: number; mipmaps: boolean; mb: number }>;
       };
       soundStatus: () => Record<string, unknown>;
       soundZonesAt: (x: number, z: number) => Record<string, number>;
@@ -1070,8 +1094,8 @@ window.__benton = {
     let bytes = 0;
     for (const t of seen) {
       const img = t.image as { width?: number; height?: number } | undefined;
-      const w = img?.width ?? 0;
-      const h = img?.height ?? 0;
+      const w = (t.userData?.__gpuWidth as number | undefined) || img?.width || 0;
+      const h = (t.userData?.__gpuHeight as number | undefined) || img?.height || 0;
       if (w > 0 && h > 0) bytes += w * h * 4 * (t.generateMipmaps ? 1.333 : 1);
     }
     return {
@@ -1081,11 +1105,48 @@ window.__benton = {
       geometries: renderer.info.memory.geometries,
       estimatedTextureMB: Math.round((bytes / (1024 * 1024)) * 10) / 10,
       gfxMode,
+      graphicsTier: GRAPHICS_TIER,
+      iosTier: IOS_TIER,
+      oomFallback: IOS_OOM_FALLBACK,
+      inAppWebView: IOS_IN_APP_WEBVIEW,
       pixelRatio: renderer.getPixelRatio(),
-      shadowMapSize: world.atmosphere.sun.shadow.mapSize.x,
+      shadowMapEnabled: renderer.shadowMap.enabled,
+      shadowMapSize: renderer.shadowMap.enabled ? world.atmosphere.sun.shadow.mapSize.x : 0,
       hasEnvironment: Boolean(world.scene.environment),
       leanMobile: LEAN_MOBILE,
       soundActive: soundBtn?.dataset.sound === 'on',
+    };
+  },
+  getTextureAudit: () => {
+    const seen = new Set<THREE.Texture>();
+    const addMatTex = (m: THREE.Material | null | undefined) => {
+      if (!m) return;
+      const rec = m as unknown as Record<string, unknown>;
+      for (const k of ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+        const t = rec[k];
+        if (t && (t as THREE.Texture).isTexture) seen.add(t as THREE.Texture);
+      }
+    };
+    world.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      if (Array.isArray(m)) m.forEach(addMatTex);
+      else addMatTex(m);
+    });
+    const rows: Array<{ w: number; h: number; mipmaps: boolean; mb: number }> = [];
+    let bytes = 0;
+    for (const t of seen) {
+      const img = t.image as { width?: number; height?: number } | undefined;
+      const w = (t.userData?.__gpuWidth as number | undefined) || img?.width || 0;
+      const h = (t.userData?.__gpuHeight as number | undefined) || img?.height || 0;
+      const b = w > 0 && h > 0 ? w * h * 4 * (t.generateMipmaps ? 1.333 : 1) : 0;
+      bytes += b;
+      if (b > 0) rows.push({ w, h, mipmaps: t.generateMipmaps, mb: Math.round((b / (1024 * 1024)) * 100) / 100 });
+    }
+    rows.sort((a, b) => b.mb - a.mb);
+    return {
+      totalSeen: seen.size,
+      totalMB: Math.round((bytes / (1024 * 1024)) * 10) / 10,
+      top: rows.slice(0, 25),
     };
   },
   familyChartScreen: () => {

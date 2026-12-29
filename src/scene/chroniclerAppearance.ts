@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetUrl } from '../assetUrl';
+import { IS_IOS, scheduleCanvasReleaseAfterUpload, TIER_BUDGET } from './deviceProfile';
 
 const clamp = (v: number, a = 0, b = 1): number => Math.max(a, Math.min(b, v));
 const smooth = (a: number, b: number, v: number): number => {
@@ -115,12 +116,37 @@ function makeFace(hm: THREE.SkinnedMesh): void {
   mat.normalScale.set(0.55, 0.55);
   mat.needsUpdate = true;
 
+  if (IS_IOS) tex.userData.__keepCanvas = true;
+
   // Dedicated painterly atlas with a gentle smile, aligned to the model's native features.
   const face = new Image();
   face.decoding = 'async';
   face.onload = () => {
-    ctx.drawImage(face, 0, 0, 1024, 1024);
-    tex.needsUpdate = true;
+    if (IS_IOS) {
+      tex.userData.__keepCanvas = false;
+      tex.userData.__releaseScheduled = false;
+      tex.userData.__canvasReleased = false;
+      const maxDim = TIER_BUDGET.peopleTexDim;
+      const small = document.createElement('canvas');
+      small.width = maxDim;
+      small.height = maxDim;
+      const sctx = small.getContext('2d');
+      if (sctx) {
+        sctx.drawImage(face, 0, 0, maxDim, maxDim);
+        tex.image = small;
+        tex.userData.__gpuWidth = maxDim;
+        tex.userData.__gpuHeight = maxDim;
+        c.width = 0;
+        c.height = 0;
+      }
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      scheduleCanvasReleaseAfterUpload(tex);
+    } else {
+      ctx.drawImage(face, 0, 0, 1024, 1024);
+      tex.needsUpdate = true;
+    }
     hm.userData.chroniclerFaceReady = true;
   };
   face.src = assetUrl('portraits/chronicler-face.webp');

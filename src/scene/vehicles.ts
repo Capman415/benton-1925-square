@@ -6,7 +6,7 @@ import { assetUrl } from '../assetUrl';
 import { LAYOUT } from '../data/layout';
 import { buildRealisticDriver, type RealisticDriverStyle } from './people';
 import { contactBlobTexture } from './textures';
-import { applyMobileTextureBudget } from './deviceProfile';
+import { applyMobileTextureBudget, TIER_BUDGET } from './deviceProfile';
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.setMeshoptDecoder(MeshoptDecoder);
@@ -718,7 +718,7 @@ function buildModelTGlb(
         : remap(mesh.material);
     });
 
-    applyMobileTextureBudget(clone, 384, true);
+    applyMobileTextureBudget(clone, TIER_BUDGET.vehicleTexDim, true);
     // Both GLBs are pre-grounded at exact vertex minY = 0; add +0.02 ft so tires kiss the brick cleanly
     clone.position.y = 0.02;
     group.add(clone);

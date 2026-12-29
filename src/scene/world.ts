@@ -66,7 +66,15 @@ import {
   type TimeOfDay,
 } from './atmosphere';
 import { buildSquareContactShadows } from './contactShadows';
-import { applyMobileTextureBudget, IS_IOS, LEAN_MOBILE } from './deviceProfile';
+import {
+  applyMobileTextureBudget,
+  IS_IOS,
+  IS_IOS_ULTRA,
+  LEAN_MOBILE,
+  scheduleCanvasReleaseAfterUpload,
+  TIER_BUDGET,
+} from './deviceProfile';
+import type { GfxMode } from './graphicsTier';
 
 export class World {
   readonly scene = new THREE.Scene();
@@ -193,8 +201,24 @@ export class World {
     }
     if (LEAN_MOBILE) {
       for (const child of this.scene.children) {
-        if (child === this.skyHorizon.group) continue;
-        applyMobileTextureBudget(child, 256, true);
+        if (child === this.skyHorizon.group) {
+          if (IS_IOS) {
+            // Release CPU-side canvas backing stores on sky/horizon/corridor meshes after GPU upload
+            child.traverse((o) => {
+              const mat = (o as THREE.Mesh).material;
+              const visit = (m: THREE.Material | null | undefined) => {
+                if (!m) return;
+                const std = m as THREE.MeshStandardMaterial;
+                if (std.map) scheduleCanvasReleaseAfterUpload(std.map);
+                if (std.emissiveMap) scheduleCanvasReleaseAfterUpload(std.emissiveMap);
+              };
+              if (Array.isArray(mat)) mat.forEach(visit);
+              else visit(mat);
+            });
+          }
+          continue;
+        }
+        applyMobileTextureBudget(child, TIER_BUDGET.maxTexDim, true);
       }
     }
     freezeStaticMatrices(this.scene, dynamicRoots);
@@ -230,11 +254,27 @@ export class World {
   }
 
   setGraphicsMode(
-    mode: 'auto' | 'high' | 'medium' | 'low',
+    mode: GfxMode,
     renderer: THREE.WebGLRenderer,
   ): void {
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    if (IS_IOS) {
+      renderer.shadowMap.enabled = TIER_BUDGET.shadowMapEnabled;
+      const sun = this.atmosphere.sun;
+      if (!renderer.shadowMap.enabled && sun.shadow.map) {
+        sun.shadow.map.dispose();
+        sun.shadow.map = null;
+      }
+      this.envScale = 0;
+      applyEnvironment(this.scene, this.atmosphere, this.tod, renderer, 0);
+      const iosAniso = Math.min(IS_IOS_ULTRA || mode === 'ultra-lean' || mode === 'low' ? 1 : 2, maxAniso);
+      this.bank.setAnisotropy(iosAniso);
+      if (this.contactShadows) this.contactShadows.visible = !IS_IOS_ULTRA && mode !== 'ultra-lean' && mode !== 'low';
+      return;
+    }
+
     let shadowSize = 2048;
     let envScale = 1.0;
     let aniso = Math.min(8, maxAniso);
@@ -250,17 +290,17 @@ export class World {
       envScale = 0.75;
       aniso = Math.min(4, maxAniso);
       showContact = true;
-    } else if (mode === 'low') {
+    } else if (mode === 'low' || mode === 'ultra-lean') {
       shadowSize = 1024;
       envScale = 0;
       aniso = Math.min(2, maxAniso);
       showContact = false;
     } else {
-      // 'auto': keep iPhone/touch mobile well inside WebKit GPU memory budget while desktop gets full PBR
+      // 'auto': Desktop & Android stay 100% untouched
       const mobile = coarse || LEAN_MOBILE;
       shadowSize = mobile ? 1024 : 2048;
-      envScale = IS_IOS ? 0 : mobile ? 0.55 : 1.0;
-      aniso = Math.min(IS_IOS ? 2 : mobile ? 4 : 8, maxAniso);
+      envScale = mobile ? 0.55 : 1.0;
+      aniso = Math.min(mobile ? 4 : 8, maxAniso);
       showContact = true;
     }
 
