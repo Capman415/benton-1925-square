@@ -2128,8 +2128,8 @@ function computeAvoidance(
     }
   }
 
-  // Clamp strictly to sidewalk corridor width
-  desiredLat = Math.max(-2.35, Math.min(2.35, desiredLat));
+  // Lateral excursion is small; storefront walkers are additionally clamped to their lane band.
+  desiredLat = Math.max(-1.6, Math.min(1.6, desiredLat));
   const nextLat = currentLat + (desiredLat - currentLat) * Math.min(1, dt * 4.5);
   return { lateralOffset: nextLat, speedMult };
 }
@@ -2234,6 +2234,112 @@ export function updateNpc(
 // Strictly on outer storefront sidewalks (y = 0.50) or courthouse perimeter walks (y = 0.42)
 // ============================================================================
 
+
+/** Which Square storefront sidewalk a crowd path lies on: 0 N, 1 E, 2 S, 3 W, -1 lawn/other. */
+function crowdSideOf(y: number, sx: number, sz: number, nx: number, nz: number): number {
+  if (y < 0.46) return -1;
+  const mx = (sx + nx) / 2;
+  const mz = (sz + nz) / 2;
+  if (mz < -140) return 0;
+  if (mz > 150) return 2;
+  if (mx > 145) return 1;
+  if (mx < -145) return 3;
+  return -1;
+}
+
+/**
+ * Clamp a storefront-sidewalk pedestrian to the outer/curb-half lane band: building-side
+ * of the curb lamps/poles, and no closer than ~2.8 ft to the inner-lane proprietors.
+ * Lawn walks (y < 0.46) and corners are left unchanged. Mutates p.x / p.z.
+ */
+function clampCrowdLane(p: Pedestrian): void {
+  if (p.y < 0.46) return;
+  const { x, z } = p;
+  if (z > 152 && Math.abs(x) < 148) {
+    p.z = THREE.MathUtils.clamp(z, 160.0, 162.7);          // South Side
+  } else if (z < -140 && ((x > 27 && x < 150) || x < -27)) {
+    p.z = THREE.MathUtils.clamp(z, -148.7, -145.8);        // North Side
+  } else if (x > 150 && z > -140 && z < 150) {
+    p.x = THREE.MathUtils.clamp(x, 153.1, 156.0);          // East Side
+  } else if (x < -150 && z > -140 && z < 150) {
+    p.x = THREE.MathUtils.clamp(x, -156.0, -153.2);        // West Side
+  }
+}
+
+
+const SEP_RADIUS = 3.3; // ft personal-space radius between non-paired people
+
+/**
+ * Lightweight personal-space separation: gently push a walking pedestrian laterally
+ * (across the sidewalk) away from anyone within ~3.3 ft, and stop them from stepping
+ * closer to anyone already within ~2.7 ft. Zero allocations.
+ */
+function separatePedestrian(
+  p: Pedestrian,
+  prevX: number,
+  prevZ: number,
+  agents: readonly AgentPos[],
+  dt: number,
+): void {
+  let pushX = 0;
+  let pushZ = 0;
+  for (let j = 0; j < agents.length; j++) {
+    const a = agents[j];
+    if (a.id === p.id) continue;
+    const dx = p.x - a.x;
+    const dz = p.z - a.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-4 || d >= SEP_RADIUS) continue;
+    const w = (SEP_RADIUS - d) / SEP_RADIUS;
+    pushX += (dx / d) * w;
+    pushZ += (dz / d) * w;
+  }
+  if (pushX !== 0 || pushZ !== 0) {
+    // Apply mostly across the sidewalk so walkers slide past rather than drift along the path.
+    const step = Math.min(1, dt * 3.0) * 1.6;
+    if (p.y >= 0.46 && p.z > 152 && Math.abs(p.x) < 148) p.z += Math.max(-1, Math.min(1, pushZ)) * step;
+    else if (p.y >= 0.46 && p.z < -140) p.z += Math.max(-1, Math.min(1, pushZ)) * step;
+    else if (p.y >= 0.46 && (p.x > 150 || p.x < -150)) p.x += Math.max(-1, Math.min(1, pushX)) * step;
+    else {
+      p.x += Math.max(-1, Math.min(1, pushX)) * step * 0.6;
+      p.z += Math.max(-1, Math.min(1, pushZ)) * step * 0.6;
+    }
+    clampCrowdLane(p);
+  }
+  // Hard guard: never end a step closer than ~2.7 ft to someone if that closes the gap.
+  for (let j = 0; j < agents.length; j++) {
+    const a = agents[j];
+    if (a.id === p.id) continue;
+    const after = Math.hypot(p.x - a.x, p.z - a.z);
+    if (after >= 2.7) continue;
+    const before = Math.hypot(prevX - a.x, prevZ - a.z);
+    if (after < before - 1e-4 || after < 2.2) {
+      // Try sliding sideways away from the other person first.
+      const ax = p.x - a.x;
+      const az = p.z - a.z;
+      const horiz = p.y >= 0.46 && (p.z > 152 || p.z < -140) && Math.abs(p.x) < 148;
+      let sx = p.x;
+      let sz = p.z;
+      if (horiz) sz += (az >= 0 ? 1 : -1) * 0.35;
+      else if (p.y >= 0.46 && (p.x > 150 || p.x < -150)) sx += (ax >= 0 ? 1 : -1) * 0.35;
+      const saveX = p.x;
+      const saveZ = p.z;
+      p.x = sx;
+      p.z = sz;
+      clampCrowdLane(p);
+      const slid = Math.hypot(p.x - a.x, p.z - a.z);
+      if (slid >= 2.7 || slid > after + 0.05) continue;
+      p.x = saveX;
+      p.z = saveZ;
+      // Otherwise hold position along the path (wait behind them).
+      if (horiz) p.x = prevX;
+      else if (p.y >= 0.46 && (p.x > 150 || p.x < -150)) p.z = prevZ;
+      else { p.x = prevX; p.z = prevZ; }
+      clampCrowdLane(p);
+    }
+  }
+}
+
 export function buildCrowd(): CrowdSystem {
   const group = new THREE.Group();
   const pedestrians: Pedestrian[] = [];
@@ -2255,14 +2361,14 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'both', y: 0.5, speed: 3.48,
-      path: [[-140, -148.0], [-42, -148.0], [-140, -148.0]],
+      path: [[-140, -146], [-42, -146], [-140, -146]],
       app: {
         model: 'suit-02', coat: 0x3b352c, tintStrength: 0.25, hat: 'boater',
       },
     },
     {
       schedule: 'both', y: 0.5, speed: 3.22,
-      path: [[30, -148.0], [136, -148.0], [30, -148.0]],
+      path: [[30, -146], [136, -146], [30, -146]],
       app: {
         model: 'woman-coat-11', coat: 0x6b3242, tintStrength: 0.52, hat: 'cloche', hatColor: 0x7e4252,
       },
@@ -2270,7 +2376,7 @@ export function buildCrowd(): CrowdSystem {
     // Benton High Maroons "B" varsity sweater student #1 (South Side near Woolworth/Saddlery)
     {
       schedule: 'both', y: 0.5, speed: 3.62,
-      path: [[-132, 162.3], [-32, 162.3], [-132, 162.3]],
+      path: [[-132, 160.3], [-32, 160.3], [-132, 160.3]],
       app: {
         model: 'sweater-02', coat: 0x6b1420, hat: 'cap', hatColor: 0x58121b,
         varsityB: true, heightScale: 0.96,
@@ -2278,7 +2384,7 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'both', y: 0.5, speed: 3.18,
-      path: [[48, 162.3], [142, 162.3], [48, 162.3]],
+      path: [[48, 160.3], [142, 160.3], [48, 160.3]],
       app: {
         model: 'woman-suit-03', coat: 0x355246, tintStrength: 0.50, hat: 'cloche', hatColor: 0x2a4238,
       },
@@ -2286,7 +2392,7 @@ export function buildCrowd(): CrowdSystem {
     // Benton High Maroons "B" varsity sweater student #2 (West Side outside Woolworth's & Christy's)
     {
       schedule: 'both', y: 0.5, speed: 3.74,
-      path: [[-155.6, -134], [-155.6, -24], [-155.6, -134]],
+      path: [[-153.6, -134], [-153.6, -24], [-153.6, -134]],
       app: {
         model: 'sweater-02', coat: 0x6b1420, hat: 'none',
         varsityB: true, heightScale: 0.95,
@@ -2294,14 +2400,14 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'both', y: 0.5, speed: 3.12,
-      path: [[-155.6, -28], [-155.6, -128], [-155.6, -28]],
+      path: [[-153.6, -28], [-153.6, -128], [-153.6, -28]],
       app: {
         model: 'woman-dress-02', coat: 0x2e4058, tintStrength: 0.55, hat: 'cloche', hatColor: 0x3c506a,
       },
     },
     {
       schedule: 'both', y: 0.5, speed: 3.44,
-      path: [[155.2, 46], [155.2, 144], [155.2, 46]],
+      path: [[153.5, 46], [153.5, 144], [153.5, 46]],
       app: {
         model: 'waistcoat-04', coat: 0x343038, tintStrength: 0.28, hat: 'fedora', hatColor: 0x2a282c,
       },
@@ -2317,14 +2423,14 @@ export function buildCrowd(): CrowdSystem {
     // ---- DAYTIME SHOPPERS, FARMERS & BENTON HIGH STUDENT ('day', 6 pedestrians) ----
     {
       schedule: 'day', y: 0.5, speed: 3.16,
-      path: [[-155.6, 48], [-155.6, 144], [-155.6, 48]],
+      path: [[-153.6, 48], [-153.6, 144], [-153.6, 48]],
       app: {
         model: 'workwear-14', coat: 0x786852, tintStrength: 0.25, hat: 'fedora', farmerStraw: true, hatColor: 0xbda672,
       },
     },
     {
       schedule: 'day', y: 0.5, speed: 3.08,
-      path: [[155.2, -132], [155.2, -34], [155.2, -132]],
+      path: [[153.5, -132], [153.5, -34], [153.5, -132]],
       app: {
         model: 'woman-dress-02', coat: 0x9c8c72, tintStrength: 0.50, hat: 'cloche', hatColor: 0x8a7a60,
       },
@@ -2347,14 +2453,14 @@ export function buildCrowd(): CrowdSystem {
     },
     {
       schedule: 'day', y: 0.5, speed: 3.04,
-      path: [[-112, 162.3], [-48, 162.3], [-112, 162.3]],
+      path: [[-112, 160.3], [-48, 160.3], [-112, 160.3]],
       app: {
         model: 'workwear-14', coat: 0x645848, tintStrength: 0.30, hat: 'cap', hatColor: 0x5c4e3e,
       },
     },
     {
       schedule: 'day', y: 0.5, speed: 2.98,
-      path: [[105, -148.0], [30, -148.0], [105, -148.0]],
+      path: [[105, -146], [30, -146], [105, -146]],
       app: {
         model: 'woman-coat-11', coat: 0x44586a, tintStrength: 0.52, hat: 'cloche', hatColor: 0x344656,
       },
@@ -2363,35 +2469,35 @@ export function buildCrowd(): CrowdSystem {
     // ---- EVENING THEATREGOERS & STROLLING COUPLES ('evening', 6 pedestrians) ----
     {
       schedule: 'evening', y: 0.5, speed: 3.28,
-      path: [[158, 162.3], [218, 162.3], [158, 162.3]],
+      path: [[158, 160.3], [218, 160.3], [158, 160.3]],
       app: {
         model: 'suit-01', coat: 0x1e2028, hat: 'fedora', hatColor: 0x1a1a20,
       },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.28,
-      path: [[161, 164.0], [221, 164.0], [161, 164.0]],
+      path: [[161, 160.6], [221, 160.6], [161, 160.6]],
       app: {
         model: 'woman-coat-11', coat: 0x7c2a3e, tintStrength: 0.56, hat: 'cloche', hatColor: 0x94384e,
       },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.12,
-      path: [[155.2, 72], [155.2, 158], [186, 162.3], [155.2, 158], [155.2, 72]],
+      path: [[153.5, 72], [153.5, 158], [186, 160.3], [153.5, 158], [153.5, 72]],
       app: {
         model: 'suit-02', coat: 0x262834, hat: 'boater',
       },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.02,
-      path: [[72, 162.3], [178, 162.3], [72, 162.3]],
+      path: [[72, 160.3], [178, 160.3], [72, 160.3]],
       app: {
         model: 'woman-suit-03', coat: 0x2c425c, tintStrength: 0.52, hat: 'cloche', hatColor: 0x3e5672,
       },
     },
     {
       schedule: 'evening', y: 0.5, speed: 3.24,
-      path: [[198, 162.3], [226, 162.3], [198, 162.3]],
+      path: [[198, 160.3], [226, 160.3], [198, 160.3]],
       app: {
         model: 'suit-03', coat: 0x2c2420, hat: 'fedora', hatColor: 0x241e1a,
       },
@@ -2404,6 +2510,24 @@ export function buildCrowd(): CrowdSystem {
       },
     },
   ];
+
+  // Rank each storefront-sidewalk pedestrian within its side for stratified start offsets.
+  const sideSlot: Array<{ rank: number; count: number }> = defs.map(() => ({ rank: 0, count: 1 }));
+  {
+    const groups = new Map<number, number[]>();
+    defs.forEach((d, idx) => {
+      const [sx, sz] = d.path[0];
+      const [nx, nz] = d.path[1];
+      const side = crowdSideOf(d.y, sx, sz, nx, nz);
+      if (side < 0) return;
+      const list = groups.get(side) ?? [];
+      list.push(idx);
+      groups.set(side, list);
+    });
+    for (const list of groups.values()) {
+      list.forEach((idx, rank) => { sideSlot[idx] = { rank, count: list.length }; });
+    }
+  }
 
   defs.forEach((d, idx) => {
     const id = `ped:${idx}`;
@@ -2434,13 +2558,19 @@ export function buildCrowd(): CrowdSystem {
     attachIdlePose(rig, idlePose);
     const seed = idlePose.seed;
 
-    // Stagger start position & initial direction along path so nobody walks in sync
+    // Stagger start position & initial direction along path so nobody walks in sync.
+    // Storefront strollers are stratified evenly along their side (golden-ratio spacing
+    // within each side's group) so the crowd never loads clumped in one cluster.
     const segCount = Math.max(1, d.path.length - 1);
     const startSeg = Math.floor(hash01(seed, 3) * segCount);
     const [sx, sz] = d.path[startSeg];
     const nextIdx = (startSeg + 1) % d.path.length;
     const [nx, nz] = d.path[nextIdx] ?? d.path[0];
-    const f = 0.08 + hash01(seed, 7) * 0.84;
+    const side = crowdSideOf(d.y, sx, sz, nx, nz);
+    const slot = sideSlot[idx];
+    const f = side >= 0
+      ? 0.08 + 0.84 * ((slot.rank + 0.5) / slot.count)
+      : 0.08 + hash01(seed, 7) * 0.84;
     const x = sx + (nx - sx) * f;
     const z = sz + (nz - sz) * f;
     const walkYaw = Math.atan2(nx - sx, nz - sz);
@@ -2490,7 +2620,22 @@ export function buildCrowd(): CrowdSystem {
       yaw,
       lateralOffset: 0,
     });
+    const spawned = pedestrians[pedestrians.length - 1];
+    clampCrowdLane(spawned);
+    spawned.rig.group.position.set(spawned.x, spawned.y, spawned.z);
   });
+
+  // Nobody starts a window-shopping pause within ~4.8 ft of another pedestrian.
+  for (const p of pedestrians) {
+    if (p.pauseTimer <= 0) continue;
+    for (const q of pedestrians) {
+      if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 4.8) {
+        p.pauseTimer = 0;
+        p.curSpeed = p.speed * 0.7;
+        break;
+      }
+    }
+  }
 
   const sys: CrowdSystem = { group, pedestrians };
   setCrowdTime(sys, 'day');
@@ -2603,7 +2748,12 @@ export function updateCrowd(
     if (d < 0.85) {
       p.segIdx = (p.segIdx + 1) % p.path.length;
       p.pauseCount++;
-      if (hash01(p.seed, 500 + p.pauseCount * 9) < 0.35) {
+      let endClear = Math.hypot(px - p.x, pz - p.z) > 4.8;
+      for (let j = 0; endClear && j < agents.length; j++) {
+        const a = agents[j];
+        if (a.id !== p.id && Math.hypot(a.x - p.x, a.z - p.z) < 4.8) endClear = false;
+      }
+      if (endClear && hash01(p.seed, 500 + p.pauseCount * 9) < 0.35) {
         p.pauseTimer = 3.5 + hash01(p.seed, 501 + p.pauseCount * 9) * 5.5;
         p.pauseLookYaw = pickPedestrianPauseYaw(p.x, p.z, p.y, p.seed, p.pauseCount);
         p.walkSincePause = 0;
@@ -2620,12 +2770,12 @@ export function updateCrowd(
     // Randomized mid-block pause spot (window-shop or look across Square for 4–11 s)
     if (p.walkSincePause >= p.nextPauseDist && d > 5.0) {
       // Avoid stopping right on top of another agent or the player
-      let clearToPause = Math.hypot(px - p.x, pz - p.z) > 3.2;
+      let clearToPause = Math.hypot(px - p.x, pz - p.z) > 4.8;
       if (clearToPause) {
         for (let j = 0; j < agents.length; j++) {
           const a = agents[j];
           if (a.id === p.id) continue;
-          if (Math.hypot(a.x - p.x, a.z - p.z) < 2.8) {
+          if (Math.hypot(a.x - p.x, a.z - p.z) < 4.8) {
             clearToPause = false;
             break;
           }
@@ -2677,7 +2827,7 @@ export function updateCrowd(
       const side = Math.abs(streetSide) > 0.3
         ? Math.sign(streetSide)
         : (ox * rightX + oz * rightZ > 0 ? -1 : 1);
-      const targetLat = side * 2.35;
+      const targetLat = side * 1.4;
       const weight = THREE.MathUtils.clamp((7.5 - dist) / 3.5, 0, 1);
       const smoothTarget = p.lateralOffset + (targetLat - p.lateralOffset) * Math.min(1, dt * 4.5);
       const blended = avoid.lateralOffset + (smoothTarget - avoid.lateralOffset) * weight;
@@ -2706,8 +2856,12 @@ export function updateCrowd(
     const moveX = dirX * step + rightX * latDelta;
     const moveZ = dirZ * step + rightZ * latDelta;
 
+    const prevX = p.x;
+    const prevZ = p.z;
     p.x += moveX;
     p.z += moveZ;
+    clampCrowdLane(p);
+    separatePedestrian(p, prevX, prevZ, agents, dt);
     p.walkSincePause += Math.hypot(moveX, moveZ);
     p.vx = dt > 0 ? moveX / dt : 0;
     p.vz = dt > 0 ? moveZ / dt : 0;

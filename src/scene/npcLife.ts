@@ -14,31 +14,35 @@ export const SWEEPER_ID = 'campbell';
  * so interior characters (including the daytime Sheriff) remain at their posts.
  */
 export const OUTDOOR_ROUTES: Readonly<Record<string, Route>> = {
-  sheriff: [[-33, 84.8], [-27, 84.8]],
+  sheriff: [[-33, 83.8], [-27, 83.8]],
   mayor: [[-2.5, -56.5], [2.5, -56.5]],
-  saddler: [[-84.5, 164.2], [-79.5, 164.2]],
+  // Storefront proprietors keep to the inner (building-side) lane of each 12 ft sidewalk,
+  // ~2.4-2.8 ft out from the storefront line, leaving the outer/curb half to strollers.
+  saddler: [[-84.5, 165.6], [-79.5, 165.6]],
   roy_c_martin: [[-2, 56], [2, 56]],
-  usher: [[192, 165.3], [197, 165.3]],
-  miner: [[-158, -66], [-158, -62]],
-  newsboy: [[31.5, 164.3], [36, 164.3]],
+  usher: [[192, 165.6], [197, 165.6]],
+  miner: [[-159.2, -66], [-159.2, -62]],
+  newsboy: [[31.5, 165.6], [36, 165.6]],
   sodajerk: [[170, -169.6], [176, -169.6]],
-  librarian: [[63.5, 164.3], [68.5, 164.3]],
-  doctor: [[31.5, -149.8], [36.5, -149.8]],
-  rea: [[-38.7, -150], [-33.7, -150]],
-  jsmithmoore: [[158.2, -72.5], [158.2, -67.5]],
-  ward: [[50, 164.3], [55, 164.3]],
-  hart: [[-158.4, 59.5], [-158.4, 64.5]],
-  walker: [[40, 164.3], [45, 164.3]],
-  campbell: [[157.5, 139], [157.5, 144]],
-  webster: [[-158.6, -131], [-158.6, -126]],
-  birger: [[-46, 163.5], [-41, 163.5]],
-  vise: [[43.5, -149.8], [48.5, -149.8]],
-  seeber: [[59.5, -149.8], [64.5, -149.8]],
-  browning: [[-158, -58], [-158, -54.5]],
-  woolworth_shopper: [[-158, -92.5], [-158, -87.5]],
+  librarian: [[63.5, 165.6], [68.5, 165.6]],
+  doctor: [[31.5, -151.6], [36.5, -151.6]],
+  rea: [[-38.7, -151.6], [-33.7, -151.6]],
+  jsmithmoore: [[158.8, -72.5], [158.8, -67.5]],
+  ward: [[50, 165.6], [55, 165.6]],
+  hart: [[-159.2, 59.5], [-159.2, 64.5]],
+  walker: [[40, 165.6], [45, 165.6]],
+  // Campbell sweeps ~2.4 ft out from the e1101 front (x = 161.2); his nail barrels sit at
+  // x = 159.8, z = 134.2/136.4, north of his z = 139-144 sweep, so he stays clear of them.
+  campbell: [[158.8, 139], [158.8, 144]],
+  webster: [[-159.2, -131], [-159.2, -126]],
+  birger: [[-46, 165.6], [-41, 165.6]],
+  vise: [[43.5, -151.6], [48.5, -151.6]],
+  seeber: [[59.5, -151.6], [64.5, -151.6]],
+  browning: [[-159.2, -58], [-159.2, -54.5]],
+  woolworth_shopper: [[-159.2, -92.5], [-159.2, -87.5]],
   capitol_moviegoer: [[176, 165.8], [180, 165.8]],
-  lawn_farmer: [[47.5, 84.8], [52.5, 84.8]],
-  benton_mother: [[-158, -106.5], [-158, -101.5]],
+  lawn_farmer: [[47.5, 83.8], [52.5, 83.8]],
+  benton_mother: [[-159.2, -106.5], [-159.2, -101.5]],
 };
 
 /** Direction away from the nearest storefront, used by passing pedestrians. */
@@ -475,29 +479,33 @@ function makeBroom(): BroomRig {
 // turns back at its edges instead of stepping down into the street.
 // ---------------------------------------------------------------------------
 const COUPLE_PATH: ReadonlyArray<Point> = [
-  [-143, 161.4],
-  [143, 161.4],
-  [150.5, 159.6],
-  [155.3, 153.5],
-  [155.3, -137],
-  [153.2, -144.6],
-  [146.5, -148.2],
-  [30.4, -148.2],
-  [146.5, -148.2],
-  [153.2, -144.6],
-  [155.3, -137],
-  [155.3, 153.5],
-  [150.5, 159.6],
-  [143, 161.4],
-  [-143, 161.4],
-  [-150.5, 159.6],
-  [-155.5, 153.5],
-  [-155.5, -137],
-  [-153.2, -144.6],
-  [-146.5, -148.2],
-  [-30.4, -148.2],
+  // Outer/curb-half lanes: South z 161.35, East x 154.55, North z -147.25, West x -154.65.
+  // Each partner walks 1.22 ft off the centerline, so the curb-side partner stays
+  // building-side of the curb lamps/poles and the building-side partner stays >= 3 ft
+  // from the inner-lane storefront proprietors.
+  [-143, 161.35],
+  [143, 161.35],
+  [150.3, 159.7],
+  [154.55, 153.5],
+  [154.55, -137],
+  [152.6, -144.0],
+  [146.5, -147.25],
+  [30.4, -147.25],
+  [146.5, -147.25],
+  [152.6, -144.0],
+  [154.55, -137],
+  [154.55, 153.5],
+  [150.3, 159.7],
+  [143, 161.35],
+  [-143, 161.35],
+  [-150.3, 159.7],
+  [-154.65, 153.5],
+  [-154.65, -137],
+  [-152.6, -144.0],
+  [-146.5, -147.25],
+  [-30.4, -147.25],
 ];
-const COUPLE_HALF_GAP = 1.3; // ft, so the pair walks ~2.6 ft apart
+const COUPLE_HALF_GAP = 1.22; // ft, so the pair walks ~2.44 ft apart
 const COUPLE_SPEED = 2.55;
 
 interface CoupleState {
@@ -513,6 +521,8 @@ interface CoupleState {
   hardBlocked: boolean;
   augustTalking: boolean;
   nettaTalking: boolean;
+  /** Lateral offset of the pair (ft) along the path's left normal, for steering around others. */
+  lat: number;
   cum: number[];
   total: number;
 }
@@ -538,6 +548,7 @@ const couple: CoupleState = {
   hardBlocked: false,
   augustTalking: false,
   nettaTalking: false,
+  lat: 0,
   cum: coupleCum,
   total: coupleCum[coupleCum.length - 1],
 };
@@ -580,6 +591,126 @@ function coupleWindowYaw(x: number, z: number, seed: number): number {
   return Math.atan2(-x, -z) + jitter;
 }
 
+
+/**
+ * Safe lateral band (world coordinate across the sidewalk) for the Cavalli couple.
+ * axis 0 = x (East/West sides), 1 = z (North/South sides). The curb-side partner must
+ * stay building-side of the curb lamps/poles; the building-side partner must stay
+ * clear of the inner-lane storefront proprietors.
+ */
+function coupleBand(x: number, z: number): { axis: 0 | 1; lo: number; hi: number } | null {
+  if (z > 150 && Math.abs(x) < 146) return { axis: 1, lo: 160.0, hi: 162.9 };      // South Side
+  if (z < -140 && x > 28 && x < 150) return { axis: 1, lo: -148.8, hi: -145.8 };   // North Side
+  if (x > 150 && z > -140 && z < 156) return { axis: 0, lo: 153.1, hi: 156.1 };     // East Side
+  if (x < -150 && z > -140 && z < 156) return { axis: 0, lo: -156.1, hi: -153.1 };  // West Side
+  return null; // corners: keep to a modest offset
+}
+
+/** True when both partners are at least clear ft from every non-paired agent and the player. */
+function coupleSpotClear(s: number, lat: number, agents: readonly AgentPos[], px: number, pz: number, clear: number): boolean {
+  const p = coupleSample(s);
+  const [tx, tz] = coupleTangent(s);
+  const nx = -tz;
+  const nz = tx;
+  for (let m = -1; m <= 1; m += 2) {
+    const off = COUPLE_HALF_GAP * m + lat;
+    const mx = p.x + nx * off;
+    const mz = p.z + nz * off;
+    if (Math.hypot(px - mx, pz - mz) < clear) return false;
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
+      if (a.id === 'npc:august_cavalli' || a.id === 'npc:netta_cavalli') continue;
+      if (Math.hypot(a.x - mx, a.z - mz) < clear) return false;
+    }
+  }
+  return true;
+}
+
+/** Minimum distance from either partner (at arc s, lateral lat) to any non-paired agent. */
+function coupleNearestAgent(s: number, lat: number, agents: readonly AgentPos[]): number {
+  const p = coupleSample(s);
+  const [tx, tz] = coupleTangent(s);
+  const nx = -tz;
+  const nz = tx;
+  let best = 999;
+  for (let m = -1; m <= 1; m += 2) {
+    const off = COUPLE_HALF_GAP * m + lat;
+    const mx = p.x + nx * off;
+    const mz = p.z + nz * off;
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
+      if (a.id === 'npc:august_cavalli' || a.id === 'npc:netta_cavalli') continue;
+      const d = Math.hypot(a.x - mx, a.z - mz);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+const COUPLE_PERSONAL = 3.8; // ft personal-space radius around each partner
+
+/** Sign (along left normal) pointing toward the street/curb at this point. */
+function coupleStreetLatSign(nx: number, nz: number, x: number, z: number): number {
+  let sx = 0;
+  let sz = 0;
+  if (z > 150 && Math.abs(x) < 150) sz = -1;
+  else if (z < -140 && Math.abs(x) < 150) sz = 1;
+  else if (x > 145) sx = -1;
+  else if (x < -145) sx = 1;
+  else sz = z > 0 ? -1 : 1;
+  const d = sx * nx + sz * nz;
+  return d >= 0 ? 1 : -1;
+}
+
+/** Desired lateral offset (along left normal) so the pair steers around nearby people as one unit. */
+function coupleDesiredLat(agents: readonly AgentPos[], px: number, pz: number): number {
+  const p = coupleSample(couple.s);
+  const [tx, tz] = coupleTangent(couple.s);
+  const nx = -tz;
+  const nz = tx;
+  let push = 0;
+  const consider = (ax: number, az: number): void => {
+    const dx = ax - p.x;
+    const dz = az - p.z;
+    const along = dx * tx + dz * tz;
+    if (Math.abs(along) > 7.5) return;
+    const rel = dx * nx + dz * nz - couple.lat; // agent's lateral offset from the pair center
+    let dMin = 999;
+    for (let m = -1; m <= 1; m += 2) {
+      const off = COUPLE_HALF_GAP * m + couple.lat;
+      dMin = Math.min(dMin, Math.hypot(ax - (p.x + nx * off), az - (p.z + nz * off)));
+    }
+    if (dMin >= COUPLE_PERSONAL + 0.6) return;
+    const strength = THREE.MathUtils.clamp((COUPLE_PERSONAL + 0.6 - dMin) / (COUPLE_PERSONAL + 0.6), 0, 1);
+    const aheadWeight = Math.abs(along) < 5 ? 1 : (7.5 - Math.abs(along)) / 2.5;
+    // Steer away from the agent's side; if the agent is nearly centered on the pair, head streetward.
+    let dir: number;
+    if (Math.abs(rel) < 0.35) dir = coupleStreetLatSign(nx, nz, p.x, p.z);
+    else dir = rel > 0 ? -1 : 1;
+    push += dir * strength * aheadWeight * 2.2;
+  };
+  for (let i = 0; i < agents.length; i++) {
+    const a = agents[i];
+    if (a.id === 'npc:august_cavalli' || a.id === 'npc:netta_cavalli') continue;
+    consider(a.x, a.z);
+  }
+  consider(px, pz);
+  let desired = THREE.MathUtils.clamp(push, -2.2, 2.2);
+  const band = coupleBand(p.x, p.z);
+  if (band) {
+    const n = band.axis === 0 ? nx : nz;
+    const c = band.axis === 0 ? p.x : p.z;
+    if (Math.abs(n) > 0.3) {
+      const l1 = (band.lo + COUPLE_HALF_GAP - c) / n;
+      const l2 = (band.hi - COUPLE_HALF_GAP - c) / n;
+      desired = THREE.MathUtils.clamp(desired, Math.min(l1, l2), Math.max(l1, l2));
+    }
+  } else {
+    desired = THREE.MathUtils.clamp(desired, -1.0, 1.0);
+  }
+  return desired;
+}
+
 function isCouple(id: string): boolean {
   return id === 'august_cavalli' || id === 'netta_cavalli';
 }
@@ -591,8 +722,9 @@ function placeCoupleMember(npc: BuiltNpc, side: 1 | -1): void {
   // so the pair keeps the same sides when they turn back.
   const nx = -tz;
   const nz = tx;
-  npc.x = p.x + nx * COUPLE_HALF_GAP * side;
-  npc.z = p.z + nz * COUPLE_HALF_GAP * side;
+  const off = COUPLE_HALF_GAP * side + couple.lat;
+  npc.x = p.x + nx * off;
+  npc.z = p.z + nz * off;
   npc.group.position.x = npc.x;
   npc.group.position.z = npc.z;
 }
@@ -659,32 +791,41 @@ function updateCouple(
     // Slow through the turn-back points at either end.
     const endDist = couple.dir > 0 ? couple.total - couple.s : couple.s;
     if (endDist < 5) step *= Math.max(0.35, endDist / 5);
+    // Personal-space steering: the pair shifts laterally as one unit around nearby people,
+    // clamped to the safe outer-lane band of the sidewalk.
+    const desiredLat = coupleDesiredLat(agents, px, pz);
+    couple.lat += (desiredLat - couple.lat) * Math.min(1, dt * 2.6);
+
     let blocked = false;
     couple.hardBlocked = false;
     const ns = couple.s + step;
     const probe = coupleSample(ns);
+    const probeNear = coupleNearestAgent(ns, couple.lat, agents);
+    const nowNear = coupleNearestAgent(couple.s, couple.lat, agents);
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       if (a.id === 'npc:august_cavalli' || a.id === 'npc:netta_cavalli') continue;
-      // Block only when someone is close to either partner and ahead of the pair.
+      // Yield when someone is ahead of the pair and close to either partner.
       const dA = Math.hypot(a.x - probe.x, a.z - probe.z);
-      if (dA < 4.5) {
+      if (dA < 6.0) {
         const ahead = (a.x - probe.x) * probe.tx * couple.dir + (a.z - probe.z) * probe.tz * couple.dir;
         const nearMember = Math.min(
-          Math.hypot(a.x - (probe.x - probe.tz * COUPLE_HALF_GAP), a.z - (probe.z + probe.tx * COUPLE_HALF_GAP)),
-          Math.hypot(a.x - (probe.x + probe.tz * COUPLE_HALF_GAP), a.z - (probe.z - probe.tx * COUPLE_HALF_GAP)),
+          Math.hypot(a.x - (probe.x - probe.tz * (COUPLE_HALF_GAP + couple.lat)), a.z - (probe.z + probe.tx * (COUPLE_HALF_GAP + couple.lat))),
+          Math.hypot(a.x - (probe.x + probe.tz * (COUPLE_HALF_GAP - couple.lat)), a.z - (probe.z - probe.tx * (COUPLE_HALF_GAP - couple.lat))),
         );
-        if (ahead > -0.6 && nearMember < 1.75) blocked = true;
-        if (ahead > -0.6 && nearMember < 1.05) couple.hardBlocked = true;
+        if (ahead > -0.6 && nearMember < 2.9) blocked = true;
       }
+    }
+    // Never step closer to anyone once within ~2.6 ft (no walking through people).
+    if (probeNear < 2.6 && probeNear < nowNear - 1e-4) {
+      blocked = true;
+      couple.hardBlocked = true;
     }
     if (Math.hypot(px - probe.x, pz - probe.z) < 2.2) {
       blocked = true;
       couple.hardBlocked = true;
     }
-    // Yield briefly, but never freeze forever behind someone lingering beside the lane.
-    couple.blockedFor = blocked && !held ? couple.blockedFor + dt : 0;
-    if (blocked && !held && (couple.blockedFor < 2.5 || couple.hardBlocked)) {
+    if (blocked && !held) {
       couple.speed = 0;
       step = 0;
     }
@@ -707,7 +848,9 @@ function updateCouple(
         // handled below
       }
     }
-    if (!held && couple.pause <= 0 && couple.travelled >= couple.nextPauseS) {
+    // Never pause within ~4.8 ft of another person: keep strolling to a clear spot first.
+    if (!held && couple.pause <= 0 && couple.travelled >= couple.nextPauseS &&
+        coupleSpotClear(couple.s, couple.lat, agents, px, pz, 4.8)) {
       couple.pauseCount++;
       couple.pause = 4.0 + hash01(life.seed, 720 + couple.pauseCount * 3) * 4.0;
       couple.nextPauseS = couple.travelled + 30 + hash01(life.seed, 730 + couple.pauseCount * 3) * 22;
