@@ -41,6 +41,7 @@ import {
   type VehicleSystem,
 } from './vehicles';
 import {
+  setNpcSpeechIconVisible,
   beginCharacterAnimFrame,
   buildCrowd,
   buildBirgerAssociates,
@@ -370,11 +371,16 @@ export class World {
     if (this.birgerEncounterGroup.visible) {
       updateBirgerAssociates(this.birgerAssociates, dt);
     }
+    for (const ped of this.crowd.pedestrians) {
+      if (ped.label) {
+        setNpcSpeechIconVisible({ label: ped.label }, ped.rig.group.visible && Math.hypot(ped.x - px, ped.z - pz) < 30);
+      }
+    }
     for (const npc of this.npcs) {
       if (!npc.group.visible) continue;
       updateNpc(npc, dt, t, px, pz, this.activeDialogueNpcId === npc.spec.id, allAgents);
       const d = Math.hypot(npc.x - px, npc.z - pz);
-      npc.label.visible = d < 22;
+      setNpcSpeechIconVisible(npc, d < 45);
     }
   }
 }

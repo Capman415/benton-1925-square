@@ -233,6 +233,8 @@ export class Hud {
   private activeMinimapSpot: string | null = null;
   private clearMinimapTooltip: () => void = () => undefined;
   private promptEl = document.getElementById('npc-prompt')!;
+  private promptState: { text: string; name?: string; role?: string } | null = null;
+  private renderedPromptKey = '';
   onLandmark: (id: string) => void = () => undefined;
   onInteriorView: (id: InteriorViewId) => void = () => undefined;
   onToggleInterior: () => void = () => undefined;
@@ -615,6 +617,7 @@ export class Hud {
     };
     renderNode('root');
     this.dialogueEl.classList.remove('hidden');
+    this.promptEl.classList.add('hidden');
     this.dialogueEl.onclick = (e) => {
       const t = (e.target as HTMLElement).closest('button') as HTMLElement | null;
       if (!t) return;
@@ -646,6 +649,7 @@ export class Hud {
       <p class="speech">${remark}</p>
     `;
     this.dialogueEl.classList.remove('hidden');
+    this.promptEl.classList.add('hidden');
     this.dialogueEl.onclick = (e) => {
       const t = (e.target as HTMLElement).closest('button') as HTMLElement | null;
       if (!t) return;
@@ -707,6 +711,7 @@ export class Hud {
       <div class="chronicler-answer hidden" aria-live="polite"></div>
     `;
     this.dialogueEl.classList.remove('hidden');
+    this.promptEl.classList.add('hidden');
     this.dialogueEl.classList.add('chronicler-open');
 
     const input = this.dialogueEl.querySelector<HTMLInputElement>('.chronicler-input')!;
@@ -784,6 +789,7 @@ export class Hud {
     this.dialogueEl.classList.add('hidden');
     this.dialogueEl.classList.remove('chronicler-open');
     this.onCloseDialogue();
+    this.renderPrompt(this.promptState);
   }
 
   toggleHelp(force?: boolean): void {
@@ -836,13 +842,55 @@ export class Hud {
       this.helpEl.classList.add('hidden');
     }
   }
+  get dialogueOpen(): boolean {
+
+    return !this.dialogueEl.classList.contains('hidden');
+  }
 
   setPrompt(text: string | null): void {
-    if (!text) {
+    this.renderPrompt(text ? { text } : null);
+  }
+
+  setNpcPrompt(verb: string, name: string, role?: string | null): void {
+    const cleanName = name.trim();
+    const cleanRole = (role ?? '').trim();
+    const action = [verb.trim(), cleanName].filter(Boolean).join(' ');
+    this.renderPrompt({
+      text: cleanRole ? [action, cleanRole].filter(Boolean).join(' · ') : action,
+      name: action,
+      role: cleanRole,
+    });
+  }
+
+  private renderPrompt(state: { text: string; name?: string; role?: string } | null): void {
+    this.promptState = state;
+    if (!state || this.dialogueOpen) {
       this.promptEl.classList.add('hidden');
       return;
     }
-    this.promptEl.textContent = text;
+    const key = JSON.stringify(state);
+    if (key !== this.renderedPromptKey) {
+      this.renderedPromptKey = key;
+      this.promptEl.classList.toggle('npc-prompt-person', state.name !== undefined);
+      if (state.name !== undefined) {
+        const action = document.createElement('span');
+        action.className = 'npc-prompt-action';
+        action.textContent = state.name;
+        const nodes: (Node | string)[] = [action];
+        if (state.role) {
+          const separator = document.createElement('span');
+          separator.className = 'npc-prompt-separator';
+          separator.textContent = ' · ';
+          const role = document.createElement('span');
+          role.className = 'npc-prompt-role';
+          role.textContent = state.role;
+          nodes.push(separator, role);
+        }
+        this.promptEl.replaceChildren(...nodes);
+      } else {
+        this.promptEl.textContent = state.text;
+      }
+    }
     this.promptEl.classList.remove('hidden');
   }
 

@@ -14,7 +14,7 @@ import { LANDMARKS } from './data/landmarks';
 import { buildingById } from './data/buildings';
 import { INTERIOR_NPCS, NPCS, type NpcSpec } from './data/npcs';
 import { pickTownsfolkRemark } from './data/townsfolkRemarks';
-import type { Pedestrian } from './scene/people';
+import { suppressNpcSpeechIcons, type Pedestrian } from './scene/people';
 import { LocalHistoricalDialogue } from './dialogue/provider';
 import { nextTime } from './scene/atmosphere';
 import { Soundscape } from './audio/soundscape';
@@ -122,6 +122,7 @@ hud.onDialogueLine = (npcId, nodeId) => npcVoice.showLine(npcId, nodeId);
 hud.onVoiceReplay = () => npcVoice.replay();
 hud.onDialogueOther = () => npcVoice.stop();
 hud.onCloseDialogue = () => {
+  suppressNpcSpeechIcons(false);
   npcVoice.stop();
   world.activeDialogueNpcId = null;
   world.activeDialoguePedestrianId = null;
@@ -197,6 +198,7 @@ let pointerHeld = false;
 let lastHoverCheck = 0;
 let hoverBuildingId: string | null = null;
 let hoverOverNpc = false;
+let focusedPerson: { name: string; role: string; group: THREE.Object3D } | null = null;
 
 /** Context-sensitive 1920s cursor shown over interactive targets (null = default arrow). */
 type CursorKind = 'door' | 'talk' | 'inspect' | null;
@@ -287,6 +289,7 @@ function openMapsArchive(): void {
 }
 
 function clearHover(): void {
+  focusedPerson = null;
   setMapsArchiveHighlight(false);
   hoverBuildingId = null;
   hoverOverNpc = false;
@@ -345,7 +348,10 @@ function updateHover(now: number): void {
       setCursorKind(interiorKind);
       setMapsArchiveHighlight(interiorStation === 'maps');
       const coarseInterior = window.matchMedia('(pointer: coarse)').matches;
-      const interiorNpc = interiorNpcId ? INTERIOR_NPCS.find((n) => n.id === interiorNpcId) : undefined;
+      const interiorBuiltNpc = interiorNpcId ? interior.npcs.find((n) => n.spec.id === interiorNpcId) : undefined;
+      focusedPerson = interiorKind === 'talk' && interiorBuiltNpc
+        ? { name: interiorBuiltNpc.spec.name, role: interiorBuiltNpc.spec.role, group: interiorBuiltNpc.group }
+        : null;
       hud.setHoverPill(
         interiorStation === 'maps'
           ? (coarseInterior ? 'Courthouse Maps Archive — Tap to browse Historical Maps' : 'Courthouse Maps Archive — Click or press E to browse Historical Maps')
@@ -353,9 +359,7 @@ function updateHover(now: number): void {
           ? `${interiorStation ? ARCHIVAL_STATIONS[interiorStation].title : 'Benton Family Lineages'} — ${coarseInterior ? 'Tap' : 'Click'} to view`
           : interiorKind === 'door'
           ? `Exit to Public Square — ${coarseInterior ? 'Tap' : 'Click'} the doors`
-          : interiorKind === 'talk' && interiorNpc
-            ? `${interiorNpc.name} — ${coarseInterior ? 'Tap' : 'Click'} to talk`
-            : null,
+          : null,
       );
     }
     return;
@@ -379,6 +383,7 @@ function updateHover(now: number): void {
   }
   hoverRaycaster.setFromCamera(pointer, camera);
   const target = pickHoverTarget();
+  focusedPerson = null;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   if (target?.kind === 'building') {
     const spec = buildingById(target.id);
@@ -400,6 +405,13 @@ function updateHover(now: number): void {
     hud.setHoverPill(`Enter Franklin County Courthouse — ${verb} the doors`, locked);
     setCursorKind(locked ? null : 'door');
   } else if (target?.kind === 'npc' || target?.kind === 'pedestrian') {
+    if (target.kind === 'npc') {
+      const n = world.npcs.find((npc) => npc.spec.id === target.id);
+      focusedPerson = n ? { name: n.spec.name, role: n.spec.role, group: n.group } : null;
+    } else {
+      const p = world.crowd.pedestrians.find((ped) => ped.id === target.id);
+      focusedPerson = p ? { name: p.displayName, role: p.role, group: p.rig.group } : null;
+    }
     hoverBuildingId = null;
     hoverOverNpc = true;
     highlight.setHover(null);
@@ -644,9 +656,11 @@ function openNpcChat(npc: NpcSpec): void {
   world.activeDialogueNpcId = npc.id;
   if (npc.id === 'town_chronicler') {
     hud.openChronicler(npc);
+    suppressNpcSpeechIcons(true);
     return;
   }
   hud.openDialogue(npc, dialogue, world.tod);
+  suppressNpcSpeechIcons(true);
 }
 
 function openPedestrianChat(ped: Pedestrian): string {
@@ -654,6 +668,7 @@ function openPedestrianChat(ped: Pedestrian): string {
   world.activeDialoguePedestrianId = ped.id;
   const remark = pickTownsfolkRemark(ped.isStudent, ped.gender);
   hud.openTownsfolkRemark(ped.displayName, ped.role, remark);
+  suppressNpcSpeechIcons(true);
   return remark;
 }
 
@@ -890,11 +905,18 @@ function frame(): void {
   hud.setLockLabel(player.locked);
 
   const isTouchPrompt = window.matchMedia('(pointer: coarse)').matches;
+  suppressNpcSpeechIcons(hud.dialogueOpen);
+  const talkVerb = isTouchPrompt ? 'Tap to speak with' : 'Press E or click to speak with';
+  const focused = focusedPerson && isEffectivelyVisible(focusedPerson.group) ? focusedPerson : null;
+  const focusVerb = isTouchPrompt ? 'Tap to speak with' : 'Click to speak with';
   if (inInterior) {
     interior.update(dt, player.x, player.y, player.z, world.activeDialogueNpcId);
     const nearIntNpc = findNearestInteriorNpc(14);
     if (nearInteriorExit()) {
       hud.setPrompt(isTouchPrompt ? 'Tap doors to exit to Public Square' : 'Press E or click doors to exit to Public Square');
+    } else if (focused) {
+      const isNearest = nearIntNpc && nearIntNpc.group === focused.group;
+      hud.setNpcPrompt(isNearest ? talkVerb : focusVerb, focused.name, focused.role);
     } else if (nearMapsArchive()) {
       hud.setPrompt(
         isTouchPrompt
@@ -902,7 +924,7 @@ function frame(): void {
           : 'Press E or click to browse Courthouse Maps Archive',
       );
     } else if (nearIntNpc) {
-      hud.setPrompt(isTouchPrompt ? `Tap to chat with ${nearIntNpc.spec.name}` : `Press E or click to speak with ${nearIntNpc.spec.name}`);
+      hud.setNpcPrompt(talkVerb, nearIntNpc.spec.name, nearIntNpc.spec.role);
     } else {
       hud.setPrompt(null);
     }
@@ -918,10 +940,13 @@ function frame(): void {
     const nearPed = nearNpc ? null : findNearestPedestrian(14);
     if (player.mode === 'walk' && nearCourthouseEntrance()) {
       hud.setPrompt(isTouchPrompt ? 'Tap doors to enter Franklin County Courthouse' : 'Press E or click doors to enter Franklin County Courthouse');
+    } else if (focused) {
+      const isNearest = (nearNpc && nearNpc.group === focused.group) || (nearPed && nearPed.rig.group === focused.group);
+      hud.setNpcPrompt(isNearest && player.mode === 'walk' ? talkVerb : focusVerb, focused.name, focused.role);
     } else if (player.mode === 'walk' && nearNpc) {
-      hud.setPrompt(isTouchPrompt ? `Tap to chat with ${nearNpc.spec.name}` : `Press E or click to speak with ${nearNpc.spec.name}`);
+      hud.setNpcPrompt(talkVerb, nearNpc.spec.name, nearNpc.spec.role);
     } else if (player.mode === 'walk' && nearPed) {
-      hud.setPrompt(isTouchPrompt ? `Tap to chat with ${nearPed.displayName}` : `Press E or click to chat with ${nearPed.displayName}`);
+      hud.setNpcPrompt(talkVerb, nearPed.displayName, nearPed.role);
     } else {
       hud.setPrompt(null);
     }
@@ -1001,7 +1026,8 @@ declare global {
         totalMB: number;
         top: Array<{ w: number; h: number; mipmaps: boolean; mb: number }>;
       };
-      soundStatus: () => Record<string, unknown>;
+      getSpeechIconAudit: () => Record<string, unknown>;
+  soundStatus: () => Record<string, unknown>;
       voiceStatus: () => Record<string, unknown>;
       soundZonesAt: (x: number, z: number) => Record<string, number>;
       archivalStationsScreen: () => Record<string, { x: number; y: number; left: number; right: number; top: number; bottom: number; visible: boolean } | null>;
@@ -1255,6 +1281,67 @@ window.__benton = {
       };
     }
     return out;
+  },
+  getSpeechIconAudit: () => {
+    camera.updateMatrixWorld(true);
+    const textures = new Set<THREE.Texture>();
+    const allTextures = new Set<THREE.Texture>();
+    let sprites = 0;
+    for (const scene of [world.scene, interior.scene]) {
+      scene.traverse((o) => {
+        const mat = (o as THREE.Mesh).material;
+        const mats = Array.isArray(mat) ? mat : mat ? [mat] : [];
+        for (const material of mats) {
+          const rec = material as unknown as Record<string, unknown>;
+          for (const k of ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+            const t = rec[k] as THREE.Texture | undefined;
+            if (t?.isTexture) allTextures.add(t);
+          }
+        }
+      });
+    }
+    const list = (items: typeof world.npcs) => items.map((n) => {
+      const mat = n.label.material as THREE.SpriteMaterial;
+      if (mat.map) textures.add(mat.map);
+      n.label.updateWorldMatrix(true, false);
+      const worldPos = n.label.getWorldPosition(new THREE.Vector3());
+      const projected = worldPos.clone().project(camera);
+      return {
+        id: n.spec.id,
+        visible: isEffectivelyVisible(n.label),
+        npcVisible: isEffectivelyVisible(n.group),
+        width: n.label.scale.x,
+        height: n.label.scale.y,
+        y: n.label.position.y,
+        texture: mat.map?.uuid,
+        textureWidth: mat.map?.userData.__gpuWidth || (mat.map?.image as HTMLCanvasElement | undefined)?.width,
+        textureHeight: mat.map?.userData.__gpuHeight || (mat.map?.image as HTMLCanvasElement | undefined)?.height,
+        xScreen: (projected.x + 1) / 2 * window.innerWidth,
+        yScreen: (1 - projected.y) / 2 * window.innerHeight,
+      };
+    });
+    const outdoor = list(world.npcs);
+    const indoor = list(interior.npcs);
+    for (const scene of [world.scene, interior.scene]) {
+      scene.traverse((o) => { if ((o as THREE.Sprite).isSprite) sprites++; });
+    }
+    const size = (t: THREE.Texture) => {
+      const img = t.image as { width?: number; height?: number } | undefined;
+      const w = (t.userData?.__gpuWidth as number | undefined) || img?.width || 0;
+      const h = (t.userData?.__gpuHeight as number | undefined) || img?.height || 0;
+      return w * h * 4 * (t.generateMipmaps ? 1.333 : 1);
+    };
+    return {
+      pedestrians: world.crowd.pedestrians.map((p) => {
+        const mat = p.label?.material as THREE.SpriteMaterial | undefined;
+        return { id: p.id, visible: !!p.label && isEffectivelyVisible(p.label), texture: mat?.map?.uuid };
+      }),
+      outdoor, indoor, sprites,
+      uniqueLabelTextures: textures.size,
+      labelBytes: [...textures].reduce((sum, t) => sum + size(t), 0),
+      combinedBytes: [...allTextures].reduce((sum, t) => sum + size(t), 0),
+      combinedTextures: allTextures.size,
+    };
   },
   soundStatus: () => soundscape.status(),
   voiceStatus: () => npcVoice.status(),

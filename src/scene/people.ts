@@ -4,7 +4,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetUrl } from '../assetUrl';
-import { applyMobileTextureBudget, IS_IOS_ULTRA, TIER_BUDGET } from './deviceProfile';
+import { applyMobileTextureBudget, TIER_BUDGET } from './deviceProfile';
 import type { HatStyle, NpcSpec } from '../data/npcs';
 import type { TimeOfDay } from './atmosphere';
 import { restyleRunnels } from './runnelsAppearance';
@@ -610,6 +610,7 @@ function getVarsityLetterTexture(): THREE.CanvasTexture {
 }
 
 export interface SkeletalRig {
+  speechIconHeight?: number;
   group: THREE.Group;
   mixer: THREE.AnimationMixer | null;
   idleAction: THREE.AnimationAction | null;
@@ -663,6 +664,7 @@ export interface BuiltNpc {
 export type CrowdSchedule = 'both' | 'day' | 'evening';
 
 export interface Pedestrian {
+  label?: THREE.Sprite;
   id: string;
   displayName: string;
   role: string;
@@ -725,35 +727,80 @@ interface CharacterAppearance {
   dorris?: boolean;
 }
 
-function labelSprite(name: string, role: string): THREE.Sprite {
-  const c = document.createElement('canvas');
-  c.width = IS_IOS_ULTRA ? 256 : 512;
-  c.height = IS_IOS_ULTRA ? 64 : 128;
-  const ctx = c.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D unavailable');
-  if (IS_IOS_ULTRA) ctx.scale(0.5, 0.5);
-  ctx.fillStyle = 'rgba(28, 24, 18, 0.86)';
-  ctx.fillRect(8, 8, 496, 112);
-  ctx.strokeStyle = '#d4b36a';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(8, 8, 496, 112);
-  ctx.fillStyle = '#f3e2b0';
-  ctx.font = 'bold 30px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(name, 256, 54);
-  ctx.fillStyle = '#d8ccb2';
-  ctx.font = '20px Georgia, serif';
-  ctx.fillText(role, 256, 92);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }),
-  );
-  // Draw after storefront plate glass (renderOrder 3) and highlight outlines (4–5)
-  // so arched window lettering can never bleed through the floating name banner.
+let sharedSpeechMaterial: THREE.SpriteMaterial | null = null;
+const speechIcons: THREE.Sprite[] = [];
+let speechIconsSuppressed = false;
+
+/** Hide every overhead conversation marker while a dialogue card is open. */
+export function suppressNpcSpeechIcons(suppress: boolean): void {
+  if (speechIconsSuppressed === suppress) return;
+  speechIconsSuppressed = suppress;
+  for (const icon of speechIcons) {
+    icon.visible = !suppress && icon.userData.iconInRange === true;
+  }
+}
+
+export function setNpcSpeechIconVisible(npc: { label: THREE.Sprite }, visible: boolean): void {
+  npc.label.userData.iconInRange = visible;
+  npc.label.visible = visible && !speechIconsSuppressed;
+}
+
+/** One tiny 128×128 badge, shared by every outdoor and Courthouse NPC. */
+function speechIconSprite(): THREE.Sprite {
+  if (!sharedSpeechMaterial) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    c.dataset.npcSpeechIcon = '1';
+    const ctx = c.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D unavailable');
+
+    ctx.beginPath();
+    ctx.arc(64, 64, 59, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(28, 22, 16, 0.84)';
+    ctx.fill();
+    ctx.strokeStyle = '#c8a86b';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(40, 35);
+    ctx.lineTo(88, 35);
+    ctx.quadraticCurveTo(101, 35, 101, 48);
+    ctx.lineTo(101, 71);
+    ctx.quadraticCurveTo(101, 84, 88, 84);
+    ctx.lineTo(60, 84);
+    ctx.lineTo(40, 99);
+    ctx.lineTo(44, 84);
+    ctx.lineTo(40, 84);
+    ctx.quadraticCurveTo(27, 84, 27, 71);
+    ctx.lineTo(27, 48);
+    ctx.quadraticCurveTo(27, 35, 40, 35);
+    ctx.closePath();
+    ctx.fillStyle = '#f3e2b0';
+    ctx.fill();
+
+    ctx.fillStyle = '#30251a';
+    for (const x of [46, 64, 82]) {
+      ctx.beginPath();
+      ctx.arc(x, 59.5, 4.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.name = 'shared-npc-speech-icon';
+    tex.colorSpace = THREE.SRGBColorSpace;
+    sharedSpeechMaterial = new THREE.SpriteMaterial({
+      map: tex, transparent: true, depthTest: false, depthWrite: false,
+    });
+  }
+  const sprite = new THREE.Sprite(sharedSpeechMaterial);
+  sprite.name = 'npc-speech-icon';
+  // Draw after storefront plate glass (renderOrder 3) and highlight outlines (4–5).
   sprite.renderOrder = 20;
-  sprite.scale.set(6.8, 1.7, 1);
-  sprite.position.y = 7.2;
+  sprite.scale.set(0.7, 0.7, 1);
+  sprite.position.y = 6.7;
+  speechIcons.push(sprite);
   return sprite;
 }
 
@@ -1527,6 +1574,11 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
         idleAction.time = Math.random() * (idleClip?.duration ?? 3.0);
       }
 
+      // Keep the conversation marker just above the character and any hat.
+      rig.speechIconHeight = targetH + (app.hat !== 'none' ? 0.3 : 0.08) + 0.35;
+      const speechIcon = group.getObjectByName('npc-speech-icon');
+      if (speechIcon) speechIcon.position.y = rig.speechIconHeight;
+
       rig.mixer = mixer;
       rig.idleAction = idleAction;
       rig.walkAction = walkAction;
@@ -1971,7 +2023,8 @@ export function buildNpc(spec: NpcSpec): BuiltNpc {
   rig.group.rotation.y = spec.yaw;
   rig.group.userData = { npcId: spec.id };
 
-  const label = labelSprite(spec.name, spec.role);
+  const label = speechIconSprite();
+  if (rig.speechIconHeight !== undefined) label.position.y = rig.speechIconHeight;
   label.visible = false;
   rig.group.add(label);
 
@@ -1996,7 +2049,7 @@ export function setNpcTime(npc: BuiltNpc, tod: TimeOfDay): void {
   const isDusk = tod === 'golden' || tod === 'evening';
   if (npc.spec.duskOnly) {
     npc.group.visible = isDusk;
-    if (!isDusk) npc.label.visible = false;
+    if (!isDusk) setNpcSpeechIconVisible(npc, false);
   }
   if (npc.spec.duskPos) {
     if (isDusk) {
@@ -2590,6 +2643,10 @@ export function buildCrowd(): CrowdSystem {
     rig.group.position.set(x, d.y, z);
     rig.group.rotation.y = yaw;
     rig.group.userData = { pedestrianId: id };
+    const label = speechIconSprite();
+    if (rig.speechIconHeight !== undefined) label.position.y = rig.speechIconHeight;
+    label.visible = false;
+    rig.group.add(label);
     group.add(rig.group);
 
     pedestrians.push({
@@ -2599,6 +2656,7 @@ export function buildCrowd(): CrowdSystem {
       isStudent,
       gender: isWoman ? 'female' : 'male',
       rig,
+      label,
       schedule: d.schedule,
       path: d.path,
       y: d.y,

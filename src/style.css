@@ -1058,3 +1058,54 @@ body { font-family: Georgia, "Palatino Linotype", serif; color: var(--paper); }
 .dialogue .voice-replay.is-speaking .voice-wave-2 { animation-delay: 0.25s; }
 .dialogue .voice-replay.is-muted { opacity: 0.55; }
 @keyframes voice-wave-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+
+/* NPC interaction prompt: full name and role, with no clipping on narrow screens. */
+.npc-prompt {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(720px, calc(100vw - 24px));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  height: auto;
+  border-color: #c8a86b;
+  border-radius: 18px;
+  background: rgba(28, 22, 16, 0.9);
+  box-shadow: 0 3px 12px #0005;
+  padding: 0.45rem 1rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.npc-prompt-action { color: #f3e2b0; font-weight: 700; }
+.npc-prompt-separator { color: #c8a86b; }
+.npc-prompt-role { color: #e5d8bd; }
+
+@media (max-width: 800px) {
+  .npc-prompt {
+    max-width: min(calc(100vw - 24px), calc(100vw - var(--mobile-hud-left) - var(--mobile-hud-right)));
+    bottom: var(--mobile-prompt-bottom);
+    padding: 0.4rem 0.8rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    border-radius: 16px;
+  }
+  .npc-prompt-action, .npc-prompt-role { display: block; }
+  .npc-prompt-separator { display: none; }
+  .npc-prompt-role { font-size: 0.74rem; margin-top: 0.1rem; }
+  #app:has(#npc-prompt.npc-prompt-person:not(.hidden)) .hover-pill:not(.locked) {
+    bottom: calc(var(--mobile-prompt-bottom) + 92px);
+  }
+}
+
+#app:has(#dialogue:not(.hidden)) #npc-prompt,
+#app:has(#dialogue:not(.hidden)) #hover-pill {
+  display: none !important;
+}
+
+@media (min-width: 801px) {
+  #app:has(#npc-prompt.npc-prompt-person:not(.hidden)) .hover-pill:not(.locked) {
+    bottom: 7.2rem;
+  }
+}
