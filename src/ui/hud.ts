@@ -1,4 +1,5 @@
 import { assetUrl } from '../assetUrl';
+import { hasVoiceClip } from '../audio/npcVoice';
 import { FamilyLineagesModal } from './familyLineages';
 import { ArchivalStationModal } from './archivalStations';
 import { BUILDINGS } from '../data/buildings';
@@ -237,6 +238,12 @@ export class Hud {
   onToggleInterior: () => void = () => undefined;
   onOpenCourthouseNotes: () => void = () => undefined;
   onCloseDialogue: () => void = () => undefined;
+  /** A dialogue line (NPC id + resolved node id) was rendered on a character dialogue card. */
+  onDialogueLine: (npcId: string, nodeId: string) => void = () => undefined;
+  /** Speaker/replay button on a voiced dialogue card was clicked. */
+  onVoiceReplay: () => void = () => undefined;
+  /** A non-character dialogue card (townsfolk remark, Chronicler) replaced the dialogue card. */
+  onDialogueOther: () => void = () => undefined;
   onInspectOpen: (id: string) => void = () => undefined;
   onInspectClose: () => void = () => undefined;
   readonly familyLineages = new FamilyLineagesModal();
@@ -594,13 +601,17 @@ export class Hud {
           </div>
           <button type="button" class="drawer-close" data-close="dialogue">Close</button>
         </div>
-        <p class="speech">${node.text}</p>
+        <div class="speech-row">
+          <p class="speech">${node.text}</p>
+          ${hasVoiceClip(npc.id, node.id) ? `<button type="button" class="voice-replay" data-voice-replay aria-pressed="false" title="Replay this spoken line" aria-label="Replay this spoken line"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9.2v5.6h3.6L12 18.6V5.4L7.6 9.2H4z" fill="currentColor"/><path class="voice-wave voice-wave-1" d="M14.6 9.1a4 4 0 0 1 0 5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path class="voice-wave voice-wave-2" d="M17.2 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>` : ''}
+        </div>
         <div class="questions">
           ${node.choices
             .map((c) => `<button type="button" data-next="${c.nextId}">${c.label}</button>`)
             .join('')}
         </div>
       `;
+      this.onDialogueLine(npc.id, node.id);
     };
     renderNode('root');
     this.dialogueEl.classList.remove('hidden');
@@ -611,6 +622,10 @@ export class Hud {
         this.closeDialogue();
         return;
       }
+      if (t.hasAttribute('data-voice-replay')) {
+        this.onVoiceReplay();
+        return;
+      }
       if (t.dataset.next) {
         renderNode(t.dataset.next);
       }
@@ -619,6 +634,7 @@ export class Hud {
 
   openTownsfolkRemark(name: string, role: string, remark: string): void {
     this.closeInspect();
+    this.onDialogueOther();
     this.dialogueEl.innerHTML = `
       <div class="dialogue-head">
         <div>
@@ -643,6 +659,7 @@ export class Hud {
   /** The Town Chronicler Q&A drawer: local, zero-API search over the Living Benton Chronicle. */
   openChronicler(npc: NpcSpec): void {
     this.closeInspect();
+    this.onDialogueOther();
     const browseChips = [
       'Citizens & Families',
       'Square Stores',

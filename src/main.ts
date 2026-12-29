@@ -18,6 +18,7 @@ import type { Pedestrian } from './scene/people';
 import { LocalHistoricalDialogue } from './dialogue/provider';
 import { nextTime } from './scene/atmosphere';
 import { Soundscape } from './audio/soundscape';
+import { NpcVoicePlayer } from './audio/npcVoice';
 import { BuildingHighlight } from './scene/buildingHighlight';
 import {
   GFX_KEY,
@@ -95,6 +96,11 @@ function minimapHeading(): number {
 }
 const dialogue = new LocalHistoricalDialogue();
 const soundscape = new Soundscape();
+const npcVoice = new NpcVoicePlayer({
+  isMuted: () => soundUserMuted,
+  setDuck: (ducked) => soundscape.setVoiceDuck(ducked),
+});
+
 const raycaster = new THREE.Raycaster();
 // Hover picking tests only the drawn layer: merged-away source meshes sit on layer 1, so a
 // trackpad hover skips ~11,000 hidden detail meshes while hitting exactly what a click would.
@@ -112,7 +118,11 @@ function ensureInteriorBuilt(): void {
 }
 hud.mountLandmarks();
 hud.bindChrome();
+hud.onDialogueLine = (npcId, nodeId) => npcVoice.showLine(npcId, nodeId);
+hud.onVoiceReplay = () => npcVoice.replay();
+hud.onDialogueOther = () => npcVoice.stop();
 hud.onCloseDialogue = () => {
+  npcVoice.stop();
   world.activeDialogueNpcId = null;
   world.activeDialoguePedestrianId = null;
 };
@@ -576,10 +586,12 @@ soundBtn?.addEventListener('click', () => {
   if (!soundUserMuted) {
     soundUserMuted = true;
     hud.setSoundLabel(false);
+    npcVoice.onMuteChanged(true);
     if (soundscape.enabled) void soundscape.toggle();
   } else {
     soundUserMuted = false;
     hud.setSoundLabel(true);
+    npcVoice.onMuteChanged(false);
     if (!soundscape.enabled) void soundscape.toggle();
   }
 });
@@ -990,6 +1002,7 @@ declare global {
         top: Array<{ w: number; h: number; mipmaps: boolean; mb: number }>;
       };
       soundStatus: () => Record<string, unknown>;
+      voiceStatus: () => Record<string, unknown>;
       soundZonesAt: (x: number, z: number) => Record<string, number>;
       archivalStationsScreen: () => Record<string, { x: number; y: number; left: number; right: number; top: number; bottom: number; visible: boolean } | null>;
       familyChartScreen: () => { x: number; y: number; corners: { x: number; y: number }[]; visible: boolean } | null;
@@ -1244,5 +1257,6 @@ window.__benton = {
     return out;
   },
   soundStatus: () => soundscape.status(),
+  voiceStatus: () => npcVoice.status(),
   soundZonesAt: (x, z) => soundscape.zoneGainsAt(x, z) as unknown as Record<string, number>,
 };

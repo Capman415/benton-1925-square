@@ -1003,7 +1003,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   august_cavalli: {
     root: {
       id: 'root',
-      text: 'Buon giorno! August Cavalli. Netta and I came into the Square today to do our buying—flour, coffee, a few things for the house. We like to take our time and walk the sidewalks together. What can I tell you?',
+      text: 'Buon giorno! August Cavalli. Netta and I came into the Square today to do our buying—flour, coffee, a few things for the house. We like to take our time and walk the sidewalks together. What would you care to know?',
       choices: [
         { label: 'What are you shopping for?', nextId: 'supplies' },
         { label: 'How do you two like Benton?', nextId: 'benton' },
@@ -1041,7 +1041,7 @@ const TREES: Record<string, Record<string, DialogueNode>> = {
   netta_cavalli: {
     root: {
       id: 'root',
-      text: 'Hello, and welcome! I’m Netta Cavalli. August and I are spending the day on the Square, picking up supplies and visiting with friends. It’s a fine day for a stroll together, isn’t it?',
+      text: 'Good day, and welcome! I’m Netta Cavalli. August and I are spending the day on the Square, picking up supplies and visiting with friends. It’s a fine day for a stroll together, isn’t it?',
       choices: [
         { label: 'What brings you to the Square?', nextId: 'supplies' },
         { label: 'Tell me about you and August.', nextId: 'together' },

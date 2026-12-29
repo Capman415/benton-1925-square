@@ -141,6 +141,9 @@ export class Soundscape {
   private ctx: AudioContext | null = null;
   private built = false;
   private master: GainNode | null = null;
+  /** Dialogue duck stage after the master gain, so NPC speech never fights the mute/unmute ramps. */
+  private duck: GainNode | null = null;
+  private voiceDucked = false;
   private exterior: GainNode | null = null;
   private exteriorLP: BiquadFilterNode | null = null;
   private dayBed: GainNode | null = null;
@@ -174,6 +177,21 @@ export class Soundscape {
     return getAudioContextCtor() !== null;
   }
 
+  /**
+   * Gently lower the whole ambient soundscape (beds, music zones, interior) while an NPC speaks,
+   * then restore it. About 30% level while ducked.
+   */
+  setVoiceDuck(ducked: boolean): void {
+    if (this.voiceDucked === ducked) return;
+    this.voiceDucked = ducked;
+    const ctx = this.ctx;
+    if (!ctx || !this.duck) return;
+    const now = ctx.currentTime;
+    const g = this.duck.gain;
+    g.cancelScheduledValues(now);
+    g.setTargetAtTime(ducked ? 0.3 : 1, now, ducked ? 0.07 : 0.12);
+  }
+
   /** Diagnostics for automated checks. */
   status(): Record<string, unknown> {
     return {
@@ -186,6 +204,8 @@ export class Soundscape {
       radioFallbackActive: (this.radioFallback?.gain.value ?? 0) > 0.5,
       zones: this.lastZones,
       masterGain: this.master?.gain.value ?? 0,
+      duckGain: this.duck?.gain.value ?? 1,
+      voiceDucked: this.voiceDucked,
       inside: this.lastInside,
     };
   }
@@ -255,8 +275,11 @@ export class Soundscape {
     limiter.ratio.value = 6;
     limiter.attack.value = 0.01;
     limiter.release.value = 0.25;
-    master.connect(limiter).connect(ctx.destination);
+    const duck = ctx.createGain();
+    duck.gain.value = this.voiceDucked ? 0.3 : 1;
+    master.connect(duck).connect(limiter).connect(ctx.destination);
     this.master = master;
+    this.duck = duck;
 
     // Exterior bus (muffled when inside the Courthouse)
     const extLP = ctx.createBiquadFilter();
