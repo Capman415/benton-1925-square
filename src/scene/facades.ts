@@ -1299,6 +1299,14 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
     for (const sx of [-width / 2 + 0.75, width / 2 - 0.75]) {
       const pil = new THREE.Mesh(new THREE.BoxGeometry(useWhitePilasters ? 1.15 : 1.5, h, 0.58), pilMat);
       pil.position.set(sx, h / 2, 0.18);
+      // Hudson Hotel Building (e1205-e1207): one unified block, so drop the pilasters on the
+      // internal bay joints.
+      // (east-side fronts are rotated -90 deg, so local +X points south, toward +z)
+      const hudsonJoint =
+        (spec.id === 'e1207' && sx > 0) ||
+        spec.id === 'e1206' ||
+        (spec.id === 'e1205' && sx < 0);
+      if (hudsonJoint) continue;
       facade.add(pil);
       if (useWhitePilasters) {
         const cap = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.3, 0.85), whiteMat);
@@ -1598,15 +1606,31 @@ export function buildUpperFacade(p: UpperFacadeParams): void {
     }
 
     case 'checkerboard-3bay': {
-      const bandW = width - 1.6;
+      const isHudsonBay = spec.id === 'e1205' || spec.id === 'e1206' || spec.id === 'e1207';
+      // Hudson Hotel Building: run the checkerboard frieze edge-to-edge so it is continuous across the three bays.
+      const bandW = isHudsonBay ? width + 0.02 : width - 1.6;
       const bandY = h - 1.25; // tucked cleanly under cornice, well above top-floor window arches
       const darkStrip = new THREE.Mesh(new THREE.BoxGeometry(bandW, 1.15, 0.45), ironMat);
       darkStrip.position.set(0, bandY, 0.2);
       facade.add(darkStrip);
 
       const blocks = Math.max(8, Math.floor(bandW / 1.55));
-      for (let i = 0; i < blocks; i++) {
-        const bx = -bandW / 2 + 0.75 + ((bandW - 1.5) * i) / Math.max(1, blocks - 1);
+      // Hudson Hotel Building: checker blocks follow one global rhythm measured from the
+      // north end of the block (z = -167.2), so the pattern never restarts at a bay joint.
+      const hudsonBlocks: number[] = [];
+      if (isHudsonBay) {
+        const zNorth = -167.2;
+        const zSouth = -118.3;
+        const pitch = 1.55;
+        const cz = (spec.z0 + spec.z1) / 2;
+        for (let z = zNorth + 0.8; z <= zSouth - 0.8 + 1e-6; z += pitch) {
+          if (z >= spec.z0 - 1e-6 && z < spec.z1 - 1e-6) hudsonBlocks.push(z - cz); // local +X = south (+z)
+        }
+      }
+      const blockXs = isHudsonBay
+        ? hudsonBlocks
+        : Array.from({ length: blocks }, (_, i) => -bandW / 2 + 0.75 + ((bandW - 1.5) * i) / Math.max(1, blocks - 1));
+      for (const bx of blockXs) {
         const lightBlock = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.56), trimMat);
         lightBlock.position.set(bx, bandY, 0.26);
         facade.add(lightBlock);

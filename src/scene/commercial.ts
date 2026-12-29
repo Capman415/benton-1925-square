@@ -717,7 +717,9 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   }
 
   // 4) Crisp 1925 Framed Painted Fascia Signboard (tucked cleanly on storefront entablature below 2nd-floor sills!)
-  if (spec.sign && spec.id !== 'capitol' && spec.id !== 's902' && !isWofford) {
+  // Hudson Hotel Building: a single HUDSON HOTEL fascia on the e1206 lobby bay (e1207 carried a duplicate).
+  const hudsonDuplicateSign = spec.id === 'e1207';
+  if (spec.sign && spec.id !== 'capitol' && spec.id !== 's902' && !isWofford && !hudsonDuplicateSign) {
     const signW = dressing.isWoolworth ? Math.min(width - 1.2, 32) : Math.min(width - 2.4, 28);
     const signH = dressing.isWoolworth ? 2.15 : 1.75;
     const signY = storeH + (dressing.isWoolworth ? 1.85 : 1.65);
@@ -1623,7 +1625,9 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   //    from cutting across the storefront signboard. Any upper-facade piece of the lowest
   //    upper floor that dips into the sign band is raised (together with its whole floor
   //    group) until it clears the top of the sign frame.
-  if (spec.sign && spec.id !== 'capitol' && spec.id !== 's902' && !isWofford) {
+  // Keep the three Hudson Hotel bays on identical upper-floor heights (no per-bay sign-clearance lift).
+  const hudsonBay = spec.id === 'e1205' || spec.id === 'e1206' || spec.id === 'e1207';
+  if (spec.sign && spec.id !== 'capitol' && spec.id !== 's902' && !isWofford && !hudsonBay) {
     const signTop = storeH + (dressing.isWoolworth ? 1.85 + (2.15 + 0.42) / 2 : 1.65 + (1.75 + 0.42) / 2);
     raiseUpperTrimAboveSign(facade, storeH, h, signTop + 0.2);
   }

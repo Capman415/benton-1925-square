@@ -133,14 +133,18 @@ out gently at the end. Played once about 13-17 s after sound is turned on, then 
 All six clips below are mono 44.1 kHz, 56 kbps MP3s encoded with `ffmpeg` (high-pass
 filtered, loudness-normalized, with smooth fade-in/fade-out edges for click-free playback).
 
-### `horse-wagon-1925.mp3` — passing horse-and-wagon hooves on stone/brick (18.1 s, mono 56 kbps)
+### `horse-wagon-1925.mp3` — passing horse-and-wagon hooves, voice-free (18.2 s, mono 56 kbps)
+
+Replaces the earlier Sevilla Cathedral "Hooves & Voices" clip, which contained Spanish voices.
 
 | Field | Detail |
 | --- | --- |
-| Title | "Catedral de Sevilla, Plaza Virgen de los Reyes, Sevilla, Spain - Hooves & Voices: Outside Sevilla Cathedral" |
-| Recordist | Tiago CarvE (aporee ::: maps) |
-| License | Public Domain Mark 1.0 (<https://creativecommons.org/publicdomain/mark/1.0/>) |
-| Source | <https://archive.org/details/aporee_69071_80144> |
+| Title | "Silver Tip Ranch's Horse-Drawn Wagon" — Yellowstone National Park Sound Library (`01-Silver-Tip-Ranchs-Horse-Drawn-Wagon.mp3`) |
+| Recordist | NPS & MSU Acoustic Atlas / Jennifer Jerrett |
+| License | Public domain (U.S. National Park Service) |
+| Source | <https://www.nps.gov/yell/learn/photosmultimedia/sounds-horsebackriders.htm> |
+
+Processing: excerpt from 1.2 s for 18.2 s, mixed to mono, high-passed at 70 Hz, 0.5 s fade-in and 1.8 s fade-out, loudness normalized to about −20 LUFS, encoded mono 44.1 kHz 56 kbps. Speech check found no spoken words.
 
 ### `horse-snort-1925.mp3` — hitched horse whinny & snort at A. D. Jackson Saddlery (7.5 s, mono 56 kbps)
 
@@ -151,14 +155,18 @@ filtered, loudness-normalized, with smooth fade-in/fade-out edges for click-free
 | License | CC0 1.0 Universal (<https://creativecommons.org/publicdomain/zero/1.0/>) |
 | Source | <https://archive.org/details/horse-sound-effects> |
 
-### `square-chatter-1925.mp3` — outdoor town-square pedestrian chatter & footsteps (25.1 s seamless loop, mono 56 kbps)
+### `square-chatter-1925.mp3` — soft distant town-square crowd murmur (24.5 s seamless loop, mono 56 kbps)
+
+Replaces the earlier San Michele Church, Pavia clip, which had a loud foreground speaker.
 
 | Field | Detail |
 | --- | --- |
-| Title | "San Michele Church, Pavia, Italy - 01- October, Sunday 3PM- Sunny, 20C, crowded with tourists" |
-| Recordist | Giovanni Raciti (aporee ::: maps) |
+| Title | "Abcoude, Utrecht, Nederland - Medium Crowd in front of the local Church" (`AbcoudeKerkpleinMediumCrowdWallahBinauralDPA4060.mp3`, crowd walla) |
+| Recordist | Jillis Molenaar (aporee ::: maps) |
 | License | Public Domain Mark 1.0 (<https://creativecommons.org/publicdomain/mark/1.0/>) |
-| Source | <https://archive.org/details/aporee_15086_17599> |
+| Source | <https://archive.org/details/aporee_70033_81571> |
+
+Processing: 26 s excerpt starting at 200 s, mixed to mono, 1.5 s equal-power loop crossfade (24.5 s seamless loop), high-passed at 120 Hz, low-passed twice at 1.8 kHz, loudness normalized to about −20 LUFS, encoded mono 44.1 kHz 56 kbps. The app also low-passes this bed at 1.8 kHz and mixes it at 0.12 (Daylight), 0.08 (Golden Hour), 0.03 (Evening), and 0 inside the Courthouse.
 
 ### `saddlery-workshop-1925.mp3` — hammering & hand-sawing workshop at A. D. Jackson Saddlery (22.0 s loop, mono 56 kbps)
 

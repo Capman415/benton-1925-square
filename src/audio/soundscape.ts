@@ -898,7 +898,7 @@ export class Soundscape {
     sadIn.gain.value = 1;
     sadIn.connect(sad.gain);
     this.saddleryInput = sadIn;
-    const horse = this.makeEmitter(SADDLERY_HORSE_POS, 22, 0.75, 0.65, { near: 6200, far: 2000 });
+    const horse = this.makeEmitter(SADDLERY_HORSE_POS, 22, 0.75, 0.48, { near: 6200, far: 2000 });
     this.pockets.saddleryHorse = horse;
     this.saddleryHorseBus = horse.gain;
 
@@ -914,8 +914,13 @@ export class Soundscape {
 
     // Outdoor town-square human chatter & footsteps (real field recording: square-chatter-1925.mp3)
     const human = ctx.createGain();
-    human.gain.value = 0.22;
-    human.connect(this.exteriorLP!);
+    human.gain.value = 0.12;
+    // Soft distant murmur: keep the bed under ~1.8 kHz even if a future clip is brighter.
+    const chatterLP = ctx.createBiquadFilter();
+    chatterLP.type = 'lowpass';
+    chatterLP.frequency.value = 1800;
+    chatterLP.Q.value = 0.7;
+    human.connect(chatterLP).connect(this.exteriorLP!);
     this.humanBed = human;
     const chatterIn = ctx.createGain();
     chatterIn.gain.value = 1;
@@ -1115,7 +1120,7 @@ export class Soundscape {
       { x: 0, z: 125 },
     ];
     const s = streets[Math.floor(Math.random() * streets.length)];
-    const e = this.makeEmitter({ x: s.x, y: 3, z: s.z }, 165, 0.45, 0.68, { near: 5800, far: 2200 });
+    const e = this.makeEmitter({ x: s.x, y: 3, z: s.z }, 165, 0.45, 0.55, { near: 5800, far: 2200 });
     const dur = buf.duration;
     const t0 = ctx.currentTime + 0.05;
     const along = Math.abs(s.x) > 1; // anchored east/west: street runs along z
@@ -1155,7 +1160,7 @@ export class Soundscape {
     this.dayBed!.gain.setTargetAtTime(evening ? 0 : f.tod === 'golden' ? 0.85 : 1, now, 0.8);
     this.eveningBed!.gain.setTargetAtTime(evening ? 1 : 0, now, 0.8);
     if (this.humanBed) {
-      const chatterTarget = f.inside ? 0 : evening ? 0.05 : f.tod === 'golden' ? 0.17 : 0.22;
+      const chatterTarget = f.inside ? 0 : evening ? 0.03 : f.tod === 'golden' ? 0.08 : 0.12;
       this.humanBed.gain.setTargetAtTime(chatterTarget, now, 0.6);
     }
     if (this.capitolLevel && this.capitolEmitter) {
