@@ -9,6 +9,92 @@ export interface SouthMainBuild {
   lampLights: THREE.PointLight[];
 }
 
+/**
+ * Proper recessed 1925 commercial side door, built in a flank group's local frame
+ * (local +z points out of the wall, wall face at z = 0). Replaces the old flat brown
+ * rectangle: stone threshold + lintel, projecting dark jambs/head forming a reveal,
+ * a door leaf set back inside the reveal with an upper glazed lite (with muntin) over
+ * two recessed lower panels, brass lever handle and brass kickplate.
+ * Uses only shared/untextured color materials, so GPU texture memory is unchanged.
+ */
+function addRecessedSideDoor(
+  parent: THREE.Group,
+  x: number,
+  w: number,
+  h: number,
+  mats: {
+    wood: THREE.Material;
+    dark: THREE.Material;
+    glass: THREE.Material;
+    stone: THREE.Material;
+    brass: THREE.Material;
+  },
+  buildingId?: string,
+): void {
+  const g = new THREE.Group();
+  g.position.set(x, 0, 0);
+  parent.add(g);
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, px: number, py: number, pz: number) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(px, py, pz);
+    if (buildingId) m.userData.buildingId = buildingId;
+    g.add(m);
+    return m;
+  };
+  const J = 0.3; // jamb width
+  const base = 0.22; // top of threshold
+  const top = base + h; // underside of head jamb
+  const front = 0.3; // front face of the projecting jambs
+  // Dark reveal back + jambs + head (the leaf sits back inside this reveal)
+  add(new THREE.BoxGeometry(w + J * 2, h + J, 0.06), mats.dark, 0, base + (h + J) / 2, 0.03);
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(J, h + J, front), mats.dark, sx * (w / 2 + J / 2), base + (h + J) / 2, front / 2);
+  }
+  add(new THREE.BoxGeometry(w + J * 2, J, front), mats.dark, 0, top + J / 2, front / 2);
+
+  // Door leaf, recessed behind the jamb front
+  const LZ = 0.1;
+  const leaf = add(new THREE.BoxGeometry(w - 0.06, h - 0.06, 0.12), mats.wood, 0, base + h / 2, LZ);
+  void leaf;
+  const lf = LZ + 0.06;
+  const ST = 0.3;
+  const innerW = w - 0.06 - ST * 2;
+  const liteTop = base + h - 0.42;
+  const liteBot = base + h * 0.5;
+  const glass = add(new THREE.PlaneGeometry(innerW, liteTop - liteBot), mats.glass, 0, (liteTop + liteBot) / 2, lf + 0.004);
+  void glass;
+  // muntin cross in the glazed lite
+  add(new THREE.BoxGeometry(0.08, liteTop - liteBot, 0.04), mats.wood, 0, (liteTop + liteBot) / 2, lf + 0.012);
+  add(new THREE.BoxGeometry(innerW, 0.08, 0.04), mats.wood, 0, (liteTop + liteBot) / 2, lf + 0.012);
+  // stiles and rails
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(ST, h - 0.06, 0.04), mats.wood, sx * (w / 2 - 0.03 - ST / 2), base + h / 2, lf + 0.02);
+  }
+  add(new THREE.BoxGeometry(innerW, 0.4, 0.04), mats.wood, 0, base + h - 0.22, lf + 0.02);
+  const lockTop = liteBot;
+  const lockBot = liteBot - 0.42;
+  add(new THREE.BoxGeometry(innerW, 0.42, 0.04), mats.wood, 0, (lockTop + lockBot) / 2, lf + 0.02);
+  add(new THREE.BoxGeometry(innerW, 0.5, 0.04), mats.wood, 0, base + 0.28, lf + 0.02);
+  // two recessed lower panels side by side separated by a muntin
+  const pTop = lockBot;
+  const pBot = base + 0.53;
+  const pw = (innerW - 0.22) / 2;
+  for (const sx of [-1, 1]) {
+    const px = sx * (0.11 + pw / 2);
+    add(new THREE.BoxGeometry(pw, pTop - pBot, 0.015), mats.dark, px, (pTop + pBot) / 2, lf + 0.004);
+    add(new THREE.BoxGeometry(pw - 0.22, pTop - pBot - 0.22, 0.03), mats.wood, px, (pTop + pBot) / 2, lf + 0.012);
+  }
+  add(new THREE.BoxGeometry(0.22, pTop - pBot, 0.04), mats.wood, 0, (pTop + pBot) / 2, lf + 0.02);
+  // brass kickplate and lever handle
+  add(new THREE.BoxGeometry(w - 0.2, 0.36, 0.03), mats.brass, 0, base + 0.26, lf + 0.05);
+  add(new THREE.BoxGeometry(0.12, 0.34, 0.05), mats.brass, w / 2 - 0.03 - ST / 2 - 0.02, base + 3.25, lf + 0.06);
+  add(new THREE.BoxGeometry(0.46, 0.08, 0.08), mats.brass, w / 2 - 0.03 - ST / 2 - 0.2, base + 3.3, lf + 0.11);
+
+  // Stone threshold / sill and stone lintel
+  add(new THREE.BoxGeometry(w + J * 2 + 0.5, base, 0.62), mats.stone, 0, base / 2, 0.26);
+  add(new THREE.BoxGeometry(w + J * 2 + 0.7, 0.55, 0.5), mats.stone, 0, top + J + 0.275, 0.2);
+}
+
 function carvedLimestoneFriezeTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 1536;
@@ -405,19 +491,27 @@ export function buildSouthMainArchitecture(bank: TextureBank): SouthMainBuild {
   group.add(brickSign);
 
   // Ground-floor recessed wooden side entry doors (south of the restored arched windows)
+  const sideDoorGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x2b3944,
+    roughness: 0.14,
+    metalness: 0.2,
+  });
+  const brassSideDoorMat = new THREE.MeshStandardMaterial({
+    color: 0xc8a048,
+    roughness: 0.26,
+    metalness: 0.82,
+  });
   for (const dz of [249.5, 258.5]) {
     const dg = new THREE.Group();
     dg.position.set(wingX1, 0, dz);
     dg.rotation.y = Math.PI / 2;
-    const dFrame = new THREE.Mesh(new THREE.BoxGeometry(3.8, 9.6, 0.5), darkWoodMat);
-    dFrame.position.set(0, 4.8, 0.05);
-    dg.add(dFrame);
-    const dPanel = new THREE.Mesh(new THREE.BoxGeometry(3.2, 8.6, 0.25), oakDoorMat);
-    dPanel.position.set(0, 4.3, 0.26);
-    dg.add(dPanel);
-    const dLintel = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.65, 0.72), limestoneMat);
-    dLintel.position.set(0, 9.8, 0.22);
-    dg.add(dLintel);
+    addRecessedSideDoor(dg, 0, 3.2, 8.4, {
+      wood: oakDoorMat,
+      dark: darkWoodMat,
+      glass: sideDoorGlassMat,
+      stone: limestoneMat,
+      brass: brassSideDoorMat,
+    }, 's807');
     group.add(dg);
   }
 

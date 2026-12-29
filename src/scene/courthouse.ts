@@ -229,6 +229,52 @@ function addDormerWindow(
   return pane;
 }
 
+/**
+ * Points along a segmental (shallow circular) arch spanning x = -halfW..halfW whose crown
+ * rises "rise" above the spring line y = 0.
+ */
+function segmentalArc(halfW: number, rise: number, segments = 20): THREE.Vector2[] {
+  const R = (halfW * halfW + rise * rise) / (2 * rise);
+  const cy = rise - R;
+  const aL = Math.atan2(-cy, -halfW);
+  const aR = Math.atan2(-cy, halfW);
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const a = aL + ((aR - aL) * i) / segments;
+    pts.push(new THREE.Vector2(Math.cos(a) * R, cy + Math.sin(a) * R));
+  }
+  return pts;
+}
+
+/** Extruded segmental band (e.g. stone hood mold) between an inner and an outer arch. */
+function segmentalBandGeometry(
+  innerHalf: number,
+  innerRise: number,
+  outerHalf: number,
+  outerRise: number,
+  depth: number,
+): THREE.ExtrudeGeometry {
+  const outer = segmentalArc(outerHalf, outerRise, 24);
+  const shape = new THREE.Shape();
+  shape.moveTo(-outerHalf, 0);
+  shape.lineTo(-innerHalf, 0);
+  for (const p of segmentalArc(innerHalf, innerRise, 24)) shape.lineTo(p.x, p.y);
+  shape.lineTo(outerHalf, 0);
+  for (let i = outer.length - 1; i >= 0; i--) shape.lineTo(outer[i].x, outer[i].y);
+  shape.closePath();
+  return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 12 });
+}
+
+/** Glazed segmental transom: rectangle from y = 0 up to the arch. */
+function segmentalPaneGeometry(halfW: number, rise: number): THREE.ShapeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-halfW, 0);
+  for (const p of segmentalArc(halfW, rise, 24)) shape.lineTo(p.x, p.y);
+  shape.lineTo(halfW, 0);
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape, 12);
+}
+
 function addEntrance(
   group: THREE.Group,
   stoneMat: THREE.Material,
@@ -243,30 +289,201 @@ function addEntrance(
   const eg = new THREE.Group();
   eg.position.set(x, 0, z);
   eg.rotation.y = rotY;
+  const side = z < 0 ? 'north' : 'south';
+  // Every piece of the doorway carries the Courthouse door tags so a click/tap on any
+  // molding, lite or pull still enters the Courthouse (and batching leaves them intact).
+  const tagDoor = (m: THREE.Mesh) => {
+    m.userData.courthouseDoor = true;
+    m.userData.courthouseDoorSide = side;
+    m.userData.doorAction = 'enter_courthouse';
+    eg.add(m);
+    return m;
+  };
+  const box = (
+    mat: THREE.Material,
+    w: number,
+    h: number,
+    d: number,
+    px: number,
+    py: number,
+    pz: number,
+  ) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(px, py, pz);
+    return tagDoor(m);
+  };
 
-  const surround = new THREE.Mesh(new THREE.BoxGeometry(11.6, 13.0, 1.05), stoneMat);
-  surround.position.set(0, 6.5, 0.28);
-  surround.userData.buildingId = 'courthouse';
-  eg.add(surround);
+  // Rich dark-stained mahogany joinery, recessed panel shading, and brass hardware.
+  // Untextured color materials: no added GPU texture memory on any tier.
+  const mahogany = new THREE.MeshStandardMaterial({ color: 0x4a2417, roughness: 0.5, metalness: 0.04 });
+  const mahoganyDark = new THREE.MeshStandardMaterial({ color: 0x2c140c, roughness: 0.62 });
+  const revealMat = new THREE.MeshStandardMaterial({ color: 0x1d120c, roughness: 0.8 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xd9b25a, roughness: 0.34, metalness: 0.55, emissive: 0x5a4212, emissiveIntensity: 0.45 });
+  const kickBrass = new THREE.MeshBasicMaterial({ color: 0xc9a24e });
+  const doorGlass = new THREE.MeshStandardMaterial({
+    color: 0x2a3540,
+    roughness: 0.12,
+    metalness: 0.2,
+  });
+  void doorMat;
 
-  const recess = new THREE.Mesh(new THREE.BoxGeometry(7.8, 9.2, 0.55), doorMat);
-  recess.position.set(0, 6.0, 0.56);
-  recess.userData.buildingId = 'courthouse';
-  recess.userData.courthouseDoor = true;
-  recess.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
-  recess.userData.doorAction = 'enter_courthouse';
-  eg.add(recess);
+  // Vertical layout (feet). Top of the entrance landing is y = 3.3.
+  const SILL = 3.3;
+  const OPEN_HALF = 3.9; // clear masonry opening half-width
+  const JAMB = 0.34; // dark reveal jamb thickness
+  const SPRING = 10.95; // spring line of the segmental arch / top of the transom sides
+  const RISE = 1.45; // segmental arch rise
+  const BAR_TOP = 10.62; // top of the heavy transom bar
+  const BAR_BOT = 10.22; // underside of the transom bar = top of the doors
+  const PIER_OUT = 5.8;
 
-  for (const dx of [-1.75, 1.75]) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.3), glassMat);
-    pane.position.set(dx, 6.7, 0.88);
-    pane.userData.courthouseDoor = true;
-    pane.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
-    pane.userData.doorAction = 'enter_courthouse';
-    eg.add(pane);
+  // Stone surround: two limestone jamb piers (the opening between them is the recessed portal)
+  for (const sx of [-1, 1]) {
+    const pier = new THREE.Mesh(
+      new THREE.BoxGeometry(PIER_OUT - OPEN_HALF, 13.0 - SILL + 0.1, 1.0),
+      stoneMat,
+    );
+    pier.position.set(sx * (PIER_OUT + OPEN_HALF) / 2, (13.0 + SILL - 0.1) / 2, 0.3);
+    pier.userData.buildingId = 'courthouse';
+    tagDoor(pier);
+    // Stone plinth block at the foot of each pier
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(PIER_OUT - OPEN_HALF + 0.25, 0.9, 1.15), stoneMat);
+    plinth.position.set(sx * (PIER_OUT + OPEN_HALF) / 2, SILL + 0.45, 0.34);
+    tagDoor(plinth);
+  }
+  // Stone spandrel above the arch, up to the cap
+  const head = new THREE.Mesh(new THREE.BoxGeometry(PIER_OUT * 2, 13.0 - (SPRING + RISE + 0.62), 1.0), stoneMat);
+  head.position.set(0, (13.0 + SPRING + RISE + 0.62) / 2, 0.3);
+  head.userData.buildingId = 'courthouse';
+  tagDoor(head);
+
+  // Limestone spandrel filling the shoulders between the segmental arch and the rectangular
+  // head, so the dark portal back never shows beside the arch.
+  {
+    const topY = RISE + 0.62;
+    const outerHalf = OPEN_HALF + 0.66;
+    const sp = new THREE.Shape();
+    sp.moveTo(-OPEN_HALF, 0);
+    sp.lineTo(-OPEN_HALF, topY);
+    sp.lineTo(OPEN_HALF, topY);
+    sp.lineTo(OPEN_HALF, 0);
+    const outerArc = segmentalArc(outerHalf, RISE + 0.62, 24);
+    for (let i = outerArc.length - 1; i >= 0; i--) sp.lineTo(outerArc[i].x, Math.min(outerArc[i].y, topY));
+    sp.closePath();
+    const spandrel = new THREE.Mesh(new THREE.ExtrudeGeometry(sp, { depth: 0.9, bevelEnabled: false }), stoneMat);
+    spandrel.position.set(0, SPRING, -0.08);
+    spandrel.userData.buildingId = 'courthouse';
+    tagDoor(spandrel);
+  }
+  // Segmental-arched stone hood mold crowning the entrance, projecting from the surround
+  const hood = new THREE.Mesh(
+    segmentalBandGeometry(OPEN_HALF + 0.02, RISE + 0.02, OPEN_HALF + 0.66, RISE + 0.62, 0.62),
+    stoneMat,
+  );
+  hood.position.set(0, SPRING, 0.36);
+  hood.castShadow = true;
+  tagDoor(hood);
+  // Hood impost blocks at the springing
+  for (const sx of [-1, 1]) {
+    box(stoneMat, 0.86, 0.42, 0.74, sx * (OPEN_HALF + 0.34), SPRING - 0.2, 0.62);
   }
 
-  // Invisible hit-box hugging the entrance doors + fanlight so a click or tap anywhere on the
+  // Recessed portal: dark back wall deep inside, dark reveal jambs and arched reveal soffit
+  const BACK_Z = 0.05;
+  const back = new THREE.Mesh(new THREE.BoxGeometry(OPEN_HALF * 2, SPRING + RISE - SILL + 0.1, 0.08), revealMat);
+  back.position.set(0, (SPRING + RISE + SILL) / 2, BACK_Z);
+  tagDoor(back);
+  for (const sx of [-1, 1]) {
+    // reveal cheek running from the back of the portal out to the surround face
+    box(revealMat, JAMB, SPRING - SILL, 0.95, sx * (OPEN_HALF - JAMB / 2), (SPRING + SILL) / 2, 0.36);
+  }
+  const soffit = new THREE.Mesh(
+    segmentalBandGeometry(OPEN_HALF - JAMB, RISE - 0.12, OPEN_HALF + 0.02, RISE + 0.02, 0.95),
+    revealMat,
+  );
+  soffit.position.set(0, SPRING, 0.02);
+  tagDoor(soffit);
+
+  // Dark-framed segmental-arched transom window above the heavy transom bar
+  const T_HALF = OPEN_HALF - JAMB;
+  const transomFrame = new THREE.Mesh(
+    segmentalBandGeometry(T_HALF - 0.22, RISE - 0.3, T_HALF, RISE, 0.16),
+    mahoganyDark,
+  );
+  transomFrame.position.set(0, SPRING, 0.2);
+  tagDoor(transomFrame);
+  const transomGlass = new THREE.Mesh(segmentalPaneGeometry(T_HALF - 0.2, RISE - 0.28), glassMat);
+  transomGlass.position.set(0, SPRING, 0.22);
+  tagDoor(transomGlass);
+  // Transom muntins: three vertical bars following the arch
+  for (const mx of [-T_HALF / 2, 0, T_HALF / 2]) {
+    const archPts = segmentalArc(T_HALF - 0.2, RISE - 0.28, 48);
+    let top = 0;
+    for (const p of archPts) if (Math.abs(p.x - mx) < (T_HALF / 24) + 0.02) top = Math.max(top, p.y);
+    box(mahoganyDark, 0.1, top - 0.02, 0.08, mx, SPRING + top / 2, 0.27);
+  }
+  // Heavy horizontal transom bar
+  box(mahogany, T_HALF * 2 + 0.1, BAR_TOP - BAR_BOT, 0.34, 0, (BAR_TOP + BAR_BOT) / 2, 0.3);
+  box(mahoganyDark, T_HALF * 2 + 0.1, 0.08, 0.4, 0, BAR_TOP - 0.02, 0.32);
+
+  // Tall Second Empire double wood-and-glass doors, recessed inside the portal
+  const LEAF_GAP = 0.04;
+  const leafW = T_HALF - LEAF_GAP / 2;
+  const doorBot = SILL + 0.12;
+  const doorH = BAR_BOT - doorBot;
+  const DOOR_Z = 0.2; // leaf center (recessed ~0.6 behind the surround face)
+  for (const sx of [-1, 1]) {
+    const cx = sx * (LEAF_GAP / 2 + leafW / 2);
+    // Leaf slab
+    box(mahogany, leafW, doorH, 0.18, cx, doorBot + doorH / 2, DOOR_Z);
+    const front = DOOR_Z + 0.09;
+    const STILE = 0.34;
+    const MID = 0.2;
+    const TOPRAIL = 0.36;
+    const LOCKRAIL_TOP = doorBot + 2.75;
+    const LOCKRAIL_BOT = doorBot + 2.3;
+    const BOTRAIL = 0.62;
+    // Twin tall vertical glass panels per leaf (4 tall lites across the pair)
+    const glassTop = BAR_BOT - TOPRAIL;
+    const glassBot = LOCKRAIL_TOP;
+    const innerW = leafW - STILE * 2;
+    const liteW = (innerW - MID) / 2;
+    for (const lx of [-1, 1]) {
+      const gx = cx + lx * (MID / 2 + liteW / 2);
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(liteW, glassTop - glassBot), doorGlass);
+      g.position.set(gx, (glassTop + glassBot) / 2, front + 0.006);
+      tagDoor(g);
+      // Glazing beads framing each lite, slightly proud of the recessed glass
+      box(mahoganyDark, liteW + 0.08, 0.06, 0.05, gx, glassTop + 0.02, front + 0.005);
+      box(mahoganyDark, liteW + 0.08, 0.06, 0.05, gx, glassBot - 0.02, front + 0.005);
+    }
+    // Stiles and rails (molded, proud of the slab face)
+    for (const lx of [-1, 1]) {
+      box(mahogany, STILE, doorH, 0.06, cx + lx * (leafW / 2 - STILE / 2), doorBot + doorH / 2, front + 0.03);
+    }
+    box(mahogany, innerW, TOPRAIL, 0.06, cx, BAR_BOT - TOPRAIL / 2, front + 0.03);
+    box(mahogany, MID, glassTop - glassBot, 0.06, cx, (glassTop + glassBot) / 2, front + 0.03);
+    box(mahogany, innerW, LOCKRAIL_TOP - LOCKRAIL_BOT, 0.06, cx, (LOCKRAIL_TOP + LOCKRAIL_BOT) / 2, front + 0.03);
+    box(mahogany, innerW, BOTRAIL, 0.06, cx, doorBot + BOTRAIL / 2, front + 0.03);
+    // Paneled lower wood kick panel: recessed field with a raised molded border
+    const pTop = LOCKRAIL_BOT;
+    const pBot = doorBot + BOTRAIL;
+    box(mahoganyDark, innerW, pTop - pBot, 0.02, cx, (pTop + pBot) / 2, front + 0.004);
+    const inset = 0.16;
+    box(mahogany, innerW - inset * 2, pTop - pBot - inset * 2, 0.04, cx, (pTop + pBot) / 2, front + 0.005);
+    // Brass kickplate across the bottom rail
+    box(kickBrass, leafW - 0.16, 0.95, 0.05, cx, doorBot + 0.5, front + 0.22);
+    // Vertical brass door pull on the meeting stile
+    const pullX = cx - sx * (leafW / 2 - STILE / 2);
+    const pull = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.35, 8), brass);
+    pull.position.set(pullX, doorBot + 3.55, front + 0.2);
+    tagDoor(pull);
+    for (const py of [doorBot + 3.0, doorBot + 4.1]) {
+      box(brass, 0.1, 0.1, 0.18, pullX, py, front + 0.1);
+    }
+  }
+
+  // Invisible hit-box hugging the entrance doors + transom so a click or tap anywhere on the
   // doorway (including the gaps between panes and trim) enters the Courthouse.
   const doorHit = new THREE.Mesh(
     new THREE.PlaneGeometry(8.0, 11.4),
@@ -278,31 +495,18 @@ function addEntrance(
       side: THREE.DoubleSide,
     }),
   );
-  doorHit.position.set(0, 7.1, 0.98);
+  doorHit.position.set(0, 7.1, 1.0);
   doorHit.userData.courthouseDoor = true;
-  doorHit.userData.courthouseDoorSide = z < 0 ? 'north' : 'south';
+  doorHit.userData.courthouseDoorSide = side;
   doorHit.userData.doorAction = 'enter_courthouse';
   doorHit.userData.noBatch = true;
   eg.add(doorHit);
 
-  // Semicircular fanlight above the double doors
-  const FAN_Y = 9.2;
-  const FAN_R = 3.35;
-  const fan = new THREE.Mesh(new THREE.CircleGeometry(FAN_R, 24, 0, Math.PI), glassMat);
-  fan.position.set(0, FAN_Y, 0.72);
-  eg.add(fan);
-  const fanHood = new THREE.Mesh(new THREE.RingGeometry(FAN_R, FAN_R + 0.45, 24, 1, 0, Math.PI), stoneMat);
-  fanHood.position.set(0, FAN_Y, 0.76);
-  eg.add(fanHood);
-  const fanBar = new THREE.Mesh(new THREE.BoxGeometry(FAN_R * 2 + 0.3, 0.26, 0.18), stoneMat);
-  fanBar.position.set(0, FAN_Y, 0.78);
-  eg.add(fanBar);
-  for (const ang of [Math.PI / 6, Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3, (5 * Math.PI) / 6]) {
-    const muntin = new THREE.Mesh(new THREE.BoxGeometry(0.09, FAN_R - 0.1, 0.06), stoneMat);
-    muntin.position.set(Math.cos(ang) * (FAN_R / 2), FAN_Y + Math.sin(ang) * (FAN_R / 2), 0.75);
-    muntin.rotation.z = ang - Math.PI / 2;
-    eg.add(muntin);
-  }
+  // Stone threshold / sill at the foot of the doors, running out to the landing edge
+  const threshold = new THREE.Mesh(new THREE.BoxGeometry(OPEN_HALF * 2 + 0.3, 0.16, 1.05), stoneMat);
+  threshold.position.set(0, SILL + 0.04, 0.36);
+  threshold.receiveShadow = true;
+  tagDoor(threshold);
 
   const cap = new THREE.Mesh(new THREE.BoxGeometry(12.0, 1.1, 1.3), stoneMat);
   cap.position.set(0, 13.0, 0.55);
