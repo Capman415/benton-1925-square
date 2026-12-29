@@ -49,45 +49,263 @@ export function npcStreetDirection(npc: BuiltNpc): Point {
   return Math.abs(sx) > Math.abs(sz) ? [Math.sign(sx), 0] : [0, Math.sign(sz)];
 }
 
-export interface LifeState {
-  route: Route;
-  target: 0 | 1;
-  speed: number;
-  maxSpeed: number;
-  pause: number;
-  pauseDuration: number;
-  cycle: number;
-  seed: number;
-  talking: boolean;
-  time: number;
-  look: number;
-  sweepPhase: number;
-  sweepWeight: number;
-  sweepCycle: number;
-  broom: BroomRig | null;
-  bones: Map<string, THREE.Object3D>;
-  saved: Map<THREE.Object3D, THREE.Quaternion>;
-  initializedBones: boolean;
+/** Deterministic string hash -> unsigned 32-bit integer. */
+export function hashString(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
-interface BroomRig {
-  group: THREE.Group;
-  /** Representative vertices used to keep the lowest bristle exactly on the sidewalk. */
-  contacts: THREE.Vector3[];
+/** Deterministic pseudo-random float in [0, 1) from seed and salt. */
+export function hash01(seed: number, salt: number): number {
+  let x = (Math.imul((seed * 100000) | 0, 374761393) + Math.imul(salt | 0, 668265263)) | 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
 
-function angleDiff(a: number, b: number): number {
+export function angleDiff(a: number, b: number): number {
   let d = b - a;
   while (d > Math.PI) d -= Math.PI * 2;
   while (d < -Math.PI) d += Math.PI * 2;
   return d;
 }
 
-function turn(current: number, target: number, dt: number, rate: number): number {
+/**
+ * Smooth, rate-limited angular interpolation so characters execute curved turns
+ * over ~0.6–1.2 s instead of snapping 180° in a single frame.
+ */
+export function turnYaw(
+  current: number,
+  target: number,
+  dt: number,
+  rate = 3.8,
+  maxSpeed = 2.45,
+): number {
   const d = angleDiff(current, target);
   const step = d * (1 - Math.exp(-rate * dt));
-  const limit = 3.6 * dt;
+  const limit = maxSpeed * dt;
   return current + Math.max(-limit, Math.min(limit, step));
+}
+
+export interface ConversationPartner {
+  id: string;
+  x: number;
+  z: number;
+  dist: number;
+  /** +1 or -1 deterministic turn-taking polarity within this pair. */
+  polarity: number;
+  pairSeed: number;
+}
+
+/**
+ * Find the nearest idle character within conversational range (3.5–14 ft) on the
+ * same sidewalk/lawn elevation so nearby pairs naturally angle toward each other.
+ */
+export function findConversationPartner(
+  selfId: string,
+  x: number,
+  y: number,
+  z: number,
+  agents: readonly AgentPos[],
+): ConversationPartner | null {
+  let best: AgentPos | null = null;
+  let bestDist = 14.0;
+  for (let i = 0; i < agents.length; i++) {
+    const a = agents[i];
+    if (!a.idle || a.id === selfId) continue;
+    if (a.y !== undefined && Math.abs(a.y - y) > 0.35) continue;
+    const d = Math.hypot(a.x - x, a.z - z);
+    if (d >= 3.5 && d <= bestDist) {
+      bestDist = d;
+      best = a;
+    }
+  }
+  if (!best) return null;
+  const first = selfId < best.id ? selfId : best.id;
+  const second = selfId < best.id ? best.id : selfId;
+  const pairSeed = (hashString(first + '|' + second) % 6283) / 1000;
+  return {
+    id: best.id,
+    x: best.x,
+    z: best.z,
+    dist: bestDist,
+    polarity: selfId < best.id ? 1 : -1,
+    pairSeed,
+  };
+}
+
+/**
+ * Zero-allocation organic idle pose state shared by outdoor named NPCs,
+ * paused crowd pedestrians, and stationary dusk characters.
+ */
+export interface IdlePoseState {
+  seed: number;
+  postureStyle: 0 | 1 | 2 | 3;
+  handSign: 1 | -1;
+  breathRate: number;
+  swayRate: number;
+  time: number;
+  /** 0 = fully idle, 1 = full walking speed (fades idle offsets out smoothly). */
+  walkBlend: number;
+  /** 0..1 smooth conversational engagement weight. */
+  converseWeight: number;
+  conversePolarity: number;
+  conversePairSeed: number;
+  /** True when actively chatting with the player. */
+  playerTalking: boolean;
+  // Natural head/neck glance state machine (long intervals 4–12 s, varied holds 1.5–4.5 s)
+  glanceTimer: number;
+  glanceHolding: boolean;
+  glanceCount: number;
+  glanceTargetYaw: number;
+  glanceTargetPitch: number;
+  glanceYaw: number;
+  glancePitch: number;
+  // Cached Rocketbox bones + pre-allocated quaternion restore slots (zero per-frame allocs)
+  bones: Map<string, THREE.Object3D>;
+  savedSlots: Map<THREE.Object3D, THREE.Quaternion>;
+  savedList: THREE.Object3D[];
+  initializedBones: boolean;
+}
+
+export function createIdlePoseState(idKey: string): IdlePoseState {
+  const h = hashString(idKey);
+  const seed = (h % 628318) / 100000;
+  const postureStyle = (h % 4) as 0 | 1 | 2 | 3;
+  const handSign: 1 | -1 = ((h >>> 3) & 1) === 0 ? 1 : -1;
+  return {
+    seed,
+    postureStyle,
+    handSign,
+    breathRate: 1.32 + hash01(seed, 11) * 0.68,
+    swayRate: 0.40 + hash01(seed, 17) * 0.34,
+    time: hash01(seed, 23) * 40,
+    walkBlend: 0,
+    converseWeight: 0,
+    conversePolarity: 1,
+    conversePairSeed: 0,
+    playerTalking: false,
+    glanceTimer: 1.8 + hash01(seed, 31) * 7.5,
+    glanceHolding: false,
+    glanceCount: 0,
+    glanceTargetYaw: 0,
+    glanceTargetPitch: 0,
+    glanceYaw: 0,
+    glancePitch: 0,
+    bones: new Map(),
+    savedSlots: new Map(),
+    savedList: [],
+    initializedBones: false,
+  };
+}
+
+/** Advance head/neck glance timers and conversational blend weights (zero allocations). */
+export function stepIdlePose(
+  pose: IdlePoseState,
+  dt: number,
+  walkBlend: number,
+  playerTalking: boolean,
+  partner: ConversationPartner | null,
+): void {
+  if (dt <= 0) return;
+  pose.time += dt;
+  pose.walkBlend += (walkBlend - pose.walkBlend) * (1 - Math.exp(-5.5 * dt));
+  pose.playerTalking = playerTalking;
+
+  const wantConverse = !playerTalking && walkBlend < 0.15 && partner !== null ? 1 : 0;
+  pose.converseWeight += (wantConverse - pose.converseWeight) * (1 - Math.exp(-2.8 * dt));
+  if (partner) {
+    pose.conversePolarity = partner.polarity;
+    pose.conversePairSeed = partner.pairSeed;
+  }
+
+  if (playerTalking || walkBlend > 0.35) {
+    pose.glanceTargetYaw = 0;
+    pose.glanceTargetPitch = 0;
+  } else if (pose.converseWeight > 0.45) {
+    // Conversational micro-glances: subtle attentive eye contact with small natural shifts
+    pose.glanceTimer -= dt;
+    if (pose.glanceTimer <= 0) {
+      pose.glanceCount++;
+      pose.glanceHolding = !pose.glanceHolding;
+      if (pose.glanceHolding) {
+        pose.glanceTimer = 1.6 + hash01(pose.seed, 100 + pose.glanceCount * 7) * 2.4;
+        pose.glanceTargetYaw = (hash01(pose.seed, 101 + pose.glanceCount * 7) - 0.5) * 0.24;
+        pose.glanceTargetPitch = (hash01(pose.seed, 102 + pose.glanceCount * 7) - 0.45) * 0.09;
+      } else {
+        pose.glanceTimer = 2.4 + hash01(pose.seed, 103 + pose.glanceCount * 7) * 3.6;
+        pose.glanceTargetYaw = 0;
+        pose.glanceTargetPitch = 0;
+      }
+    }
+  } else {
+    // Solo idle: occasional natural glances left/right, down the block, or toward a shop window
+    pose.glanceTimer -= dt;
+    if (pose.glanceTimer <= 0) {
+      pose.glanceCount++;
+      pose.glanceHolding = !pose.glanceHolding;
+      if (pose.glanceHolding) {
+        // Hold glance for 1.5–4.5 s
+        pose.glanceTimer = 1.5 + hash01(pose.seed, 200 + pose.glanceCount * 11) * 3.0;
+        const dir = hash01(pose.seed, 201 + pose.glanceCount * 11) > 0.5 ? 1 : -1;
+        const mag = 0.22 + hash01(pose.seed, 202 + pose.glanceCount * 11) * 0.30;
+        pose.glanceTargetYaw = dir * mag;
+        pose.glanceTargetPitch = (hash01(pose.seed, 203 + pose.glanceCount * 11) - 0.48) * 0.12;
+      } else {
+        // Rest neutral for 4.0–12.0 s before next glance
+        pose.glanceTimer = 4.0 + hash01(pose.seed, 204 + pose.glanceCount * 11) * 8.0;
+        pose.glanceTargetYaw = 0;
+        pose.glanceTargetPitch = 0;
+      }
+    }
+  }
+
+  const ease = 1 - Math.exp(-3.4 * dt);
+  pose.glanceYaw += (pose.glanceTargetYaw - pose.glanceYaw) * ease;
+  pose.glancePitch += (pose.glanceTargetPitch - pose.glancePitch) * ease;
+}
+
+/** Attach zero-allocation organic idle pose hooks to any standalone SkeletalRig (e.g. Pedestrian). */
+export function attachIdlePose(rig: SkeletalRig, pose: IdlePoseState): void {
+  rig.beforePose = () => restoreIdlePose(pose);
+  rig.afterPose = () => {
+    if (!rig.ready) return;
+    ensureIdleBones(rig.group, pose, false);
+    applyIdleMicroPose(rig.group, pose);
+  };
+}
+
+export interface LifeState {
+  route: Route;
+  /** Current parametric target along route[0]..route[1] (0..1) for small irregular steps. */
+  targetT: number;
+  speed: number;
+  maxSpeed: number;
+  pause: number;
+  pauseDuration: number;
+  /** Deterministic per-character resting yaw offset (±16° to ±50°) breaking rigid curb alignment. */
+  restYawOffset: number;
+  /** Active dwell heading offset (street-angled vs occasional window/down-block glance). */
+  dwellYawOffset: number;
+  cycle: number;
+  seed: number;
+  talking: boolean;
+  conversing: boolean;
+  time: number;
+  sweepPhase: number;
+  sweepWeight: number;
+  sweepCycle: number;
+  broom: BroomRig | null;
+  pose: IdlePoseState;
+}
+
+interface BroomRig {
+  group: THREE.Group;
+  /** Representative vertices used to keep the lowest bristle exactly on the sidewalk. */
+  contacts: THREE.Vector3[];
 }
 
 function findBone(root: THREE.Object3D, suffix: string): THREE.Object3D | undefined {
@@ -248,68 +466,287 @@ function makeBroom(): BroomRig {
 export function enableOutdoorLife(npc: BuiltNpc, index: number): void {
   const route = OUTDOOR_ROUTES[npc.spec.id];
   if (!route) return;
-  const seed = (index * 2.399963) % (Math.PI * 2);
+  const pose = createIdlePoseState('npc:' + npc.spec.id);
+  const seed = pose.seed;
   const sweeping = npc.spec.id === 'netta_cavalli';
-  const pause = sweeping ? 7 + (index % 3) : 0.35 + (index % 5) * 0.28;
+
+  // Distinct per-character resting angle (±16° to ±50°), alternating direction by hash
+  const restSign = hash01(seed, 5) > 0.5 ? 1 : -1;
+  const restMag = 0.28 + hash01(seed, 7) * 0.58;
+  const restYawOffset = sweeping ? 0 : restSign * restMag;
+
+  // Stagger initial position along the safe storefront segment
+  const startT = 0.15 + hash01(seed, 13) * 0.70;
+  const startTargetT = startT > 0.5 ? 0.12 + hash01(seed, 19) * 0.28 : 0.60 + hash01(seed, 19) * 0.28;
+
+  // Most storefront proprietors start casually dwelling (3.5–18 s remaining); ~15% start mid-step
+  const startMoving = !sweeping && hash01(seed, 29) < 0.15;
+  const pause = sweeping
+    ? 7 + (index % 3)
+    : startMoving
+      ? 0
+      : 3.5 + hash01(seed, 37) * 14.5;
+
   const life: LifeState = {
     route,
-    target: index % 2 === 0 ? 1 : 0,
+    targetT: startTargetT,
     speed: 0,
-    maxSpeed: sweeping ? 0.65 : npc.spec.id === 'mayor' ? 2.15 : npc.spec.id === 'august_cavalli' ? 1.55 : 1.65 + (index % 4) * 0.13,
+    maxSpeed: sweeping
+      ? 0.65
+      : npc.spec.id === 'mayor'
+        ? 2.05
+        : npc.spec.id === 'august_cavalli'
+          ? 1.50
+          : 1.55 + hash01(seed, 41) * 0.52,
     pause,
-    pauseDuration: pause,
+    pauseDuration: Math.max(pause, 0.1),
+    restYawOffset,
+    dwellYawOffset: restYawOffset,
     cycle: 0,
     seed,
     talking: false,
-    time: 0,
-    look: 0,
+    conversing: false,
+    time: pose.time,
     sweepPhase: 0.6,
     sweepWeight: 1,
     sweepCycle: 0,
     broom: null,
-    bones: new Map(),
-    saved: new Map(),
-    initializedBones: false,
+    pose,
   };
   npc.life = life;
-  npc.x = (route[0][0] + route[1][0]) / 2;
-  npc.z = (route[0][1] + route[1][1]) / 2;
+  npc.x = route[0][0] + (route[1][0] - route[0][0]) * startT;
+  npc.z = route[0][1] + (route[1][1] - route[0][1]) * startT;
   if (sweeping) {
     npc.yaw = -Math.PI / 2;
     npc.group.rotation.y = npc.yaw;
     life.broom = makeBroom();
     npc.group.add(life.broom.group);
+  } else {
+    npc.yaw = npc.spec.yaw + restYawOffset;
+    npc.group.rotation.y = npc.yaw;
   }
   npc.group.position.x = npc.x;
   npc.group.position.z = npc.z;
-  npc.rig.beforePose = () => restorePose(life);
-  npc.rig.afterPose = () => applyPose(npc, life);
+  npc.rig.beforePose = () => restoreIdlePose(life.pose);
+  npc.rig.afterPose = () => applyNpcPose(npc, life);
 }
 
-function restorePose(life: LifeState): void {
-  for (const [bone, q] of life.saved) bone.quaternion.copy(q);
-  life.saved.clear();
-}
-
-function save(life: LifeState, bone: THREE.Object3D): void {
-  if (!life.saved.has(bone)) life.saved.set(bone, bone.quaternion.clone());
-}
-
+// Module-level scratch objects so per-frame pose updates do ZERO heap allocations.
 const UP = new THREE.Vector3(0, 1, 0);
+const _qGroup = new THREE.Quaternion();
+const _qWorld = new THREE.Quaternion();
+const _qParent = new THREE.Quaternion();
+const _qRot = new THREE.Quaternion();
+const _vRight = new THREE.Vector3();
+const _vForward = new THREE.Vector3();
+const _vAxis = new THREE.Vector3();
 
-function rotateWorld(life: LifeState, bone: THREE.Object3D, axis: THREE.Vector3, angle: number): void {
-  if (Math.abs(angle) < 1e-6) return;
-  save(life, bone);
+function restoreIdlePose(pose: IdlePoseState): void {
+  const list = pose.savedList;
+  for (let i = 0; i < list.length; i++) {
+    const bone = list[i];
+    const slot = pose.savedSlots.get(bone);
+    if (slot) bone.quaternion.copy(slot);
+  }
+  list.length = 0;
+}
+
+function saveBone(pose: IdlePoseState, bone: THREE.Object3D): void {
+  const slot = pose.savedSlots.get(bone);
+  if (!slot) return;
+  if (pose.savedList.indexOf(bone) === -1) {
+    slot.copy(bone.quaternion);
+    pose.savedList.push(bone);
+  }
+}
+
+function rotateWorldZeroAlloc(
+  pose: IdlePoseState,
+  bone: THREE.Object3D,
+  axis: THREE.Vector3,
+  angle: number,
+): void {
+  if (Math.abs(angle) < 1e-5) return;
+  saveBone(pose, bone);
   bone.updateMatrixWorld(true);
-  const world = bone.getWorldQuaternion(new THREE.Quaternion());
-  const parent = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
-  world.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.clone().normalize(), angle));
-  bone.quaternion.copy(parent.invert().multiply(world));
+  bone.getWorldQuaternion(_qWorld);
+  if (bone.parent) bone.parent.getWorldQuaternion(_qParent);
+  else _qParent.identity();
+  _vAxis.copy(axis).normalize();
+  _qRot.setFromAxisAngle(_vAxis, angle);
+  _qWorld.premultiply(_qRot);
+  bone.quaternion.copy(_qParent.invert().multiply(_qWorld));
   bone.updateMatrixWorld(true);
 }
 
-function aim(life: LifeState, bone: THREE.Object3D, child: THREE.Object3D, target: THREE.Vector3): void {
-  save(life, bone);
+function ensureIdleBones(root: THREE.Object3D, pose: IdlePoseState, includeBroomBones: boolean): void {
+  if (pose.initializedBones) return;
+  const baseNames = [
+    'Spine1', 'Spine2', 'Neck', 'Head',
+    'L_UpperArm', 'L_Forearm',
+    'R_UpperArm', 'R_Forearm',
+  ];
+  for (const name of baseNames) {
+    const b = findBone(root, name);
+    if (b) {
+      pose.bones.set(name, b);
+      pose.savedSlots.set(b, new THREE.Quaternion());
+    }
+  }
+  if (includeBroomBones) {
+    for (const name of ['L_Hand', 'L_Finger2', 'R_Hand', 'R_Finger2', 'L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf']) {
+      const b = findBone(root, name);
+      if (b) {
+        pose.bones.set(name, b);
+        pose.savedSlots.set(b, new THREE.Quaternion());
+      }
+    }
+    for (const side of ['L', 'R']) {
+      for (let f = 1; f <= 4; f++) {
+        for (const joint of ['', '1', '2']) {
+          const name = side + '_Finger' + f + joint;
+          const b = findBone(root, name);
+          if (b) {
+            pose.bones.set(name, b);
+            pose.savedSlots.set(b, new THREE.Quaternion());
+          }
+        }
+      }
+    }
+  }
+  pose.initializedBones = true;
+}
+
+/**
+ * Apply natural breathing, weight-shift sway, head/neck glances, relaxed arm/posture
+ * variation, and conversational micro-gestures without allocating any objects.
+ */
+function applyIdleMicroPose(group: THREE.Object3D, pose: IdlePoseState): void {
+  const idleAmt = Math.max(0, 1 - pose.walkBlend);
+  if (idleAmt < 0.01 && Math.abs(pose.glanceYaw) < 1e-4) return;
+
+  group.updateMatrixWorld(true);
+  group.getWorldQuaternion(_qGroup);
+  _vRight.set(1, 0, 0).applyQuaternion(_qGroup);
+  _vForward.set(0, 0, 1).applyQuaternion(_qGroup);
+
+  const spine1 = pose.bones.get('Spine1');
+  const spine2 = pose.bones.get('Spine2');
+  const neck = pose.bones.get('Neck');
+  const head = pose.bones.get('Head');
+  const lUpper = pose.bones.get('L_UpperArm');
+  const lFore = pose.bones.get('L_Forearm');
+  const rUpper = pose.bones.get('R_UpperArm');
+  const rFore = pose.bones.get('R_Forearm');
+
+  const t = pose.time;
+  const breath = Math.sin(t * pose.breathRate + pose.seed);
+  const sway = Math.sin(t * pose.swayRate + pose.seed * 1.7);
+  const slowShift = Math.sin(t * 0.21 + pose.seed * 2.3);
+  const hs = pose.handSign;
+
+  // 1. Subtle breathing & weight-shift sway on torso
+  if (spine1 && idleAmt > 0.01) {
+    const leanBias = pose.postureStyle === 3 ? 0.026 * hs : 0;
+    const twistBias = pose.postureStyle === 2 ? -0.055 * hs : pose.postureStyle === 1 ? 0.032 * hs : 0;
+    rotateWorldZeroAlloc(pose, spine1, _vForward, (sway * 0.022 + leanBias) * idleAmt);
+    rotateWorldZeroAlloc(pose, spine1, UP, (twistBias + slowShift * 0.025) * idleAmt);
+  }
+  if (spine2 && idleAmt > 0.01) {
+    rotateWorldZeroAlloc(pose, spine2, _vRight, breath * 0.014 * idleAmt);
+  }
+
+  // 2. Conversational turn-taking (gentle speaker emphasis vs listener nod/tilt)
+  let convNod = 0;
+  let convTilt = 0;
+  let convGesture = 0;
+  if (pose.converseWeight > 0.02 && idleAmt > 0.05) {
+    const turnWave = Math.sin(t * 0.52 + pose.conversePairSeed) * pose.conversePolarity;
+    const cw = pose.converseWeight * idleAmt;
+    if (turnWave > 0.1) {
+      // Speaking phase: occasional small relaxed forearm gesture + slight head emphasis
+      const pulse = Math.max(0, Math.sin(t * 1.85 + pose.seed)) * Math.min(1, turnWave * 1.4);
+      convGesture = pulse * cw;
+      convNod = Math.sin(t * 2.2 + pose.seed) * 0.028 * cw;
+    } else {
+      // Listening phase: gentle attentive head tilt + occasional subtle nod
+      convTilt = 0.042 * hs * cw;
+      const nodPulse = Math.max(0, Math.sin(t * 1.15 + pose.seed * 1.3) - 0.55) * 2.2;
+      convNod = nodPulse * 0.055 * cw;
+    }
+  }
+
+  // 3. Natural head & neck glances (split ~35% Neck / ~65% Head when Neck exists)
+  const totalYaw = pose.glanceYaw * Math.max(0.25, idleAmt);
+  const totalPitch = (pose.glancePitch + convNod) * idleAmt;
+  if (neck && head) {
+    rotateWorldZeroAlloc(pose, neck, UP, totalYaw * 0.35);
+    rotateWorldZeroAlloc(pose, neck, _vRight, totalPitch * 0.35);
+    rotateWorldZeroAlloc(pose, head, UP, totalYaw * 0.65);
+    rotateWorldZeroAlloc(pose, head, _vRight, totalPitch * 0.65);
+    if (Math.abs(convTilt) > 1e-4) rotateWorldZeroAlloc(pose, head, _vForward, convTilt);
+  } else if (head) {
+    rotateWorldZeroAlloc(pose, head, UP, totalYaw);
+    rotateWorldZeroAlloc(pose, head, _vRight, totalPitch);
+    if (Math.abs(convTilt) > 1e-4) rotateWorldZeroAlloc(pose, head, _vForward, convTilt);
+  }
+
+  // 4. Relaxed arm & posture variation (small outward/forward angles so coats & skirts never clip)
+  if (idleAmt > 0.02 && !pose.playerTalking) {
+    // Outward clearance around _vForward: +angle lifts L arm outward? Keep tiny symmetric/asymmetric relaxation
+    const shift = 0.5 + 0.5 * slowShift;
+    let lPitch = 0.04;
+    let rPitch = 0.04;
+    let lElbow = 0.09;
+    let rElbow = 0.09;
+
+    if (pose.postureStyle === 0) {
+      // Relaxed asymmetric elbow bend
+      lPitch = 0.03 + 0.03 * shift;
+      rPitch = 0.06 - 0.02 * shift;
+      lElbow = 0.07 + 0.05 * shift;
+      rElbow = 0.14 + 0.04 * (1 - shift);
+    } else if (pose.postureStyle === 1) {
+      // Slightly wider waistcoat/pocket-ready casual stance
+      lPitch = 0.05;
+      rPitch = 0.08 + 0.03 * shift;
+      lElbow = 0.12;
+      rElbow = 0.18 + 0.05 * shift;
+    } else if (pose.postureStyle === 2) {
+      // Observant balanced stance
+      lPitch = 0.07 * shift;
+      rPitch = 0.04 * (1 - shift);
+      lElbow = 0.13 + 0.04 * shift;
+      rElbow = 0.08 + 0.03 * shift;
+    } else {
+      // Casual lean with subtle periodic arm shift
+      lPitch = 0.08 * (1 - shift);
+      rPitch = 0.05 + 0.04 * shift;
+      lElbow = 0.15;
+      rElbow = 0.10 + 0.06 * shift;
+    }
+
+    // Add gentle conversational hand/forearm lift when speaking to a nearby partner
+    if (convGesture > 0.01) {
+      if (hs > 0) {
+        rPitch += convGesture * 0.14;
+        rElbow += convGesture * 0.22;
+      } else {
+        lPitch += convGesture * 0.14;
+        lElbow += convGesture * 0.22;
+      }
+    }
+
+    // Forward swing around -_vRight lifts upper arm/forearm gently forward (clear of torso/coat)
+    if (lUpper) rotateWorldZeroAlloc(pose, lUpper, _vRight, -lPitch * idleAmt);
+    if (rUpper) rotateWorldZeroAlloc(pose, rUpper, _vRight, -rPitch * idleAmt);
+    if (lFore) rotateWorldZeroAlloc(pose, lFore, _vRight, -lElbow * idleAmt);
+    if (rFore) rotateWorldZeroAlloc(pose, rFore, _vRight, -rElbow * idleAmt);
+  }
+}
+
+function aim(pose: IdlePoseState, bone: THREE.Object3D, child: THREE.Object3D, target: THREE.Vector3): void {
+  saveBone(pose, bone);
   bone.updateMatrixWorld(true);
   const p = bone.getWorldPosition(new THREE.Vector3());
   const c = child.getWorldPosition(new THREE.Vector3());
@@ -326,14 +763,14 @@ function aim(life: LifeState, bone: THREE.Object3D, child: THREE.Object3D, targe
 /** Analytic two-bone IK; the palm, rather than the wrist, closes around the handle. */
 function holdHandle(
   npc: BuiltNpc,
-  life: LifeState,
+  pose: IdlePoseState,
   side: 'L' | 'R',
   gripLocal: THREE.Vector3,
 ): void {
-  const upper = life.bones.get(side + '_UpperArm');
-  const fore = life.bones.get(side + '_Forearm');
-  const hand = life.bones.get(side + '_Hand');
-  const finger = life.bones.get(side + '_Finger2');
+  const upper = pose.bones.get(side + '_UpperArm');
+  const fore = pose.bones.get(side + '_Forearm');
+  const hand = pose.bones.get(side + '_Hand');
+  const finger = pose.bones.get(side + '_Finger2');
   if (!upper || !fore || !hand) return;
 
   const group = npc.group;
@@ -357,8 +794,8 @@ function holdHandle(
     const along = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
     const height = Math.sqrt(Math.max(0, l1 * l1 - along * along));
     const elbow = s.clone().addScaledVector(dir, along).addScaledVector(pole, height);
-    aim(life, upper, fore, elbow);
-    aim(life, fore, hand, s.clone().addScaledVector(dir, dist));
+    aim(pose, upper, fore, elbow);
+    aim(pose, fore, hand, s.clone().addScaledVector(dir, dist));
 
     if (!finger) break;
     const hp = hand.getWorldPosition(new THREE.Vector3());
@@ -370,70 +807,44 @@ function holdHandle(
   }
 }
 
-function applyPose(npc: BuiltNpc, life: LifeState): void {
+function applyNpcPose(npc: BuiltNpc, life: LifeState): void {
   if (!npc.rig.ready) return;
-  if (!life.initializedBones) {
-    for (const name of [
-      'Spine1', 'Spine2', 'Head',
-      'L_UpperArm', 'L_Forearm', 'L_Hand', 'L_Finger2',
-      'R_UpperArm', 'R_Forearm', 'R_Hand', 'R_Finger2',
-      'L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf',
-    ]) {
-      const b = findBone(npc.group, name);
-      if (b) life.bones.set(name, b);
-    }
-    for (const side of ['L', 'R']) {
-      for (let f = 1; f <= 4; f++) {
-        for (const joint of ['', '1', '2']) {
-          const name = side + '_Finger' + f + joint;
-          const b = findBone(npc.group, name);
-          if (b) life.bones.set(name, b);
-        }
-      }
-    }
-    life.initializedBones = true;
-  }
-
-  const group = npc.group;
-  group.updateMatrixWorld(true);
-  const q = group.getWorldQuaternion(new THREE.Quaternion());
-  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-  const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
-  const head = life.bones.get('Head');
-  const spine = life.bones.get('Spine1');
+  const pose = life.pose;
+  ensureIdleBones(npc.group, pose, life.broom !== null);
 
   if (!life.broom) {
-    if (head) rotateWorld(life, head, UP, life.look);
-    if (spine) {
-      const walking = Math.min(1, life.speed / Math.max(0.1, life.maxSpeed));
-      rotateWorld(life, spine, forward, Math.sin(life.time * 1.35 + life.seed) * 0.012 * (1 - walking));
-    }
+    applyIdleMicroPose(npc.group, pose);
     return;
   }
+
+  // Netta Cavalli's broom-sweeping IK pose (preserved intact)
+  const group = npc.group;
+  group.updateMatrixWorld(true);
+  group.getWorldQuaternion(_qGroup);
+  _vRight.set(1, 0, 0).applyQuaternion(_qGroup);
+  _vForward.set(0, 0, 1).applyQuaternion(_qGroup);
+  const head = pose.bones.get('Head');
+  const spine = pose.bones.get('Spine1');
 
   const w = life.sweepWeight;
   const wave = Math.sin(life.sweepPhase);
   const sweep = wave * w;
 
   if (spine) {
-    // Lean gently into the work, twisting with each stroke.
-    rotateWorld(life, spine, right, 0.10 + 0.16 * w);
-    rotateWorld(life, spine, UP, sweep * 0.16);
+    rotateWorldZeroAlloc(pose, spine, _vRight, 0.10 + 0.16 * w);
+    rotateWorldZeroAlloc(pose, spine, UP, sweep * 0.16);
   }
-  if (head) rotateWorld(life, head, right, 0.16 * w);
+  if (head) rotateWorldZeroAlloc(pose, head, _vRight, 0.16 * w);
 
-  // Sidestepping: small alternating leg motion while retaining the broom in both hands.
   if (life.speed > 0.05) {
     const amount = Math.min(1, life.speed / life.maxSpeed);
-    const l = life.bones.get('L_Thigh');
-    const r = life.bones.get('R_Thigh');
+    const l = pose.bones.get('L_Thigh');
+    const r = pose.bones.get('R_Thigh');
     const step = Math.sin(life.time * 7.5) * 0.16 * amount;
-    if (l) rotateWorld(life, l, forward, step);
-    if (r) rotateWorld(life, r, forward, -step);
+    if (l) rotateWorldZeroAlloc(pose, l, _vForward, step);
+    if (r) rotateWorldZeroAlloc(pose, r, _vForward, -step);
   }
 
-  // Sweeping pose: handle slopes forward from the upper hand to bristles well clear of the skirt.
-  // Conversation pose: upright broom resting in front, slightly to her right.
   const sweepBottom = new THREE.Vector3(sweep * 0.72, 0, 1.88 - Math.abs(wave) * 0.10 * w);
   const sweepTop = new THREE.Vector3(-0.10 + sweep * 0.16, 4.62, 0.66);
   const restBottom = new THREE.Vector3(-0.62, 0, 1.12);
@@ -444,7 +855,6 @@ function applyPose(npc: BuiltNpc, life: LifeState): void {
   const broom = life.broom.group;
   const axis = top.clone().sub(bottom).normalize();
 
-  // Keep the wide face of the bristles across the direction of travel.
   const xAxis = new THREE.Vector3(1, 0, 0).addScaledVector(axis, -axis.x).normalize();
   const zAxis = new THREE.Vector3().crossVectors(xAxis, axis).normalize();
   const basis = new THREE.Matrix4().makeBasis(xAxis, axis, zAxis);
@@ -459,25 +869,23 @@ function applyPose(npc: BuiltNpc, life: LifeState): void {
   broom.position.y -= minY;
   broom.updateMatrixWorld(true);
 
-  // Grips are placed along the handle at reachable heights.
   const gripAtHeight = (height: number): THREE.Vector3 => {
     const t = (height - broom.position.y) / axis.y;
     return broom.position.clone().addScaledVector(axis, t);
   };
   const upperGrip = gripAtHeight(3.68);
   const lowerGrip = gripAtHeight(3.20);
-  holdHandle(npc, life, 'L', upperGrip);
-  holdHandle(npc, life, 'R', lowerGrip);
+  holdHandle(npc, pose, 'L', upperGrip);
+  holdHandle(npc, pose, 'R', lowerGrip);
 
-  // Close the fingers around the wooden handle.
-  const worldAxis = axis.clone().applyQuaternion(q).normalize();
+  const worldAxis = axis.clone().applyQuaternion(_qGroup).normalize();
   for (const side of ['L', 'R'] as const) {
-    const hand = life.bones.get(side + '_Hand');
+    const hand = pose.bones.get(side + '_Hand');
     if (!hand) continue;
     const grip = group.localToWorld((side === 'L' ? upperGrip : lowerGrip).clone());
     for (let f = 1; f <= 4; f++) {
       for (const joint of ['', '1', '2']) {
-        const bone = life.bones.get(side + '_Finger' + f + joint);
+        const bone = pose.bones.get(side + '_Finger' + f + joint);
         if (!bone) continue;
         const child = bone.children.find((c) => (c as THREE.Bone).isBone);
         if (!child) continue;
@@ -488,7 +896,7 @@ function applyPose(npc: BuiltNpc, life: LifeState): void {
         toGrip.addScaledVector(worldAxis, -toGrip.dot(worldAxis));
         const bendAxis = new THREE.Vector3().crossVectors(dir, toGrip);
         if (bendAxis.lengthSq() < 1e-8) continue;
-        rotateWorld(life, bone, bendAxis.normalize(), joint === '' ? 0.55 : 0.7);
+        rotateWorldZeroAlloc(pose, bone, bendAxis.normalize(), joint === '' ? 0.55 : 0.7);
       }
     }
   }
@@ -521,24 +929,25 @@ export function updateOutdoorLife(
   const sweeping = life.broom !== null;
 
   if (life.talking && !isTalking) {
-    // A brief settled moment before turning back and resuming the same route.
-    life.pause = Math.max(life.pause, sweeping ? 0.8 : 0.55);
+    // Settle naturally after dialogue ends before considering any movement.
+    life.pause = Math.max(life.pause, sweeping ? 1.5 : 3.0 + hash01(life.seed, 500 + life.cycle) * 4.0);
     life.pauseDuration = life.pause;
   }
   life.talking = isTalking;
 
   const [ax, az] = life.route[0];
   const [bx, bz] = life.route[1];
-  const target = life.route[life.target];
-  const dx = target[0] - npc.x;
-  const dz = target[1] - npc.z;
+  const targetX = ax + (bx - ax) * life.targetT;
+  const targetZ = az + (bz - az) * life.targetT;
+  const dx = targetX - npc.x;
+  const dz = targetZ - npc.z;
   const d = Math.hypot(dx, dz);
   const dirX = d > 1e-6 ? dx / d : 0;
   const dirZ = d > 1e-6 ? dz / d : 0;
 
   let desired = 0;
   let desiredYaw = npc.yaw;
-  let desiredLook = 0;
+  let partner: ConversationPartner | null = null;
 
   if (isTalking) {
     if (Math.hypot(px - npc.x, pz - npc.z) > 0.01) desiredYaw = Math.atan2(px - npc.x, pz - npc.z);
@@ -547,24 +956,29 @@ export function updateOutdoorLife(
     if (sweeping) {
       desiredYaw = -Math.PI / 2;
     } else {
-      // Rest facing outward toward the square, glancing gently to either side.
-      desiredYaw = npc.spec.yaw;
-      const elapsed = life.pauseDuration - life.pause;
-      const u = THREE.MathUtils.clamp(elapsed / Math.max(0.1, life.pauseDuration), 0, 1);
-      const direction = life.cycle % 2 === 0 ? 1 : -1;
-      desiredLook = Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI) * 0.48 * direction;
+      // Check for a nearby idle neighbor on the same sidewalk/lawn for conversational posture
+      partner = findConversationPartner('npc:' + npc.spec.id, npc.x, npc.group.position.y, npc.z, agents);
+      if (partner) {
+        const toPartner = Math.atan2(partner.x - npc.x, partner.z - npc.z);
+        // Slight relaxed angle (±6°) so conversational pairs feel natural, not nose-to-nose
+        desiredYaw = toPartner + partner.polarity * 0.11;
+      } else {
+        // Distinct resting orientation angled toward street, doorway, or shop window
+        desiredYaw = npc.spec.yaw + life.dwellYawOffset;
+      }
     }
   } else {
     const heading = Math.atan2(dirX, dirZ);
     desiredYaw = sweeping ? -Math.PI / 2 : heading;
     const facing = sweeping ? 1 : Math.abs(angleDiff(npc.yaw, heading));
-    const align = sweeping ? 1 : THREE.MathUtils.clamp(1 - (facing - 0.25) / 0.85, 0, 1);
+    const align = sweeping ? 1 : THREE.MathUtils.clamp(1 - (facing - 0.25) / 0.90, 0, 1);
     desired = life.maxSpeed * align;
-    // Ease into the endpoint.
-    desired = Math.min(desired, Math.max(0.28, Math.sqrt(2 * 3.2 * d)));
+    // Ease gently into the repositioning stop
+    desired = Math.min(desired, Math.max(0.24, Math.sqrt(2 * 2.8 * d)));
 
     let yieldFactor = 1;
-    for (const a of agents) {
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
       if (a.id === 'npc:' + npc.spec.id) continue;
       const ox = a.x - npc.x;
       const oz = a.z - npc.z;
@@ -589,7 +1003,9 @@ export function updateOutdoorLife(
     desired *= yieldFactor;
   }
 
-  const rate = desired > life.speed ? 3.0 : isTalking ? 12 : 7.0;
+  life.conversing = partner !== null;
+
+  const rate = desired > life.speed ? 2.6 : isTalking ? 12 : 6.5;
   if (life.speed < desired) life.speed = Math.min(desired, life.speed + rate * dt);
   else life.speed = Math.max(desired, life.speed - rate * dt);
 
@@ -599,7 +1015,7 @@ export function updateOutdoorLife(
     let nx = npc.x + dirX * step;
     let nz = npc.z + dirZ * step;
 
-    // Project onto the assigned segment; no avoidance maneuver can leave this safe route.
+    // Project onto the assigned safe storefront segment
     const rx = bx - ax;
     const rz = bz - az;
     const len2 = rx * rx + rz * rz;
@@ -608,8 +1024,8 @@ export function updateOutdoorLife(
     nz = az + rz * t;
 
     let allowed = !hitsCourthouseStairs(nx, nz, 1.25);
-    for (const a of agents) {
-      if (!allowed) break;
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
       if (a.id === 'npc:' + npc.spec.id) continue;
       const before = Math.hypot(a.x - npc.x, a.z - npc.z);
       const after = Math.hypot(a.x - nx, a.z - nz);
@@ -635,34 +1051,56 @@ export function updateOutdoorLife(
     npc.vz = 0;
   }
 
-  if (!isTalking && life.pause <= 0 && Math.hypot(target[0] - npc.x, target[1] - npc.z) < 0.06) {
-    life.target = life.target === 0 ? 1 : 0;
+  // Reached irregular repositioning point -> enter long organic dwell (8–20 s)
+  if (!isTalking && life.pause <= 0 && Math.hypot(targetX - npc.x, targetZ - npc.z) < 0.08) {
     life.cycle++;
     life.speed = 0;
     npc.vx = 0;
     npc.vz = 0;
-    life.pause = sweeping
-      ? 7.5 + 1.5 * Math.sin(life.cycle * 1.7 + life.seed)
-      : 1.8 + 1.5 * (0.5 + 0.5 * Math.sin(life.cycle * 2.1 + life.seed));
+
+    // Pick next irregular target along [0, 1] at least 0.42 away in parametric space
+    const curT = life.targetT;
+    let nextT = hash01(life.seed, 300 + life.cycle * 13);
+    if (Math.abs(nextT - curT) < 0.42) {
+      nextT = curT > 0.5 ? 0.05 + hash01(life.seed, 301 + life.cycle * 13) * 0.35 : 0.60 + hash01(life.seed, 301 + life.cycle * 13) * 0.35;
+    }
+    life.targetT = nextT;
+
+    if (sweeping) {
+      life.pause = 8.0 + hash01(life.seed, 302 + life.cycle * 13) * 4.5;
+    } else {
+      // Long, randomized dwell (8–20 s) so proprietors feel naturally settled
+      life.pause = 8.0 + hash01(life.seed, 302 + life.cycle * 13) * 12.0;
+      // 70% street/landmark angled stance, 30% casual glance toward shop window or down block
+      const modeRoll = hash01(life.seed, 303 + life.cycle * 13);
+      if (modeRoll < 0.30) {
+        const dir = hash01(life.seed, 304 + life.cycle * 13) > 0.5 ? 1 : -1;
+        life.dwellYawOffset = dir * (0.85 + hash01(life.seed, 305 + life.cycle * 13) * 0.55);
+      } else {
+        const jitter = (hash01(life.seed, 306 + life.cycle * 13) - 0.5) * 0.24;
+        life.dwellYawOffset = life.restYawOffset + jitter;
+      }
+    }
     life.pauseDuration = life.pause;
   }
 
-  npc.yaw = turn(npc.yaw, desiredYaw, dt, isTalking ? 5.5 : 4.2);
+  npc.yaw = turnYaw(npc.yaw, desiredYaw, dt, isTalking ? 5.5 : 3.2, isTalking ? 4.5 : 2.35);
   npc.group.position.x = npc.x;
   npc.group.position.z = npc.z;
   npc.group.rotation.y = npc.yaw;
-  life.look += (desiredLook - life.look) * (1 - Math.exp(-4 * dt));
 
   if (sweeping) {
     life.sweepCycle += dt;
-    // Mostly sweeping, with a short rest every cycle.
     const rest = life.sweepCycle % 12 > 10.2;
     const wantSweep = isTalking || rest || life.speed > 0.12 ? (isTalking ? 0 : rest ? 0.15 : 0.65) : 1;
     life.sweepWeight += (wantSweep - life.sweepWeight) * (1 - Math.exp(-(isTalking ? 5 : 3) * dt));
     life.sweepPhase += dt * 2.65 * life.sweepWeight;
   }
 
-  const walking = !sweeping && moved > 0 && life.speed > 0.18;
+  const walkBlend = sweeping ? 0 : THREE.MathUtils.clamp(life.speed / Math.max(0.2, life.maxSpeed), 0, 1);
+  stepIdlePose(life.pose, dt, walkBlend, isTalking, partner);
+
+  const walking = !sweeping && moved > 0 && life.speed > 0.16;
   tick(
     npc.rig,
     dt,
@@ -670,7 +1108,7 @@ export function updateOutdoorLife(
     npc.x,
     npc.group.position.y,
     npc.z,
-    Math.max(0.55, life.speed / 2.7),
+    Math.max(0.55, life.speed / 2.8),
     isTalking || sweeping,
     isTalking && !sweeping,
   );

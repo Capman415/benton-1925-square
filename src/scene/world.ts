@@ -338,10 +338,18 @@ export class World {
       .map((n) => ({
         id: 'npc:' + n.spec.id,
         x: n.x,
+        y: n.group.position.y,
         z: n.z,
         vx: n.vx,
         vz: n.vz,
         route: Boolean(n.life),
+        idle: Boolean(
+          n.life &&
+          !n.life.broom &&
+          n.life.pause > 0 &&
+          n.life.speed < 0.12 &&
+          this.activeDialogueNpcId !== n.spec.id,
+        ),
         outX: npcStreetDirection(n)[0],
         outZ: npcStreetDirection(n)[1],
       }));
@@ -350,7 +358,15 @@ export class World {
     const allAgents: AgentPos[] = [...npcAgents];
     for (const p of this.crowd.pedestrians) {
       if (p.rig.group.visible) {
-        allAgents.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+        allAgents.push({
+          id: p.id,
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          vx: p.vx,
+          vz: p.vz,
+          idle: p.pauseTimer > 0 && p.curSpeed < 0.12 && this.activeDialoguePedestrianId !== p.id,
+        });
       }
     }
     if (this.birgerEncounterGroup.visible) {

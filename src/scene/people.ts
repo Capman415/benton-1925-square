@@ -11,7 +11,18 @@ import { restyleRunnels } from './runnelsAppearance';
 import { restyleChronicler } from './chroniclerAppearance';
 import { restyleDorris } from './dorrisAppearance';
 import { addFittedHair, addReaHair, restyleMartin, type FittedHair } from './squareGentlemanAppearance';
-import { updateOutdoorLife, type LifeState } from './npcLife';
+import {
+  angleDiff,
+  attachIdlePose,
+  createIdlePoseState,
+  findConversationPartner,
+  hash01,
+  stepIdlePose,
+  turnYaw,
+  updateOutdoorLife,
+  type IdlePoseState,
+  type LifeState,
+} from './npcLife';
 import { tuckHairUnderHat } from './hatFit';
 
 export type HumanModelKey =
@@ -622,10 +633,12 @@ export interface SkeletalRig {
 export interface AgentPos {
   id: string;
   x: number;
+  y?: number;
   z: number;
   vx: number;
   vz: number;
   route?: boolean;
+  idle?: boolean;
   outX?: number;
   outZ?: number;
 }
@@ -662,7 +675,15 @@ export interface Pedestrian {
   y: number;
   segIdx: number;
   speed: number;
+  curSpeed: number;
   pauseTimer: number;
+  walkSincePause: number;
+  nextPauseDist: number;
+  pauseCount: number;
+  pauseLookYaw: number;
+  conversing: boolean;
+  seed: number;
+  idlePose: IdlePoseState;
   x: number;
   z: number;
   vx: number;
@@ -1494,7 +1515,10 @@ function buildSkeletalRig(app: CharacterAppearance, withHitbox: boolean): Skelet
         addChestProps(chestAnchor, app, meta);
       }
 
-      // Start in correct animation state with staggered phase so crowds never sync
+      // Start in correct animation state with staggered phase & slight cadence variation so crowds never sync
+      if (idleAction) {
+        idleAction.timeScale = 0.86 + Math.random() * 0.28;
+      }
       if (rig.isWalking && walkAction) {
         idleAction?.stop();
         walkAction.reset().play();
@@ -2001,17 +2025,17 @@ export function setNpcTime(npc: BuiltNpc, tod: TimeOfDay): void {
 
 export interface BirgerAssociates {
   group: THREE.Group;
-  rigs: Array<{ rig: SkeletalRig; x: number; y: number; z: number }>;
+  rigs: Array<{ rig: SkeletalRig; x: number; y: number; z: number; pose: IdlePoseState }>;
 }
 
 /** Two silent associates in dark suits & fedoras standing guard beside Charlie Birger's touring car at dusk. */
 export function buildBirgerAssociates(): BirgerAssociates {
   const group = new THREE.Group();
-  const specs: Array<{ x: number; y: number; z: number; yaw: number; model: HumanModelKey; coat: number; hatColor: number; scale: number }> = [
-    { x: -49.5, y: 0.5, z: 158.1, yaw: Math.PI - 0.35, model: 'suit-02', coat: 0x1e2026, hatColor: 0x18181c, scale: 1.02 },
-    { x: -39.2, y: 0.5, z: 158.1, yaw: Math.PI + 0.12, model: 'suit-03', coat: 0x262320, hatColor: 0x1c1916, scale: 0.99 },
+  const specs: Array<{ id: string; x: number; y: number; z: number; yaw: number; model: HumanModelKey; coat: number; hatColor: number; scale: number }> = [
+    { id: 'birger_assoc_0', x: -49.5, y: 0.5, z: 158.1, yaw: Math.PI - 0.42, model: 'suit-02', coat: 0x1e2026, hatColor: 0x18181c, scale: 1.02 },
+    { id: 'birger_assoc_1', x: -39.2, y: 0.5, z: 158.1, yaw: Math.PI + 0.24, model: 'suit-03', coat: 0x262320, hatColor: 0x1c1916, scale: 0.99 },
   ];
-  const rigs: Array<{ rig: SkeletalRig; x: number; y: number; z: number }> = [];
+  const rigs: Array<{ rig: SkeletalRig; x: number; y: number; z: number; pose: IdlePoseState }> = [];
   for (const s of specs) {
     const rig = buildSkeletalRig(
       {
@@ -2024,16 +2048,19 @@ export function buildBirgerAssociates(): BirgerAssociates {
       },
       false,
     );
+    const pose = createIdlePoseState(s.id);
+    attachIdlePose(rig, pose);
     rig.group.position.set(s.x, s.y, s.z);
     rig.group.rotation.y = s.yaw;
     group.add(rig.group);
-    rigs.push({ rig, x: s.x, y: s.y, z: s.z });
+    rigs.push({ rig, x: s.x, y: s.y, z: s.z, pose });
   }
   return { group, rigs };
 }
 
 export function updateBirgerAssociates(crew: BirgerAssociates, dt: number): void {
   for (const item of crew.rigs) {
+    stepIdlePose(item.pose, dt, 0, false, null);
     tickSkeletalRig(item.rig, dt, false, item.x, item.y, item.z);
   }
 }
@@ -2403,12 +2430,32 @@ export function buildCrowd(): CrowdSystem {
           : 'Benton Resident · Public Square';
 
     const rig = buildSkeletalRig(d.app, true);
-    const [sx, sz] = d.path[0];
-    const [nx, nz] = d.path[1] ?? d.path[0];
-    const f = ((idx * 0.29) % 0.82) + 0.08;
+    const idlePose = createIdlePoseState(id);
+    attachIdlePose(rig, idlePose);
+    const seed = idlePose.seed;
+
+    // Stagger start position & initial direction along path so nobody walks in sync
+    const segCount = Math.max(1, d.path.length - 1);
+    const startSeg = Math.floor(hash01(seed, 3) * segCount);
+    const [sx, sz] = d.path[startSeg];
+    const nextIdx = (startSeg + 1) % d.path.length;
+    const [nx, nz] = d.path[nextIdx] ?? d.path[0];
+    const f = 0.08 + hash01(seed, 7) * 0.84;
     const x = sx + (nx - sx) * f;
     const z = sz + (nz - sz) * f;
-    const yaw = Math.atan2(nx - sx, nz - sz);
+    const walkYaw = Math.atan2(nx - sx, nz - sz);
+
+    // Varied walking speeds (0.78x–1.22x around ~3.15 ft/s) matched to stride cadence
+    const speedMult = 0.78 + hash01(seed, 11) * 0.44;
+    const variedSpeed = 3.15 * speedMult;
+
+    // ~22% of townsfolk start mid-pause window-shopping or gazing across the Square
+    const startPaused = hash01(seed, 17) < 0.22;
+    const initPause = startPaused ? 3.5 + hash01(seed, 19) * 5.5 : 0;
+    const pauseLookYaw = startPaused
+      ? pickPedestrianPauseYaw(x, z, d.y, seed, 0)
+      : walkYaw;
+    const yaw = startPaused ? pauseLookYaw : walkYaw;
 
     rig.group.position.set(x, d.y, z);
     rig.group.rotation.y = yaw;
@@ -2425,9 +2472,17 @@ export function buildCrowd(): CrowdSystem {
       schedule: d.schedule,
       path: d.path,
       y: d.y,
-      segIdx: 1,
-      speed: d.speed,
-      pauseTimer: 0,
+      segIdx: nextIdx,
+      speed: variedSpeed,
+      curSpeed: startPaused ? 0 : variedSpeed * 0.7,
+      pauseTimer: initPause,
+      walkSincePause: hash01(seed, 23) * 18,
+      nextPauseDist: 26 + hash01(seed, 29) * 34,
+      pauseCount: 0,
+      pauseLookYaw,
+      conversing: false,
+      seed,
+      idlePose,
       x,
       z,
       vx: 0,
@@ -2454,54 +2509,140 @@ export function setCrowdTime(sys: CrowdSystem, tod: TimeOfDay): void {
   }
 }
 
+/** Pick a natural pause heading: window-shopping toward the nearest storefront or gazing across the Square. */
+function pickPedestrianPauseYaw(x: number, z: number, y: number, seed: number, count: number): number {
+  const jitter = (hash01(seed, 400 + count * 7) - 0.5) * 0.46;
+  const lookSquare = hash01(seed, 401 + count * 7) < 0.36;
+  // Courthouse lawn perimeter walks (y ~ 0.42): look toward Courthouse or outward toward storefronts
+  if (y < 0.46) {
+    const towardCourthouse = Math.atan2(-x, -z);
+    return (lookSquare ? towardCourthouse : towardCourthouse + Math.PI) + jitter;
+  }
+  if (lookSquare) {
+    return Math.atan2(-x, -z) + jitter;
+  }
+  // Outer storefront sidewalks: face inward toward the shop display window
+  if (z < -115) return Math.PI + jitter;       // North Side storefronts (-Z)
+  if (z > 125) return jitter;                  // South Side storefronts (+Z)
+  if (x < -120) return -Math.PI / 2 + jitter;  // West Side storefronts (-X)
+  if (x > 120) return Math.PI / 2 + jitter;    // East Side storefronts (+X)
+  return Math.atan2(-x, -z) + jitter;
+}
+
 export function updateCrowd(
   sys: CrowdSystem,
   dt: number,
-  t: number,
+  _t: number,
   px = 9999,
   pz = 9999,
   extraAgents: readonly AgentPos[] = [],
   activePedestrianId: string | null = null,
 ): void {
-  // Build combined list of active agents (pedestrians + named NPCs) for collision avoidance
+  if (dt <= 0) return;
+  // Build combined list of active agents (pedestrians + named NPCs) for avoidance & conversational pairing
   const agents: AgentPos[] = [...extraAgents];
-  for (const p of sys.pedestrians) {
+  for (let i = 0; i < sys.pedestrians.length; i++) {
+    const p = sys.pedestrians[i];
     if (!p.rig.group.visible) continue;
-    agents.push({ id: p.id, x: p.x, z: p.z, vx: p.vx, vz: p.vz });
+    agents.push({
+      id: p.id,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      vx: p.vx,
+      vz: p.vz,
+      idle: p.pauseTimer > 0 && p.curSpeed < 0.12 && activePedestrianId !== p.id,
+    });
   }
 
-  for (const p of sys.pedestrians) {
+  for (let i = 0; i < sys.pedestrians.length; i++) {
+    const p = sys.pedestrians[i];
     if (!p.rig.group.visible) continue;
-    // Pause & smoothly turn to face the player when chatting
+
+    // 1. Pause & smoothly turn to face the player when chatting
     if (activePedestrianId === p.id) {
       const faceYaw = Math.atan2(px - p.x, pz - p.z);
-      p.yaw = lerpYaw(p.yaw, faceYaw, Math.min(1, dt * 6));
+      p.yaw = turnYaw(p.yaw, faceYaw, dt, 5.5, 4.5);
+      p.curSpeed = Math.max(0, p.curSpeed - 10 * dt);
+      p.conversing = false;
       p.rig.group.rotation.y = p.yaw;
       p.vx = 0;
       p.vz = 0;
-      tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z, 1.0, true);
+      stepIdlePose(p.idlePose, dt, 0, true, null);
+      tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z, 1.0, true, true);
       continue;
     }
+
+    // 2. Casual mid-walk pause (window-shopping, looking across Square, or chatting with nearby idle neighbor)
     if (p.pauseTimer > 0) {
       p.pauseTimer -= dt;
+      p.curSpeed = Math.max(0, p.curSpeed - 6.5 * dt);
       p.vx = 0;
       p.vz = 0;
+
+      const partner = findConversationPartner(p.id, p.x, p.y, p.z, agents);
+      p.conversing = partner !== null;
+      const desiredYaw = partner
+        ? Math.atan2(partner.x - p.x, partner.z - p.z) + partner.polarity * 0.11
+        : p.pauseLookYaw;
+
+      p.yaw = turnYaw(p.yaw, desiredYaw, dt, 3.0, 2.2);
+      p.rig.group.rotation.y = p.yaw;
+      stepIdlePose(p.idlePose, dt, 0, false, partner);
       tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z);
       continue;
     }
 
+    p.conversing = false;
     const [tx, tz] = p.path[p.segIdx];
     const dx = tx - p.x;
     const dz = tz - p.z;
     const d = Math.hypot(dx, dz);
 
-    if (d < 0.7) {
+    // Endpoint reached -> advance segment and optionally take a brief natural pause; turn smoothly!
+    if (d < 0.85) {
       p.segIdx = (p.segIdx + 1) % p.path.length;
-      p.pauseTimer = Math.abs(Math.sin(t + p.x)) > 0.68 ? 2.1 : 0.25;
+      p.pauseCount++;
+      if (hash01(p.seed, 500 + p.pauseCount * 9) < 0.35) {
+        p.pauseTimer = 3.5 + hash01(p.seed, 501 + p.pauseCount * 9) * 5.5;
+        p.pauseLookYaw = pickPedestrianPauseYaw(p.x, p.z, p.y, p.seed, p.pauseCount);
+        p.walkSincePause = 0;
+        p.nextPauseDist = 26 + hash01(p.seed, 502 + p.pauseCount * 9) * 34;
+      }
+      p.curSpeed = Math.max(0, p.curSpeed - 6.0 * dt);
       p.vx = 0;
       p.vz = 0;
+      stepIdlePose(p.idlePose, dt, 0, false, null);
       tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z);
       continue;
+    }
+
+    // Randomized mid-block pause spot (window-shop or look across Square for 4–11 s)
+    if (p.walkSincePause >= p.nextPauseDist && d > 5.0) {
+      // Avoid stopping right on top of another agent or the player
+      let clearToPause = Math.hypot(px - p.x, pz - p.z) > 3.2;
+      if (clearToPause) {
+        for (let j = 0; j < agents.length; j++) {
+          const a = agents[j];
+          if (a.id === p.id) continue;
+          if (Math.hypot(a.x - p.x, a.z - p.z) < 2.8) {
+            clearToPause = false;
+            break;
+          }
+        }
+      }
+      if (clearToPause) {
+        p.pauseCount++;
+        p.pauseTimer = 4.0 + hash01(p.seed, 600 + p.pauseCount * 11) * 7.0;
+        p.pauseLookYaw = pickPedestrianPauseYaw(p.x, p.z, p.y, p.seed, p.pauseCount);
+        p.walkSincePause = 0;
+        p.nextPauseDist = 26 + hash01(p.seed, 601 + p.pauseCount * 11) * 34;
+        p.vx = 0;
+        p.vz = 0;
+        stepIdlePose(p.idlePose, dt, 0, false, null);
+        tickSkeletalRig(p.rig, dt, false, p.x, p.y, p.z);
+        continue;
+      }
     }
 
     const dirX = dx / d;
@@ -2523,7 +2664,8 @@ export function updateCrowd(
     const rightZ = dirX;
 
     // Passing pedestrians anticipate local dialogue NPCs and move toward the street side.
-    for (const a of extraAgents) {
+    for (let j = 0; j < extraAgents.length; j++) {
+      const a = extraAgents[j];
       if (!a.route) continue;
       const ox = a.x - p.x;
       const oz = a.z - p.z;
@@ -2545,8 +2687,20 @@ export function updateCrowd(
     const prevLat = p.lateralOffset;
     p.lateralOffset = avoid.lateralOffset;
 
-    const effSpeed = p.speed * avoid.speedMult;
-    const step = Math.min(d, effSpeed * dt);
+    // Smooth curved turn: rotate smoothly toward walking heading and ease speed during sharp turns
+    const targetYaw = Math.atan2(dirX, dirZ);
+    p.yaw = turnYaw(p.yaw, targetYaw, dt, 3.5, 2.35);
+    const headingErr = Math.abs(angleDiff(p.yaw, targetYaw));
+    const turnAlign = THREE.MathUtils.clamp(1 - (headingErr - 0.32) / 1.05, 0.08, 1);
+
+    // Gentle deceleration into endpoints
+    const approachCap = d < 4.5 ? Math.max(0.55, Math.sqrt(2 * 1.8 * d)) : p.speed;
+    const desiredSpeed = Math.min(p.speed * avoid.speedMult * turnAlign, approachCap);
+    const accelRate = desiredSpeed > p.curSpeed ? 2.8 : 6.0;
+    if (p.curSpeed < desiredSpeed) p.curSpeed = Math.min(desiredSpeed, p.curSpeed + accelRate * dt);
+    else p.curSpeed = Math.max(desiredSpeed, p.curSpeed - accelRate * dt);
+
+    const step = Math.min(d, p.curSpeed * dt);
     const latDelta = p.lateralOffset - prevLat;
 
     const moveX = dirX * step + rightX * latDelta;
@@ -2554,15 +2708,17 @@ export function updateCrowd(
 
     p.x += moveX;
     p.z += moveZ;
+    p.walkSincePause += Math.hypot(moveX, moveZ);
     p.vx = dt > 0 ? moveX / dt : 0;
     p.vz = dt > 0 ? moveZ / dt : 0;
 
-    const targetYaw = Math.atan2(dirX, dirZ);
-    p.yaw = lerpYaw(p.yaw, targetYaw, Math.min(1, dt * 6));
-
     p.rig.group.position.set(p.x, p.y, p.z);
     p.rig.group.rotation.y = p.yaw;
-    tickSkeletalRig(p.rig, dt, effSpeed > 0.4, p.x, p.y, p.z, effSpeed / 3.4);
+
+    const walkBlend = THREE.MathUtils.clamp(p.curSpeed / Math.max(0.4, p.speed), 0, 1);
+    stepIdlePose(p.idlePose, dt, walkBlend, false, null);
+    // Match leg/arm stride cadence cleanly to actual ground velocity (3.15 ft/s nominal)
+    tickSkeletalRig(p.rig, dt, p.curSpeed > 0.35, p.x, p.y, p.z, p.curSpeed / 3.15);
   }
 }
 

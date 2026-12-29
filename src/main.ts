@@ -955,6 +955,10 @@ declare global {
       openInspect: (buildingId: string) => void;
       openPedestrianRemark: (index?: number) => { id: string; name: string; role: string; remark: string; isStudent: boolean } | null;
       getNpcPos: (npcId: string) => { x: number; z: number } | null;
+      getNpcBehaviorSnapshot: () => {
+        npcs: Array<{ id: string; x: number; z: number; yaw: number; specYaw: number; speed: number; pause: number; conversing: boolean; glanceYaw: number }>;
+        pedestrians: Array<{ id: string; x: number; z: number; yaw: number; speed: number; curSpeed: number; pause: number; conversing: boolean; glanceYaw: number }>;
+      };
       getNpcVisible: (npcId: string) => boolean | null;
       getInteriorNpcVisible: (npcId: string) => boolean | null;
       jumpInteriorPos: (x: number, y: number, z: number, yaw: number, pitch?: number) => void;
@@ -1039,6 +1043,34 @@ window.__benton = {
     const found = world.npcs.find((n) => n.spec.id === npcId);
     return found ? { x: found.x, z: found.z } : null;
   },
+  getNpcBehaviorSnapshot: () => ({
+    npcs: world.npcs
+      .filter((n) => n.group.visible)
+      .map((n) => ({
+        id: n.spec.id,
+        x: n.x,
+        z: n.z,
+        yaw: n.yaw,
+        specYaw: n.spec.yaw,
+        speed: n.life ? n.life.speed : Math.hypot(n.vx, n.vz),
+        pause: n.life ? n.life.pause : 0,
+        conversing: n.life ? n.life.conversing : false,
+        glanceYaw: n.life ? n.life.pose.glanceYaw : 0,
+      })),
+    pedestrians: world.crowd.pedestrians
+      .filter((p) => p.rig.group.visible)
+      .map((p) => ({
+        id: p.id,
+        x: p.x,
+        z: p.z,
+        yaw: p.yaw,
+        speed: p.speed,
+        curSpeed: p.curSpeed,
+        pause: p.pauseTimer,
+        conversing: p.conversing,
+        glanceYaw: p.idlePose.glanceYaw,
+      })),
+  }),
   getNpcVisible: (npcId) => {
     const found = world.npcs.find((n) => n.spec.id === npcId);
     return found ? found.group.visible : null;
