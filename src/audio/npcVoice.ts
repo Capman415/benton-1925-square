@@ -1,7 +1,7 @@
 import { assetUrl } from '../assetUrl';
 
 /**
- * Four-character voice pilot. Clips are static MP3s named by dialogue node id:
+ * Nine-character voiced dialogue. Clips are static MP3s named by dialogue node id:
  *   audio/voices/<npcId>/<nodeId>.mp3
  * Nothing here is fetched until a voiced dialogue line is actually shown or replayed.
  */
@@ -10,6 +10,11 @@ export const VOICED_DIALOGUE: Readonly<Record<string, readonly string[]>> = {
   campbell: ['root', 'homes', 'corner', 'capitol'],
   august_cavalli: ['root', 'supplies', 'benton', 'gossip'],
   netta_cavalli: ['root', 'supplies', 'together', 'gossip'],
+  mayor: ['root', 'founders', 'tornado', 'growth', 'woolworth', 'rivalry', 'square_founding'],
+  ward: ['root', 'bank', 'library', 'tenants', 'family'],
+  circuit_clerk: ['root', 'story', 'docket', 'vaults', 'stairs'],
+  court_judge: ['root', 'courtroom', 'wings', 'justice'],
+  usher: ['root', 'films', 'music', 'rumors'],
 };
 
 export function hasVoiceClip(npcId: string, nodeId: string): boolean {
