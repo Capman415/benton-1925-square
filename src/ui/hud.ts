@@ -591,7 +591,7 @@ export class Hud {
             <div class="portrait-frame">
               <img class="portrait-img" src="${assetUrl(npc.portrait)}" alt="${npc.portraitKind === 'archival' ? 'Archival photograph of' : npc.portraitKind === 'likeness' ? '1925 period likeness of' : 'Illustrated 1925-style portrait of'} ${npc.name}" width="256" height="320" decoding="async" />
             </div>
-            <figcaption class="portrait-tag" data-npc="${npc.id}">${npc.id === 'roy_c_martin' ? 'Illustrative 1925 Portrait' : npc.portraitKind === 'archival' ? 'Archival Photo' : npc.portraitKind === 'likeness' ? '1925 Period Likeness' : '1925 Portrait'}</figcaption>
+            <figcaption class="portrait-tag" data-npc="${npc.id}">${npc.portraitKind === 'archival' ? 'Archival Photo' : npc.portraitKind === 'likeness' ? '1925 Period Likeness' : '1925 Portrait'}</figcaption>
           </figure>`
         : '';
       this.dialogueEl.innerHTML = `

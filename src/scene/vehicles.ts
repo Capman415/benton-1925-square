@@ -992,22 +992,100 @@ function sampleLoop(
   return { x, z, yaw };
 }
 
+type StorefrontSide = 'north' | 'south' | 'east' | 'west';
+
+/** Conservative local bounds of the existing models, including lamps and bumpers.
+ * Every vehicle's front (radiator, or the horse) is along local +X. */
+const PARKING_FOOTPRINTS: Record<
+  VehicleKind | 'cart',
+  { rear: number; front: number; halfWidth: number }
+> = {
+  coupe: { rear: -5.35, front: 4.9, halfWidth: 2.95 },
+  sedan: { rear: -5.35, front: 4.9, halfWidth: 2.95 },
+  touring: { rear: -5.52, front: 5.42, halfWidth: 2.81 },
+  truck: { rear: -7.27, front: 6.23, halfWidth: 2.81 },
+  cart: { rear: -8.32, front: 8.45, halfWidth: 2.72 }, // includes room for the horse's idle motion
+};
+
+/** Period angled parking: turn right with the counterclockwise traffic toward the storefront,
+ * and place the full rotated footprint just off the curb face. */
+function angledParking(
+  side: StorefrontSide,
+  along: number,
+  kind: VehicleKind | 'cart',
+  angleDeg: number,
+): { x: number; z: number; yaw: number } {
+  // Road-facing curb coordinates, direction into the roadway, and traffic heading.
+  // West and east curb stones extend 0.9 ft beyond the sidewalk; north and south stones
+  // lie within it (see streetscape.ts).
+  const curbs = {
+    north: { x: along, z: LAYOUT.northFront + LAYOUT.sidewalk, roadX: 0, roadZ: 1, trafficYaw: Math.PI },
+    south: { x: along, z: LAYOUT.southFront - LAYOUT.sidewalk, roadX: 0, roadZ: -1, trafficYaw: 0 },
+    west: { x: LAYOUT.westFront + LAYOUT.sidewalk + 0.9, z: along, roadX: 1, roadZ: 0, trafficYaw: -Math.PI / 2 },
+    east: { x: LAYOUT.eastFront - LAYOUT.sidewalk - 0.9, z: along, roadX: -1, roadZ: 0, trafficYaw: Math.PI / 2 },
+  };
+  const { x, z, roadX, roadZ, trafficYaw } = curbs[side];
+  const yaw = trafficYaw - (angleDeg * Math.PI) / 180;
+  const f = PARKING_FOOTPRINTS[kind];
+  let towardCurb = -Infinity;
+  for (const lx of [f.rear, f.front]) {
+    for (const lz of [-f.halfWidth, f.halfWidth]) {
+      const dx = Math.cos(yaw) * lx + Math.sin(yaw) * lz;
+      const dz = -Math.sin(yaw) * lx + Math.cos(yaw) * lz;
+      towardCurb = Math.max(towardCurb, -(dx * roadX + dz * roadZ));
+    }
+  }
+  const curbGap = 0.8;
+  const offset = towardCurb + curbGap;
+  return { x: x + roadX * offset, z: z + roadZ * offset, yaw };
+}
+
+type IslandSide = 'north' | 'south' | 'east' | 'west';
+
+/**
+ * Angled nose-in parking along the Courthouse island curbs, as seen in the later aerial postcard
+ * of the Square (angled rows on both the storefront curbs and the courthouse curb).
+ * The nose points at the island curb, slanted the same way as the storefront rows on that side of
+ * the Square (each car's tail swings toward the direction traffic arrives from).
+ */
+function angledIslandParking(
+  side: IslandSide,
+  along: number,
+  kind: VehicleKind,
+  angleDeg: number,
+): { x: number; z: number; yaw: number } {
+  // Road-facing island edge, direction from the island out into the roadway, and nose heading.
+  const edges = {
+    north: { x: along, z: LAYOUT.lawnNorth, roadX: 0, roadZ: -1, noseYaw: -Math.PI / 2 },
+    south: { x: along, z: LAYOUT.lawnSouth, roadX: 0, roadZ: 1, noseYaw: Math.PI / 2 },
+    west: { x: LAYOUT.lawnWest, z: along, roadX: -1, roadZ: 0, noseYaw: 0 },
+    east: { x: LAYOUT.lawnEast, z: along, roadX: 1, roadZ: 0, noseYaw: Math.PI },
+  };
+  const { x, z, roadX, roadZ, noseYaw } = edges[side];
+  // Slant matches the storefront rows: north/south rows lean with +X, west/east rows lean with +Z.
+  const slant = ((90 - angleDeg) * Math.PI) / 180;
+  const yaw = noseYaw - slant;
+  const f = PARKING_FOOTPRINTS[kind];
+  let towardCurb = -Infinity;
+  for (const lx of [f.rear, f.front]) {
+    for (const lz of [-f.halfWidth, f.halfWidth]) {
+      const dx = Math.cos(yaw) * lx + Math.sin(yaw) * lz;
+      const dz = -Math.sin(yaw) * lx + Math.cos(yaw) * lz;
+      towardCurb = Math.max(towardCurb, -(dx * roadX + dz * roadZ));
+    }
+  }
+  const curbGap = 0.8;
+  const offset = towardCurb + curbGap;
+  return { x: x + roadX * offset, z: z + roadZ * offset, yaw };
+}
+
 export function buildVehicles(): VehicleSystem {
   const group = new THREE.Group();
   const parked: BuiltVehicle[] = [];
   const cruising: CruisingCar[] = [];
 
-  const nWalkS = LAYOUT.northFront + LAYOUT.sidewalk; // -142.1
-  const sWalkN = LAYOUT.southFront - LAYOUT.sidewalk; // 156.3
-  const wWalkE = LAYOUT.westFront + LAYOUT.sidewalk;  // -149.6
-  const eWalkW = LAYOUT.eastFront - LAYOUT.sidewalk;  // 149.2
-
-  // Flush curb parking positions (leaving full clear cruising lane)
-  const nCarZ = nWalkS + 3.6;  // -138.5
-  const sCarZ = sWalkN - 3.6;  // 152.7
-  const wCarX = wWalkE + 3.6;  // -146.0
-  const eCarX = eWalkW - 3.6;  // 145.6
-
+  // Angled nose-in parking along the storefront curbs, as seen in the 1916 Square photograph.
+  // Adjacent stalls leave about 3–5 ft between vehicles and clear the Main Street crossings.
   const parkedSpecs: Array<{
     x: number;
     z: number;
@@ -1015,34 +1093,36 @@ export function buildVehicles(): VehicleSystem {
     kind: VehicleKind;
     color: number;
   }> = [
-    // North Side (facing West along right-hand curb)
-    { x: -96, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x141518 },
-    { x: -58, z: nCarZ, yaw: Math.PI, kind: 'touring', color: 0x17291f },
-    { x: 44, z: nCarZ, yaw: Math.PI, kind: 'coupe', color: 0x141518 },
-    { x: 92, z: nCarZ, yaw: Math.PI, kind: 'sedan', color: 0x331518 },
-    // South Side (x=-105..-55 left open for the hitched horse-drawn farm cart!)
-    { x: -128, z: sCarZ, yaw: 0, kind: 'touring', color: 0x141518 },
-    { x: 56, z: sCarZ, yaw: 0, kind: 'sedan', color: 0x331518 },
-    { x: 102, z: sCarZ, yaw: 0, kind: 'truck', color: 0x263128 },
-    // West Side (facing South)
-    { x: wCarX, z: -86, yaw: -Math.PI / 2, kind: 'coupe', color: 0x141518 },
-    { x: wCarX, z: -48, yaw: -Math.PI / 2, kind: 'touring', color: 0x17291f },
-    { x: wCarX, z: 76, yaw: -Math.PI / 2, kind: 'sedan', color: 0x141518 },
-    // East Side (facing North)
-    { x: eCarX, z: -82, yaw: Math.PI / 2, kind: 'sedan', color: 0x141518 },
-    { x: eCarX, z: 72, yaw: Math.PI / 2, kind: 'touring', color: 0x331518 },
-    { x: eCarX, z: 112, yaw: Math.PI / 2, kind: 'coupe', color: 0x17291f },
+    // North Side (traffic facing West; turn right toward the northern curb)
+    { ...angledParking('north', -96, 'sedan', 49), kind: 'sedan', color: 0x141518 },
+    { ...angledParking('north', -83.1, 'touring', 51), kind: 'touring', color: 0x17291f },
+    { ...angledParking('north', 48, 'coupe', 52), kind: 'coupe', color: 0x141518 },
+    { ...angledParking('north', 60.8, 'sedan', 48.5), kind: 'sedan', color: 0x331518 },
+    // South Side (traffic facing East; the horse-drawn farm cart stands outside the saddlery)
+    { ...angledParking('south', -118, 'touring', 50), kind: 'touring', color: 0x141518 },
+    { ...angledParking('south', 60, 'sedan', 51), kind: 'sedan', color: 0x331518 },
+    { ...angledParking('south', 72.3, 'truck', 49), kind: 'truck', color: 0x263128 },
+    // West Side (traffic facing South)
+    { ...angledParking('west', -92, 'coupe', 50), kind: 'coupe', color: 0x141518 },
+    { ...angledParking('west', -79, 'touring', 52), kind: 'touring', color: 0x17291f },
+    { ...angledParking('west', -66.1, 'sedan', 48), kind: 'sedan', color: 0x141518 },
+    // East Side (traffic facing North)
+    { ...angledParking('east', -82, 'sedan', 49), kind: 'sedan', color: 0x141518 },
+    { ...angledParking('east', 76, 'touring', 52), kind: 'touring', color: 0x331518 },
+    { ...angledParking('east', 89, 'coupe', 50), kind: 'coupe', color: 0x17291f },
     // TR-95: removed the parked black Model T on the sidewalk in front of the e1101 Coca-Cola mural
     // so the 16-ft Capitol Theatre alley stays clean and unobstructed.
-    // Parallel parking along the Courthouse island curbs, clear of the north & south crossings.
-    { x: -52, z: LAYOUT.lawnNorth - 5.2, yaw: 0, kind: 'touring', color: 0x141518 },
-    { x: 48, z: LAYOUT.lawnNorth - 5.2, yaw: 0, kind: 'coupe', color: 0x263128 },
-    { x: -48, z: LAYOUT.lawnSouth + 5.2, yaw: Math.PI, kind: 'sedan', color: 0x17291f },
-    { x: 42, z: LAYOUT.lawnSouth + 5.2, yaw: Math.PI, kind: 'touring', color: 0x141518 },
-    { x: LAYOUT.lawnWest - 5.2, z: -42, yaw: Math.PI / 2, kind: 'sedan', color: 0x331518 },
-    { x: LAYOUT.lawnWest - 5.2, z: 43, yaw: Math.PI / 2, kind: 'touring', color: 0x141518 },
-    { x: LAYOUT.lawnEast + 5.2, z: -40, yaw: -Math.PI / 2, kind: 'touring', color: 0x17291f },
-    { x: LAYOUT.lawnEast + 5.2, z: 40, yaw: -Math.PI / 2, kind: 'sedan', color: 0x141518 },
+    // Angled nose-in parking along the Courthouse island curbs, clear of the north & south crossings.
+    { ...angledIslandParking('north', -52, 'touring', 50), kind: 'touring', color: 0x141518 },
+    { ...angledIslandParking('north', -39.5, 'coupe', 50), kind: 'coupe', color: 0x263128 },
+    { ...angledIslandParking('north', 48, 'coupe', 50), kind: 'coupe', color: 0x263128 },
+    { ...angledIslandParking('south', -48, 'sedan', 50), kind: 'sedan', color: 0x17291f },
+    { ...angledIslandParking('south', 42, 'touring', 50), kind: 'touring', color: 0x141518 },
+    { ...angledIslandParking('south', 54.5, 'sedan', 50), kind: 'sedan', color: 0x17291f },
+    { ...angledIslandParking('west', -42, 'sedan', 50), kind: 'sedan', color: 0x331518 },
+    { ...angledIslandParking('west', 43, 'touring', 50), kind: 'touring', color: 0x141518 },
+    { ...angledIslandParking('east', -40, 'touring', 50), kind: 'touring', color: 0x17291f },
+    { ...angledIslandParking('east', 40, 'sedan', 50), kind: 'sedan', color: 0x141518 },
   ];
 
   for (const s of parkedSpecs) {
@@ -1057,8 +1137,9 @@ export function buildVehicles(): VehicleSystem {
 
   // ---- Hitched Horse-Drawn Farm Cart along South Side outside A. D. Jackson Saddlery ----
   const horseCart = buildHorseDrawnCart();
-  horseCart.group.position.set(-82, 0, sCarZ);
-  horseCart.group.rotation.y = 0; // facing East along the South Side curb
+  const cartPose = angledParking('south', -82, 'cart', 49);
+  horseCart.group.position.set(cartPose.x, 0, cartPose.z);
+  horseCart.group.rotation.y = cartPose.yaw;
   group.add(horseCart.group);
 
   // ---- 3 Gently Cruising 1925 Model Ts (each with a realistic seated period driver) ----
@@ -1103,11 +1184,10 @@ export function buildVehicles(): VehicleSystem {
 
 /** Parked pitch-black 1920s touring car for Charlie Birger's dusk/evening visit along the South Side curb. */
 export function buildBirgerTouringCar(): BuiltVehicle {
-  const sWalkN = LAYOUT.southFront - LAYOUT.sidewalk; // 156.3
-  const sCarZ = sWalkN - 3.6; // 152.7
   const v = buildModelTGlb(0x0d0e12, true, undefined, 'touring');
-  v.group.position.set(-45.5, 0, sCarZ);
-  v.group.rotation.y = 0; // parked flush facing East along the South curb
+  const pose = angledParking('south', -43.5, 'touring', 51);
+  v.group.position.set(pose.x, 0, pose.z);
+  v.group.rotation.y = pose.yaw;
   return v;
 }
 

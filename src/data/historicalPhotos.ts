@@ -1466,5 +1466,460 @@ export const HISTORICAL_PHOTOS: HistoricalPhoto[] = [
         "url": "https://genealogytrails.com/ill/franklin/familyrecords.html"
       }
     ]
+  },
+  {
+    "id": "benton-public-square-1916",
+    "title": "Benton Public Square, angled parking",
+    "category": "Square & Courthouse",
+    "date": "c. 1916",
+    "caption": "Street-level view along a storefront side of the Square: early automobiles and a wagon parked nose-in at an angle to the curb beneath the sidewalk canopy, with flags hung along the storefront.",
+    "image": "archival/museum/benton-public-square-1916.webp",
+    "sources": [
+      {
+        "label": "Period photograph of the Benton Public Square, c. 1916"
+      }
+    ]
+  },
+  {
+    "id": "nw-square-1914-birdseye",
+    "title": "Northwest corner of the Square from above",
+    "category": "Aerials & Maps",
+    "date": "1914",
+    "caption": "Elevated view over the northwest corner of the Square, with handwritten labels identifying buildings including the Nolen store and the NW corner of the Square.",
+    "image": "archival/museum/nw-square-1914-birdseye.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "west-main-c1916",
+    "title": "West Main Street looking away from the Square",
+    "category": "Square & Courthouse",
+    "date": "c. 1916",
+    "caption": "West Main Street west of the Square, lined with houses, utility poles and bare winter trees.",
+    "image": "archival/museum/west-main-c1916.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "public-square-early-panorama",
+    "title": "Early panorama of the Public Square",
+    "category": "Square & Courthouse",
+    "date": "Early 20th century",
+    "caption": "Wide panorama across the Public Square showing the courthouse, horse-drawn wagons and early storefronts.",
+    "image": "archival/museum/public-square-early-panorama.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "southwest-corner-1893",
+    "title": "“As It Used to Look”: southwest corner of the Square",
+    "category": "Square & Courthouse",
+    "date": "1893",
+    "caption": "The southwest corner of the Square in 1893, from Clara Lu Keener’s 1953 sketch of Benton. The caption names the J. G. Mitchell General Store, the home of Levi Browning, the Levi Browning General Store, Browning’s Book Store, B. E. Webster’s Drug Store (founded 1868), M. A. Mason’s Millinery, and the Methodist Church steeple.",
+    "image": "archival/museum/southwest-corner-1893-as-it-used-to-look.webp",
+    "sources": [
+      {
+        "label": "“Yankee”—And Proud of It! A brief sketch of Benton, Illinois, by Clara Lu Keener (1953)"
+      }
+    ]
+  },
+  {
+    "id": "courthouse-lawn-1920s-crowd-cars",
+    "title": "Crowd and cars at the courthouse",
+    "category": "Square & Courthouse",
+    "date": "1920s",
+    "caption": "A large crowd gathered on the courthouse lawn, with a row of 1920s automobiles parked along the curb.",
+    "image": "archival/museum/courthouse-lawn-1920s-crowd-cars.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "courthouse-1920s-crowd-cars-wide",
+    "title": "Courthouse, crowd and parked cars",
+    "category": "Square & Courthouse",
+    "date": "1920s",
+    "caption": "Wide view of the Franklin County Courthouse with townspeople gathered in front and automobiles parked along the Square.",
+    "image": "archival/museum/courthouse-1920s-crowd-cars-wide.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "se-corner-c1940-capitol-ward",
+    "title": "Southeast corner: Capitol Theatre and Ward Building",
+    "category": "Square & Courthouse",
+    "date": "c. 1940",
+    "caption": "The southeast corner of the Square around 1940, with the Capitol Theatre front, the Ward Building block and a long row of cars parked nose-in at an angle along the curb.",
+    "image": "archival/museum/se-corner-square-c1940-capitol-ward.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "benton-square-aerial-postcard",
+    "title": "Aerial postcard of the Public Square",
+    "category": "Aerials & Maps",
+    "date": "Later 20th century (after 1950)",
+    "caption": "Color aerial postcard of the Square showing the courthouse block, the tall Hotel Franklin / Benton State Bank block, the Capitol Theatre corner, and angled nose-in parking along both the storefront curbs and the courthouse curb.",
+    "image": "archival/museum/benton-square-aerial-postcard.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "courthouse-1876-pen-and-ink",
+    "title": "Franklin County Courthouse, pen-and-ink print",
+    "category": "Square & Courthouse",
+    "date": "1876",
+    "caption": "Sepia pen-and-ink print of the 1876 Franklin County Courthouse, showing the light brick walls, corner quoins, paired arched windows, mansard roof and a globe street lamp. Captioned “Franklin County Courthouse (1876), Benton, Illinois.”",
+    "image": "archival/museum/courthouse-1876-pen-and-ink.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "county-building-jail-1912",
+    "title": "County Building (County Jail), Benton",
+    "category": "Square & Courthouse",
+    "date": "1912",
+    "caption": "“County Building, Benton”: the two-story brick county building and jail, with a hipped roof, dormers, quoined corners and a columned front porch.",
+    "image": "archival/county-building-jail-1912.webp",
+    "sources": [
+      {
+        "label": "Prospects of Franklin County, Illinois (1912), book p. 33"
+      }
+    ]
+  },
+  {
+    "id": "hotel-mccreery-and-ward-building",
+    "title": "Hotel McCreery and the Ward Building",
+    "category": "Square & Courthouse",
+    "date": "Early 20th century",
+    "caption": "Color-tinted view of the Hotel McCreery courtyard block beside the Ward Building.",
+    "image": "archival/museum/hotel-mccreery-and-ward-building.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "benton-evening-news-1929-ward",
+    "title": "Benton Evening News: 30-foot fall fatal to Rob’t R. Ward",
+    "category": "People & Families",
+    "date": "October 19, 1929",
+    "caption": "Benton Evening News front page reporting the death of Robert R. Ward after a 30-foot fall. After his death the Benton State Bank became insolvent.",
+    "image": "archival/museum/benton-evening-news-1929-ward-fall.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "capitol-theatre-now-showing-sign",
+    "title": "Capitol Theatre “Now Showing” sign",
+    "category": "Square & Courthouse",
+    "date": "Mid-20th century",
+    "caption": "Yellow “CAPITOL THEATRE — NOW SHOWING” sign from the Capitol Theatre.",
+    "image": "archival/museum/capitol-theatre-now-showing-sign.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "capitol-theatre-flyer-1938",
+    "title": "Capitol Theatre weekly program",
+    "category": "Vintage Ads",
+    "date": "Week of February 20, 1938",
+    "caption": "Capitol Theatre program headed “Egypt’s Most Beautiful Theatre,” Benton, Illinois. The week of February 20 included The Hurricane, Wise Girl with Sue Ward’s Dance Revue on stage, First Lady and Quick Money, and Invisible Menace with Partners of the Plains.",
+    "image": "archival/museum/capitol-theatre-flyer-1938.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "wilsons-jeweler-hand-fan",
+    "title": "Wilson’s Jeweler advertising fan",
+    "category": "Vintage Ads",
+    "date": "Undated (early–mid 20th century)",
+    "caption": "Advertising hand fan: “Wilson’s — The Up-to-Date Jeweler — Diamonds, Watches, Jewelry, Clocks and Silverware; Fine Watch and Jewelry Repairing; Eyes Tested, Glasses Fitted; South Side Square, Benton, Ill.” The same “Up-to-Date Jeweler” slogan appears in O. Q. Wilson’s May 1925 Benton Evening News ad.",
+    "image": "archival/museum/wilsons-jeweler-hand-fan.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "thomanns-garage-ok-gas-oil-ad",
+    "title": "Thomann’s Garage and O. K. Gas and Oil Station",
+    "category": "Vintage Ads",
+    "date": "1920s",
+    "caption": "Benton Evening News page with ads for Thomann’s Garage, 219 North Main (“If your car is missing, call the police — if your motor is missing, call Thomann’s Garage”), and the O. K. Gas and Oil Station, 1409 South Main St. (M. B. Todd).",
+    "image": "archival/museum/thomanns-garage-ok-gas-oil-ad.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "benton-state-bank-letterhead",
+    "title": "Benton State Bank letterhead",
+    "category": "Vintage Ads",
+    "date": "Early 20th century",
+    "caption": "Letterhead of “The Benton State Bank, Banker and Broker, Benton, Illinois.”",
+    "image": "archival/museum/benton-state-bank-letterhead.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "first-national-bank-plate-1920",
+    "title": "First National Bank of Benton: building and officers",
+    "category": "Square & Courthouse",
+    "date": "c. 1920",
+    "caption": "Plate of the First National Bank of Benton, “Erected A.D. 1919,” surrounded by portraits of its directors and officers, including W. W. McFall (president), Geo. C. Cantrell (vice president) and Geo. A. Powers (cashier).",
+    "image": "archival/museum/first-national-bank-plate-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 288; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "benton-state-bank-plate-1920",
+    "title": "The Benton State Bank: founders, officers and directors",
+    "category": "People & Families",
+    "date": "c. 1920",
+    "caption": "Plate of the Benton State Bank, “Established 1875 — ‘The Good Old Bank’,” with founders Wm. R. Ward and Carroll Moore, president Rob’t R. Ward, vice presidents W. C. Ludwig and W. G. Moore, W. W. McCreery (vice president), Carl Burkhart (cashier) and the directors.",
+    "image": "archival/museum/benton-state-bank-plate-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 292; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "jackson-saddlery-plate-1920",
+    "title": "A. D. Jackson Saddlery Company building and officers",
+    "category": "Square & Courthouse",
+    "date": "c. 1920",
+    "caption": "The A. D. Jackson Saddlery Co. block on the south side, with portraits of the founder and officers. In 1919–20 the officers were Charles A. Jackson (president and treasurer), Anna Belle Reed (vice president) and W. A. Gott (secretary).",
+    "image": "archival/museum/jackson-saddlery-plate-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 309; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "mcfall-hardware-plate-1920",
+    "title": "The McFall Hardware Company",
+    "category": "Vintage Ads",
+    "date": "c. 1920",
+    "caption": "W. W. McFall, A. L. Eskew and interior views of the McFall Hardware Company.",
+    "image": "archival/museum/mcfall-hardware-plate-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 310; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "benton-hardware-furniture-nw-corner-1920",
+    "title": "Benton Hardware & Furniture Co., northwest corner",
+    "category": "Square & Courthouse",
+    "date": "c. 1920",
+    "caption": "Benton Hardware & Furniture Co., “Northwest Corner of the Square on West Main Street.”",
+    "image": "archival/museum/benton-hardware-furniture-nw-corner-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 320; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "machiels-studio-plate-1920",
+    "title": "Machiels’ Studio",
+    "category": "Vintage Ads",
+    "date": "c. 1920",
+    "caption": "Machiels’ Studio, with portraits of the Machiels family and staff around the studio interior. A later proof envelope names Otto R. Machiels, Prop., 114 W. Church, Benton.",
+    "image": "archival/museum/machiels-studio-plate-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 291; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "robert-r-ward-studio-portrait",
+    "title": "Robert R. Ward, studio portrait",
+    "category": "People & Families",
+    "date": "Undated",
+    "caption": "Studio portrait of Robert R. Ward, banker and president of the Benton State Bank, signed “Robt. R. Ward.”",
+    "image": "archival/museum/robert-r-ward-studio-portrait.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "robert-r-ward-1899-class-of-98",
+    "title": "Rob’t R. Ward, Class of ’98",
+    "category": "People & Families",
+    "date": "1899",
+    "caption": "Rob’t R. Ward, “President Class of ’98, and winner of first prize in Oratorical Contest of the S. I. H. S. O. A., Du Quoin, Ill., May ’98.”",
+    "image": "archival/museum/robert-r-ward-1899-class-of-98.webp",
+    "sources": [
+      {
+        "label": "Egyptian Star (1899); Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "class-of-98-group-1899",
+    "title": "Benton high school Class of ’98",
+    "category": "People & Families",
+    "date": "1899",
+    "caption": "Class of ’98 group portrait. The printed names include William C. Ludwig, later vice president of the Benton State Bank, with Bertha Buchanan, Emma Jones, Gertrude Carr, Chas. A. Aiken, Willis B. Pope, John L. Payne, Beulah Kirkpatrick, Leah Hubbard and Ethel Chenault.",
+    "image": "archival/museum/class-of-98-group-1899.webp",
+    "sources": [
+      {
+        "label": "Egyptian Star (1899), p. 14; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "judge-charles-h-miller-1920",
+    "title": "Judge Charles H. Miller",
+    "category": "People & Families",
+    "date": "c. 1920",
+    "caption": "Portrait of Judge Charles H. Miller, who served as circuit judge of the Second Judicial Circuit.",
+    "image": "archival/museum/judge-charles-h-miller-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 279; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "judge-william-h-hart-1920",
+    "title": "Judge William H. Hart",
+    "category": "People & Families",
+    "date": "c. 1920",
+    "caption": "Portrait of Judge William H. Hart, attorney and former county judge of the Hart Building on the west side.",
+    "image": "archival/museum/judge-william-h-hart-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 280; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "william-p-seeber-1920",
+    "title": "William P. Seeber",
+    "category": "People & Families",
+    "date": "c. 1920",
+    "caption": "Portrait of William P. Seeber, Benton attorney.",
+    "image": "archival/museum/william-p-seeber-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 282; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "roy-c-martin-1920",
+    "title": "Roy C. Martin",
+    "category": "People & Families",
+    "date": "c. 1920",
+    "caption": "Portrait of Roy C. Martin, who was Franklin County State’s Attorney in 1925.",
+    "image": "archival/museum/roy-c-martin-1920.webp",
+    "sources": [
+      {
+        "label": "Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 303; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "carroll-moore-museum-portrait",
+    "title": "Captain Carroll Moore",
+    "category": "People & Families",
+    "date": "Undated",
+    "caption": "Portrait of Captain Carroll Moore, Civil War officer, former sheriff, and co-founder of the Ward & Moore Bank and the Benton State Bank.",
+    "image": "archival/museum/carroll-moore-portrait-museum.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
+  },
+  {
+    "id": "curtis-e-smith-1918",
+    "title": "Curtis E. Smith for County Judge",
+    "category": "People & Families",
+    "date": "1918",
+    "caption": "Campaign card for Curtis E. Smith of Benton, candidate for the Democratic nomination for County Judge, primary election September 11, 1918. Printed by The Standard, Benton.",
+    "image": "archival/museum/curtis-e-smith-1918-county-judge-card.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "andrew-s-cleveland-1937",
+    "title": "Andrew S. Cleveland",
+    "category": "People & Families",
+    "date": "1937",
+    "caption": "Andrew S. Cleveland, “Pioneer of Benton.” He helped organize the First National Bank of Benton and later the Mercantile Bank and Trust Company, and donated the Cleveland Memorial Library in 1929.",
+    "image": "archival/museum/andrew-s-cleveland-1937.webp",
+    "sources": [
+      {
+        "label": "City of Benton, Illinois (1937), p. 5; Franklin County Historic Jail Museum, photographed December 31, 2026"
+      }
+    ]
+  },
+  {
+    "id": "rev-braxton-parrish-portrait",
+    "title": "Rev. Braxton Parrish",
+    "category": "People & Families",
+    "date": "Undated",
+    "caption": "Portrait of Rev. Braxton Parrish.",
+    "image": "archival/museum/rev-braxton-parrish-portrait.webp",
+    "sources": [
+      {
+        "label": "Franklin County Historic Jail Museum, photographed December 31, 2026, restored"
+      }
+    ]
   }
 ];

@@ -98,7 +98,25 @@ const COURTHOUSE_PHOTOS: ArchivalPhoto[] = [
     caption: 'July 6, 1938 wide aerial view of downtown Benton, with the Public Square near the center and the East Main corridor. 1938 aerial reference evidence (not 1925).',
     year: 'July 6, 1938',
     source: 'ISGS Illinois Historical Aerial Photographs (ILHAP), frame BGM-1-99, 750 dpi — 1938 reference, not 1925',
-  }
+  },
+  {
+    src: assetUrl('archival/museum/courthouse-1876-pen-and-ink.webp'),
+    caption: 'Pen-and-ink print of the Franklin County Courthouse (1876), with light brick, corner quoins, paired arched windows and a mansard roof.',
+    year: '1876',
+    source: 'Franklin County Historic Jail Museum, photographed December 31, 2026',
+  },
+  {
+    src: assetUrl('archival/museum/courthouse-lawn-1920s-crowd-cars.webp'),
+    caption: 'A crowd on the courthouse lawn, with 1920s automobiles parked along the curb.',
+    year: '1920s',
+    source: 'Franklin County Historic Jail Museum, photographed December 31, 2026, restored',
+  },
+  {
+    src: assetUrl('archival/county-building-jail-1912.webp'),
+    caption: '“County Building, Benton”: the two-story brick county building and jail, with dormers, quoined corners and a columned front porch.',
+    year: '1912',
+    source: 'Prospects of Franklin County, Illinois (1912), book p. 33',
+  },
 ];
 
 const WARD_BLOCK_PHOTOS: ArchivalPhoto[] = [
@@ -184,6 +202,24 @@ const CAPITOL_PHOTOS: ArchivalPhoto[] = [
     year: '1912',
     source: 'Prospects of Franklin County, Illinois (1912), p. 36',
   },
+  {
+    src: assetUrl('archival/museum/capitol-theatre-flyer-1938.webp'),
+    caption: 'Capitol Theatre program, “Egypt’s Most Beautiful Theatre,” for the week of February 20, 1938: The Hurricane, Wise Girl with Sue Ward’s Dance Revue on stage, First Lady and Quick Money, and Invisible Menace with Partners of the Plains.',
+    year: '1938',
+    source: 'Franklin County Historic Jail Museum, photographed December 31, 2026',
+  },
+  {
+    src: assetUrl('archival/museum/se-corner-square-c1940-capitol-ward.webp'),
+    caption: 'Southeast corner around 1940: the Capitol Theatre front beside the Ward Building block, with cars parked nose-in at an angle along the curb.',
+    year: 'c. 1940',
+    source: 'Franklin County Historic Jail Museum, photographed December 31, 2026, restored',
+  },
+  {
+    src: assetUrl('archival/museum/capitol-theatre-now-showing-sign.webp'),
+    caption: '“CAPITOL THEATRE — NOW SHOWING” sign from the Capitol.',
+    year: 'Mid-20th century',
+    source: 'Franklin County Historic Jail Museum, photographed December 31, 2026, restored',
+  },
 ];
 
 const FIRST_NATIONAL_BANK_PHOTOS: ArchivalPhoto[] = [
@@ -198,6 +234,12 @@ const FIRST_NATIONAL_BANK_PHOTOS: ArchivalPhoto[] = [
     caption: 'Vintage advertisement: First National Bank — Capital, Surplus and Undivided Profits $250,000.00; lists officers (W. W. McFall, Pres.; Geo. A. Powers, Cashier) and directors.',
     year: '1920',
     source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 83',
+  },
+  {
+    src: assetUrl('archival/museum/first-national-bank-plate-1920.webp'),
+    caption: 'First National Bank of Benton, “Erected A.D. 1919,” with portraits of its directors and officers.',
+    year: 'c. 1920',
+    source: 'Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 288',
   },
 ];
 
@@ -217,6 +259,12 @@ const MCFALL_HARDWARE_PHOTOS: ArchivalPhoto[] = [
     year: '1919',
     source: 'The Scarab (Benton Township High School Yearbook, 1919), p. 86',
   },
+  {
+    src: assetUrl('archival/museum/mcfall-hardware-plate-1920.webp'),
+    caption: 'W. W. McFall, A. L. Eskew and interior views of the McFall Hardware Company.',
+    year: 'c. 1920',
+    source: 'Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 310',
+  },
 ];
 
 const BROWNING_BOOK_STORE_PHOTOS: ArchivalPhoto[] = [
@@ -227,6 +275,12 @@ const BROWNING_BOOK_STORE_PHOTOS: ArchivalPhoto[] = [
     source: 'Benton Township High School Yearbook (1918), p. 87',
   },
   ...WARREN_BURKETT_PHOTOS,
+  {
+    src: assetUrl('archival/museum/southwest-corner-1893-as-it-used-to-look.webp'),
+    caption: '“As It Used to Look”: the southwest corner of the Square in 1893, where the caption places Browning’s Book Store between the Levi Browning General Store and B. E. Webster’s Drug Store.',
+    year: '1893',
+    source: 'Clara Lu Keener, “Yankee”—And Proud of It! (1953)',
+  },
 ];
 
 const METROPOLITAN_CANDY_PHOTOS: ArchivalPhoto[] = [
@@ -272,6 +326,12 @@ const JACKSON_SADDLERY_PHOTOS: ArchivalPhoto[] = [
     year: '1920',
     source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 65',
   },
+  {
+    src: assetUrl('archival/museum/jackson-saddlery-plate-1920.webp'),
+    caption: 'A. D. Jackson Saddlery Co. block and portraits of its founder and officers, from the 1920 county war history.',
+    year: 'c. 1920',
+    source: 'Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 309',
+  },
 ];
 
 const WILSON_JEWELER_PHOTOS: ArchivalPhoto[] = [
@@ -282,6 +342,12 @@ const WILSON_JEWELER_PHOTOS: ArchivalPhoto[] = [
     source: 'The Scarab (Benton Township High School Yearbook, 1920), p. 67',
   },
   ...SOUTH_MAIN_PHOTOS,
+  {
+    src: assetUrl('archival/museum/wilsons-jeweler-hand-fan.webp'),
+    caption: 'Advertising hand fan: “Wilson’s — The Up-to-Date Jeweler — Diamonds, Watches, Jewelry, Clocks and Silverware; Eyes Tested, Glasses Fitted; South Side Square, Benton, Ill.”',
+    year: 'Undated',
+    source: 'Franklin County Historic Jail Museum, photographed December 31, 2026',
+  },
 ];
 
 const WARD_BUILDING_PHOTOS: ArchivalPhoto[] = [
@@ -291,6 +357,18 @@ const WARD_BUILDING_PHOTOS: ArchivalPhoto[] = [
     caption: 'Vintage advertisement: Franklin County Abstract Co., Ward Building, Room 33 — one of the many law and abstract offices housed upstairs in the Ward Building.',
     year: '1916',
     source: 'The Notneb (Benton Township High School Yearbook, 1916), p. 96',
+  },
+  {
+    src: assetUrl('archival/museum/benton-state-bank-plate-1920.webp'),
+    caption: 'The Benton State Bank, “Established 1875,” with founders Wm. R. Ward and Carroll Moore, president Rob’t R. Ward, vice president W. C. Ludwig, and cashier Carl Burkhart.',
+    year: 'c. 1920',
+    source: 'Franklin County, Ill. War History, 1832–1919 (Baird & Frier, 1920), p. 292',
+  },
+  {
+    src: assetUrl('archival/museum/robert-r-ward-studio-portrait.webp'),
+    caption: 'Studio portrait of Robert R. Ward, president of the Benton State Bank.',
+    year: 'Undated',
+    source: 'Franklin County Historic Jail Museum, photographed December 31, 2026, restored',
   },
 ];
 
@@ -488,6 +566,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Verification: North side verified in 1924; exact door not printed, so placement on 202 is tentative.",
       "1897: W. W. McFall went into general hardware and implements and incorporated the McFall Hardware Company, with McFall as president and A. L. Eskew as vice-president and general manager — called the largest of its kind in Franklin County (Smith, 1912, Vol. III, p. 1323).",
       "Founder: W. W. McFall died December 22, 1922 (Daily American, Dec. 28, 1922). The store kept the McFall Hardware Co. name in its 1924 and 1925 Scarab ads.",
+      "1920 county war history (p. 310): plate of W. W. McFall, A. L. Eskew and interior views of the McFall Hardware Company.",
       "North-side block: the 1918 county history places the McFall Hardware brick block on the north side, about 1894 (Aiken pp. 89, 91).",
     ],
     photoRefs: MCFALL_HARDWARE_PHOTOS,
@@ -621,6 +700,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Earlier yearbook ads: 1917–1918 ads list “Browning’s Book Store — West Side Square — School Supplies, Magazines, Fine Stationery, Spaulding Athletic Goods”; 1919 Scarab adds “WE ALL GO THERE.”",
       "Verification: West side verified; exact Sanborn number of the Browning Building is not stated, so placement at 505 (the wide west-side front with iron posts) is tentative.",
       "Browning corner: the 1920 War History associates Thomas S. Browning with the Levi Browning Building, the “old Browning corner” (Baird & Frier p. 327).",
+      "1893 view: Clara Lu Keener’s 1953 sketch captions an 1893 photograph of the southwest corner of the Square, naming Browning’s Book Store between the Levi Browning General Store and B. E. Webster’s Drug Store. That is an earlier location; the 1925 ads place J. L. Browning’s Book Store on the West Side.",
       "Early hotel prices: William R. Browning kept Benton’s first hotel, charging 10 cents a meal and 25 cents for supper, lodging, and breakfast (Aiken p. 85; Goodspeed p. 408). That hotel stood on Lot 39, west of the public square, not necessarily in this bookstore.",
       "Disambiguation: J. L. Browning’s Book Store is a different business from Browning-Threewitt Undertaking Co. at 502 Public Square.",
       "Vital record: J. L. Browning was John Levi Browning (Benton Township High School class of 1885), who died December 27, 1940 in Benton, Illinois Death Certificate No. 327 (death-certificate index). His birth date and home street address remain open.",
@@ -893,6 +973,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "History (1918 county history & reminiscences): organized by A. D. Jackson “in a very early day” east of Werner’s Meat Market; old frame buildings burned in 1896, rebuilt in 1897–98, manufacturing “more harness and collars than any institution of its kind in the Middle West.”",
       "August 1855: encouraged by his friend Sam K. Casey, A. D. Jackson opened a small harness store in Benton, when “Benton was then a small town just starting to grow” (Smith, 1912, Vol. II, p. 810).",
       "Fire loss: Smith’s 1912 history dates the fire to 1897, a $40,000 loss with no insurance, and says the firm rebuilt covering practically a city block. Aiken’s 1918 history dates the burning of the old frame buildings to 1896.",
+      "Officers around 1920: Charles A. Jackson, president and treasurer; Anna Belle Reed, vice-president; W. A. Gott, secretary (1920 county war history, p. 309).",
       "Werner Bros. Meat Market: established about 1887 “on the square,” with ammonia cold storage (Baird & Frier, 1920, p. 325). An early reminiscence places Jackson’s saddlery east of Werner’s Meat Market.",
       "Upstairs use: the September 1925 Sanborn map writes “FACTORY” across the saddlery block, and the 1910 Sanborn labels the second floor “Factory 2nd” — saddlery factory and stock space, not a family flat.",
     ],
@@ -940,6 +1021,7 @@ export const BUILDINGS: BuildingSpec[] = [
     businessBullets: [
       "May 1925 Benton Evening News & 1923 Scarab: “O. Q. WILSON — The Up-to-Date Jeweler — South Side Square” (earlier partnered as Ellis & Wilson, Jewelers and Opticians, in 1919–1920 Scarab ads).",
       "Verification: South side verified; exact door not printed, so placement on 807 (corner on S. Main) is tentative.",
+      "Advertising hand fan (Franklin County Historic Jail Museum): “WILSON’S — THE UP-TO-DATE JEWELER — Diamonds, Watches, Jewelry, Clocks and Silverware — Fine Watch and Jewelry Repairing — Eyes Tested, Glasses Fitted — South Side Square, Benton, Ill.” The same slogan and South Side Square location match O. Q. Wilson’s 1925 ads; the 1927 advertisers book lists O. Q. Wilson, Optician, on the South Side Square.",
     ],
     photoRefs: WILSON_JEWELER_PHOTOS,
   }),
@@ -1082,6 +1164,7 @@ export const BUILDINGS: BuildingSpec[] = [
       "Verified early-1925 programs: “Tarnish” with a Mack Sennett comedy (Thu–Fri, January 1925) and “Abraham Lincoln” (February 16–17, 1925, recorded in a school diary). Manager for 1924–26 is undocumented (Will Keigley managed the Star in Jan 1925).",
       "1924–25 promotion & seating: 1925 ad billed it “Southern Illinois’ Most Beautiful Play-House” for pictures, vaudeville, and road attractions (about 1,160 seats in later listings); 1924 exterior and Sesquicentennial matinee photos show the ornate dark-trimmed marquee.",
       "Address & later history: September 1925 Sanborn indexes the theatre at 1003 Public Square (Cinema Treasures & 1948 directory list 1001 Public Square with Capitol Barber Shop, Benton Bath House, and offices). The San Francisco House restaurant came decades later, not in 1925.",
+      "Later slogan: a Capitol Theatre program for the week of February 20, 1938 is headed “CAPITOL — Egypt’s Most Beautiful Theatre,” with The Hurricane, Wise Girl with Sue Ward’s Dance Revue on stage, and Boris Karloff in Invisible Menace.",
       "Earlier site history: W. W. McCreery’s 3-story U-shaped brick Hotel McCreery & Post Office Block (built 1900–1910; photographed in 1912 Prospects) stood here until burning before November 1915, replaced by 1-story brick stores and an early “Moving Pictures” house; by 1925 the Post Office had moved to 108 N. Main Street.",
     ],
     noteBullets: [

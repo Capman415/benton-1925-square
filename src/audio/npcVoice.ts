@@ -1,20 +1,44 @@
 import { assetUrl } from '../assetUrl';
 
 /**
- * Nine-character voiced dialogue. Clips are static MP3s named by dialogue node id:
+ * Voiced dialogue for all 32 speaking characters. Clips are static MP3s named by dialogue node id:
  *   audio/voices/<npcId>/<nodeId>.mp3
+ * (24 kHz mono, 40 kbps, loudness-normalized to about -16 LUFS).
  * Nothing here is fetched until a voiced dialogue line is actually shown or replayed.
  */
 export const VOICED_DIALOGUE: Readonly<Record<string, readonly string[]>> = {
   sheriff: ['root', 'root_dusk', 'birger_dusk', 'background', 'background_dusk', 'prohibition', 'birger', 'traffic', 'jail'],
-  campbell: ['root', 'homes', 'corner', 'capitol'],
-  august_cavalli: ['root', 'supplies', 'benton', 'gossip'],
-  netta_cavalli: ['root', 'supplies', 'together', 'gossip'],
   mayor: ['root', 'founders', 'tornado', 'growth', 'woolworth', 'rivalry', 'square_founding'],
+  saddler: ['root', 'teams', 'cars', 'farms', 'family'],
+  roy_c_martin: ['root', 'offices', 'officers', 'circuit'],
+  usher: ['root', 'films', 'music', 'rumors'],
+  miner: ['root', 'mines', 'safety', 'sports'],
+  newsboy: ['root', 'woolworth', 'calliope', 'rivalry', 'heroes', 'rumors'],
+  sodajerk: ['root', 'gossip', 'travelers', 'fountain'],
+  librarian: ['root', 'opened', 'books', 'corner'],
+  doctor: ['root', 'floor', 'patients', 'history'],
+  birger: ['root', 'jail', 'shady_rest', 'sheriff_watch'],
+  rea: ['root', 'coal', 'blocks', 'lodge', 'realty', 'lots'],
+  jsmithmoore: ['root', 'civic', 'paving', 'hub'],
   ward: ['root', 'bank', 'library', 'tenants', 'family'],
+  hart: ['root', 'law', 'coal', 'building', 'neighbors'],
+  walker: ['root', 'fashion', 'saturday', 'history', 'founder'],
+  campbell: ['root', 'homes', 'corner', 'capitol'],
+  webster: ['root', 'olddays', 'fire', 'goods', 'byron'],
+  county_clerk: ['root', 'vaults', 'busy', 'building', 'maps'],
   circuit_clerk: ['root', 'story', 'docket', 'vaults', 'stairs'],
   court_judge: ['root', 'courtroom', 'wings', 'justice'],
-  usher: ['root', 'films', 'music', 'rumors'],
+  court_bailiff: ['root', 'layout', 'sheriff'],
+  court_visitor: ['root', 'memories', 'square'],
+  august_cavalli: ['root', 'supplies', 'benton', 'gossip'],
+  netta_cavalli: ['root', 'supplies', 'together', 'gossip'],
+  vise: ['root', 'office', 'calls'],
+  seeber: ['root', 'office', 'office_held', 'family'],
+  browning: ['root', 'stock', 'upstairs', 'oldtimers'],
+  woolworth_shopper: ['root', 'opening', 'before'],
+  capitol_moviegoer: ['root', 'shows', 'owners'],
+  lawn_farmer: ['root', 'court', 'coal', 'stories'],
+  benton_mother: ['root', 'prices', 'family', 'shops'],
 };
 
 export function hasVoiceClip(npcId: string, nodeId: string): boolean {
