@@ -1,5 +1,6 @@
 import { assetUrl } from '../assetUrl';
 import type { TimeOfDay } from '../scene/atmosphere';
+import { CourthouseInteriorSound } from './courthouseInteriorSound';
 
 /**
  * 1925 Benton Public Square spatial soundscape.
@@ -140,6 +141,7 @@ function getAudioContextCtor(): AudioContextCtor | null {
 export class Soundscape {
   private ctx: AudioContext | null = null;
   private built = false;
+  private courthouseIndoor: CourthouseInteriorSound | null = null;
   private master: GainNode | null = null;
   /** Dialogue duck stage after the master gain, so NPC speech never fights the mute/unmute ramps. */
   private duck: GainNode | null = null;
@@ -207,6 +209,8 @@ export class Soundscape {
       duckGain: this.duck?.gain.value ?? 1,
       voiceDucked: this.voiceDucked,
       inside: this.lastInside,
+      courthouseIndoorLevel: this.courthouseIndoor?.level ?? 0,
+      exteriorGain: this.exterior?.gain.value ?? 1,
     };
   }
 
@@ -730,7 +734,6 @@ export class Soundscape {
   private radioInput: GainNode | null = null;
   private radioFallback: GainNode | null = null;
   private radioLoaded = false;
-  private interiorBus: GainNode | null = null;
   private humanBed: GainNode | null = null;
   private lastZones: ZoneGains | null = null;
   private pianoStep = 0;
@@ -950,19 +953,9 @@ export class Soundscape {
     chatterIn.connect(human);
     this.chatterInput = chatterIn;
 
-    // Courthouse interior: subtle ticking wall clock + quiet wood-hall air, only while inside
-    const ib = ctx.createGain();
-    ib.gain.value = 0;
-    ib.connect(this.master!);
-    this.interiorBus = ib;
-    const hall = this.loopNoise(this.noisePink!);
-    const hlp = ctx.createBiquadFilter();
-    hlp.type = 'lowpass';
-    hlp.frequency.value = 240;
-    const hgn = ctx.createGain();
-    hgn.gain.value = 0.05;
-    hall.connect(hlp).connect(hgn).connect(ib);
-    this.clockBus = ib;
+    // Courthouse interior: dedicated indoor soundscape (room tone, muffled hush, pendulum
+    // tick-tock, distant typewriters, paper rustles, floor creaks), crossfaded on entry/exit.
+    this.courthouseIndoor = new CourthouseInteriorSound(ctx, this.master!, this.noisePink!, this.noiseWhite!);
 
     this.schedulePocketEvents();
     this.scheduleWagon(8 + Math.random() * 7);
@@ -974,7 +967,6 @@ export class Soundscape {
   private pianoBus: GainNode | null = null;
   private cafeBus: GainNode | null = null;
   private saddleryHorseBus: GainNode | null = null;
-  private clockBus: GainNode | null = null;
 
   /** Upright piano note: hammer strike + slightly detuned string pair + warm partials. */
   private pianoNote(t: number, midi: number, dur: number, vel: number): void {
@@ -1112,13 +1104,6 @@ export class Soundscape {
       }, 9, 20, 5 + Math.random() * 6);
     }
     // Town-square chatter & footsteps are now supplied by real field recording (square-chatter-1925.mp3).
-    // Courthouse interior wall clock tick
-    loop(() => {
-      if (!this.clockBus || !this.lastInside) return;
-      const t = this.ctx!.currentTime + 0.02;
-      this.noiseBurst(this.clockBus, t, { dur: 0.018, freq: 2400, q: 3, gain: 0.07 });
-      this.tone(this.clockBus, t, { f0: 1500, f1: 900, dur: 0.03, gain: 0.025 });
-    }, 1.0, 1.0, 0.6);
   }
 
   private scheduleWagon(first: number): void {
@@ -1173,10 +1158,11 @@ export class Soundscape {
     const now = ctx.currentTime;
     const smooth = 0.12;
 
-    // Interior acoustics
-    this.exteriorLP!.frequency.setTargetAtTime(f.inside ? 420 : 18000, now, 0.35);
-    this.exterior!.gain.setTargetAtTime(f.inside ? 0.32 : 1, now, 0.35);
-    this.interiorBus?.gain.setTargetAtTime(f.inside ? 1 : 0, now, 0.5);
+    // Interior acoustics: outdoors drops to a muffled hush behind the brick walls while the
+    // dedicated indoor courthouse soundscape crossfades in (and back out on exit).
+    this.exteriorLP!.frequency.setTargetAtTime(f.inside ? 300 : 18000, now, 0.45);
+    this.exterior!.gain.setTargetAtTime(f.inside ? 0.14 : 1, now, 0.45);
+    this.courthouseIndoor?.update(f.inside, f.tod, this.on);
 
     // Day / evening beds (golden hour keeps the daytime bed, slightly calmer)
     const evening = f.tod === 'evening';

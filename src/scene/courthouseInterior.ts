@@ -527,6 +527,8 @@ export class CourthouseInterior {
       porcelain: new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.22 }),
     };
 
+    this.initPropResources();
+
     // Warm interior lighting
     const hemi = new THREE.HemisphereLight(0xfff4df, 0x6f583e, 1.05);
     this.scene.add(hemi);
@@ -557,6 +559,9 @@ export class CourthouseInterior {
   /** Sync interior NPC schedule: Sheriff Henry Dorris (1925 sheriff) is in his office by day; at dusk/night he patrols the Courthouse lawn outdoors. */
   setTime(tod: TimeOfDay): void {
     this.tod = tod;
+    const lampGlow = tod === 'evening' ? 1.7 : tod === 'golden' ? 1.15 : 0.6;
+    this.pm.lampGlow.emissiveIntensity = lampGlow;
+    this.pm.greenGlass.emissiveIntensity = tod === 'evening' ? 0.85 : tod === 'golden' ? 0.6 : 0.35;
     const isDay = tod === 'day';
     for (const npc of this.npcs) {
       if (npc.spec.id === 'sheriff') {
@@ -567,6 +572,9 @@ export class CourthouseInterior {
   }
 
   update(dt: number, playerX: number, playerY: number, playerZ: number, activeNpcId: string | null): void {
+    this.clockTime += dt;
+    const swing = Math.sin(this.clockTime * Math.PI) * 0.16;
+    for (const p of this.pendulums) p.rotation.z = swing;
     for (const npc of this.npcs) {
       if (!npc.group.visible) continue;
       const ny = npc.spec.y ?? 0;
@@ -946,77 +954,270 @@ export class CourthouseInterior {
     parent.add(g);
   }
 
-  // ---- 1925 Period Office & Courtroom Decor Helpers ----
+  // ---- Shared lightweight prop resources (unit geometries reused by every desk prop) ----
+  private readonly unitBox = new THREE.BoxGeometry(1, 1, 1);
+  private readonly unitCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
+  private readonly shadeGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true, 0, Math.PI);
+  private readonly shadeInnerGeo = new THREE.CylinderGeometry(0.97, 0.97, 0.98, 14, 1, true, 0, Math.PI);
+  private pm!: {
+    iron: THREE.MeshStandardMaterial;
+    key: THREE.MeshStandardMaterial;
+    nickel: THREE.MeshStandardMaterial;
+    platen: THREE.MeshStandardMaterial;
+    paper: THREE.MeshStandardMaterial;
+    typed: THREE.MeshStandardMaterial;
+    greenGlass: THREE.MeshStandardMaterial;
+    lampGlow: THREE.MeshStandardMaterial;
+    gold: THREE.MeshStandardMaterial;
+    glass: THREE.MeshPhysicalMaterial;
+    rubber: THREE.MeshStandardMaterial;
+    wire: THREE.MeshStandardMaterial;
+    felt: THREE.MeshStandardMaterial;
+    ink: THREE.MeshStandardMaterial;
+    card: THREE.MeshStandardMaterial;
+  };
+  private pendulums: THREE.Object3D[] = [];
+  private clockTime = 0;
+
+  private initPropResources(): void {
+    const typedCanvas = document.createElement('canvas');
+    typedCanvas.width = 64;
+    typedCanvas.height = 96;
+    const tc = typedCanvas.getContext('2d')!;
+    tc.fillStyle = '#f4efe2';
+    tc.fillRect(0, 0, 64, 96);
+    tc.fillStyle = '#3a3632';
+    for (let y = 12; y < 86; y += 6) {
+      const len = 30 + ((y * 7) % 18);
+      for (let x = 9; x < 9 + len; x += 3) tc.fillRect(x, y, 2, 2);
+    }
+    const typedTex = new THREE.CanvasTexture(typedCanvas);
+    typedTex.colorSpace = THREE.SRGBColorSpace;
+    this.pm = {
+      iron: new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.38, metalness: 0.35 }),
+      key: new THREE.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 0.45 }),
+      nickel: new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.22, metalness: 0.9 }),
+      platen: new THREE.MeshStandardMaterial({ color: 0x1d1c1b, roughness: 0.85 }),
+      paper: new THREE.MeshStandardMaterial({ color: 0xf3eee1, roughness: 0.9 }),
+      typed: new THREE.MeshStandardMaterial({ map: typedTex, roughness: 0.9 }),
+      greenGlass: new THREE.MeshStandardMaterial({
+        color: 0x0f6b35,
+        emissive: 0x1f8a45,
+        emissiveIntensity: 0.35,
+        roughness: 0.18,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      }),
+      lampGlow: new THREE.MeshStandardMaterial({
+        color: 0xffe2a8,
+        emissive: 0xffc46a,
+        emissiveIntensity: 0.6,
+        roughness: 0.4,
+        side: THREE.DoubleSide,
+      }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xd4af4a, roughness: 0.32, metalness: 0.7 }),
+      glass: new THREE.MeshPhysicalMaterial({
+        color: 0xdfeef0,
+        roughness: 0.06,
+        metalness: 0,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false,
+      }),
+      rubber: new THREE.MeshStandardMaterial({ color: 0x2a2422, roughness: 0.9 }),
+      wire: new THREE.MeshStandardMaterial({ color: 0x3b3a38, roughness: 0.4, metalness: 0.7 }),
+      felt: new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.95 }),
+      ink: new THREE.MeshStandardMaterial({ color: 0x141a3a, roughness: 0.2 }),
+      card: new THREE.MeshStandardMaterial({ color: 0xd9c9a0, roughness: 0.85 }),
+    };
+  }
+
+  private pbox(p: THREE.Object3D, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number): THREE.Mesh {
+    const m = new THREE.Mesh(this.unitBox, mat);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    p.add(m);
+    return m;
+  }
+
+  private pcyl(p: THREE.Object3D, mat: THREE.Material, rTop: number, rBot: number, h: number, x: number, y: number, z: number): THREE.Mesh {
+    const m = new THREE.Mesh(this.unitCyl, mat);
+    m.scale.set(rBot, h, rBot);
+    if (rTop !== rBot) m.scale.x = m.scale.z = (rTop + rBot) / 2;
+    m.position.set(x, y, z);
+    p.add(m);
+    return m;
+  }
+
+  /** 1925 cast-iron manual typewriter: curved rear body, sloped 4-row keybank, nickel carriage, platen, typed sheet. */
+  private addTypewriter(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const pm = this.pm;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    // Base & feet
+    this.pbox(g, pm.iron, 1.12, 0.06, 1.0, 0, 0.03, 0.02);
+    // Curved cast-iron body: rounded rear housing
+    const rear = new THREE.Mesh(this.unitCyl, pm.iron);
+    rear.scale.set(0.5, 0.98, 0.34);
+    rear.rotation.z = Math.PI / 2;
+    rear.position.set(0, 0.3, -0.2);
+    g.add(rear);
+    this.pbox(g, pm.iron, 1.0, 0.22, 0.5, 0, 0.17, -0.12);
+    // Side frames rising to the carriage
+    for (const sx of [-0.5, 0.5]) this.pbox(g, pm.iron, 0.07, 0.36, 0.42, sx, 0.3, -0.2);
+    // Sloped keybank with four rows of round keys
+    const bank = new THREE.Group();
+    bank.position.set(0, 0.1, 0.2);
+    bank.rotation.x = -0.32;
+    g.add(bank);
+    this.pbox(bank, pm.iron, 0.96, 0.05, 0.5, 0, 0.02, 0.1);
+    for (let row = 0; row < 4; row++) {
+      const n = row === 3 ? 1 : 10;
+      for (let k = 0; k < n; k++) {
+        const kx = row === 3 ? 0 : -0.405 + k * 0.09 + row * 0.012;
+        const kw = row === 3 ? 0.42 : 0.065;
+        const key = this.pcyl(bank, pm.key, 1, 1, 0.025, kx, 0.055, 0.29 - row * 0.11);
+        key.scale.set(kw / 2, 0.025, 0.036);
+      }
+    }
+    // Nickel carriage rails, platen roller with rubber surface, and end knobs
+    this.pbox(g, pm.nickel, 1.36, 0.035, 0.05, 0, 0.47, -0.2);
+    const platen = this.pcyl(g, pm.platen, 0.085, 0.085, 1.12, 0, 0.56, -0.24);
+    platen.rotation.z = Math.PI / 2;
+    for (const sx of [-0.62, 0.62]) {
+      const knob = this.pcyl(g, pm.iron, 0.07, 0.07, 0.09, sx, 0.56, -0.24);
+      knob.rotation.z = Math.PI / 2;
+    }
+    this.pbox(g, pm.nickel, 1.2, 0.02, 0.03, 0, 0.64, -0.15);
+    // Typed sheet curling up behind the platen, plus the carriage return lever
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.62), pm.typed);
+    sheet.material.side = THREE.DoubleSide;
+    sheet.position.set(0, 0.86, -0.31);
+    sheet.rotation.x = -0.22;
+    g.add(sheet);
+    const lever = this.pcyl(g, pm.nickel, 0.015, 0.015, 0.34, -0.66, 0.6, -0.08);
+    lever.rotation.x = 0.9;
+    parent.add(g);
+  }
+
+  /** Green-glass brass banker's lamp: brass base & stem, curved emerald shade, warm underside glow. */
   private addBankersLamp(parent: THREE.Object3D, x: number, y: number, z: number): void {
+    const m = this.mats;
+    const pm = this.pm;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    this.pcyl(g, m.brass, 0.3, 0.36, 0.06, 0, 0.03, 0);
+    this.pcyl(g, m.brass, 0.2, 0.26, 0.06, 0, 0.09, 0);
+    this.pcyl(g, m.brass, 0.035, 0.04, 0.78, 0, 0.5, 0);
+    this.pbox(g, m.brass, 0.9, 0.035, 0.035, 0, 0.9, 0);
+    // Curved shade: half-cylinder lying along X, open side down
+    const shade = new THREE.Mesh(this.shadeGeo, pm.greenGlass);
+    shade.scale.set(0.24, 1.0, 0.24);
+    shade.rotation.z = Math.PI / 2;
+        shade.position.set(0, 0.88, 0);
+    g.add(shade);
+    const inner = new THREE.Mesh(this.shadeInnerGeo, pm.lampGlow);
+    inner.scale.set(0.22, 0.96, 0.22);
+    inner.rotation.z = Math.PI / 2;
+        inner.position.set(0, 0.875, 0);
+    g.add(inner);
+    for (const sx of [-0.5, 0.5]) {
+      const cap = this.pcyl(g, m.brass, 0.035, 0.035, 0.03, sx, 0.9, 0);
+      cap.rotation.z = Math.PI / 2;
+    }
+    // Pull chain
+    this.pcyl(g, m.brass, 0.008, 0.008, 0.22, 0.42, 0.74, 0.08);
+    parent.add(g);
+  }
+
+  /** Open ledger with brass inkwell, fountain pen, and a wooden-handled rubber stamp. */
+  private addOpenLedger(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const m = this.mats;
+    const pm = this.pm;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.pbox(g, m.bookRed, 1.56, 0.05, 1.08, 0, 0.025, 0);
+    for (const sx of [-0.37, 0.37]) {
+      this.pbox(g, pm.paper, 0.7, 0.06, 0.98, sx, 0.075, 0);
+      // Ruled ledger lines suggestion: faint tinted band near the top
+      this.pbox(g, pm.card, 0.6, 0.004, 0.04, sx, 0.107, -0.4);
+    }
+    this.pbox(g, m.darkWalnut, 0.06, 0.08, 1.0, 0, 0.07, 0);
+    // Brass inkwell with glass ink pot
+    this.pcyl(g, m.brass, 0.12, 0.14, 0.05, 0.98, 0.025, -0.3);
+    this.pcyl(g, pm.glass, 0.09, 0.1, 0.14, 0.98, 0.12, -0.3);
+    this.pcyl(g, pm.ink, 0.07, 0.07, 0.02, 0.98, 0.17, -0.3);
+    // Fountain pen resting beside it
+    const pen = this.pcyl(g, pm.iron, 0.022, 0.018, 0.58, 0.94, 0.025, 0.24);
+    pen.rotation.z = Math.PI / 2;
+    pen.rotation.y = 0.35;
+    const nib = this.pcyl(g, this.pm.gold, 0.012, 0.004, 0.07, 0.66, 0.025, 0.34);
+    nib.rotation.z = Math.PI / 2;
+    nib.rotation.y = 0.35;
+    // Rubber stamp: wooden handle on a rubber base
+    this.pbox(g, pm.rubber, 0.3, 0.05, 0.16, -0.98, 0.025, 0.3);
+    this.pbox(g, m.brass, 0.28, 0.04, 0.14, -0.98, 0.07, 0.3);
+    const knob = this.pcyl(g, m.walnut, 0.035, 0.05, 0.2, -0.98, 0.19, 0.3);
+    knob.rotation.z = 0;
+    parent.add(g);
+  }
+
+  /** Wire in/out tray pair with paper stacks. */
+  private addWireTrays(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const pm = this.pm;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    for (let tier = 0; tier < 2; tier++) {
+      const ty = tier * 0.3;
+      // Tray floor wires and raised rim
+      this.pbox(g, pm.wire, 1.05, 0.015, 0.78, 0, ty + 0.01, 0);
+      for (const sz of [-0.39, 0.39]) this.pbox(g, pm.wire, 1.05, 0.05, 0.015, 0, ty + 0.035, sz);
+      for (const sx of [-0.525, 0.525]) this.pbox(g, pm.wire, 0.015, 0.05, 0.78, sx, ty + 0.035, 0);
+      this.pbox(g, pm.paper, 0.9, 0.05 + tier * 0.03, 0.66, 0.02, ty + 0.045 + tier * 0.015, 0);
+    }
+    for (const sx of [-0.5, 0.5]) for (const sz of [-0.36, 0.36]) this.pcyl(g, pm.wire, 0.012, 0.012, 0.32, sx, 0.16, sz);
+    parent.add(g);
+  }
+
+  /** Oak vertical filing cabinet with four drawers and brass label pulls. */
+  private addFilingCabinet(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
     const m = this.mats;
     const g = new THREE.Group();
     g.position.set(x, y, z);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.1, 10), m.brass);
-    base.position.y = 0.05;
-    g.add(base);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.85, 8), m.brass);
-    stem.position.y = 0.5;
-    g.add(stem);
-    const shadeMat = new THREE.MeshStandardMaterial({
-      color: 0x1b6b3a,
-      emissive: 0x1f7a3f,
-      emissiveIntensity: 0.42,
-      roughness: 0.28,
-    });
-    const shade = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.42), shadeMat);
-    shade.position.set(0, 0.96, 0.06);
-    shade.rotation.x = 0.2;
-    g.add(shade);
-    parent.add(g);
-  }
-
-  private addTypewriter(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
     g.rotation.y = rotY;
-    const blackMat = this.mats.ironDoor;
-    const paperMat = this.mats.porcelain;
-    this.addBox(g, blackMat, 1.05, 0.34, 0.92, 0, 0.17, 0);
-    this.addBox(g, blackMat, 1.32, 0.22, 0.32, 0, 0.42, -0.26);
-    const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.42, 8), blackMat);
-    roller.rotation.z = Math.PI / 2;
-    roller.position.set(0, 0.54, -0.26);
-    g.add(roller);
-    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.62, 0.03), paperMat);
-    sheet.position.set(0, 0.78, -0.28);
-    sheet.rotation.x = -0.18;
-    g.add(sheet);
-    // Brass keyboard plate accent
-    this.addBox(g, this.mats.brass, 0.86, 0.08, 0.36, 0, 0.28, 0.26);
-    parent.add(g);
-  }
-
-  private addOpenLedger(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    g.rotation.y = rotY;
-    this.addBox(g, this.mats.bookRed, 1.56, 0.08, 1.08, 0, 0.04, 0);
-    this.addBox(g, this.mats.porcelain, 0.7, 0.08, 0.98, -0.37, 0.09, 0);
-    this.addBox(g, this.mats.porcelain, 0.7, 0.08, 0.98, 0.37, 0.09, 0);
-    // Fountain pen & brass inkwell beside ledger
-    this.addBox(g, this.mats.brass, 0.18, 0.16, 0.18, 0.96, 0.08, -0.28);
-    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 6), this.mats.ironDoor);
-    pen.rotation.z = Math.PI / 2.2;
-    pen.rotation.y = 0.4;
-    pen.position.set(0.92, 0.06, 0.22);
-    g.add(pen);
-    parent.add(g);
-  }
-
-  private addFilingCabinet(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    g.rotation.y = rotY;
-    this.addBox(g, this.mats.oakDesk, 1.8, 4.6, 2.2, 0, 2.3, 0);
+    this.pbox(g, m.oakDesk, 1.8, 4.6, 2.2, 0, 2.3, 0);
+    this.pbox(g, m.darkWalnut, 1.9, 0.12, 2.3, 0, 4.62, 0);
+    this.pbox(g, m.darkWalnut, 1.84, 0.18, 2.24, 0, 0.09, 0);
     for (let i = 0; i < 4; i++) {
-      const dy = 0.62 + i * 1.1;
-      this.addBox(g, this.mats.walnut, 1.58, 0.94, 0.08, 0, dy, 1.12);
-      this.addBox(g, this.mats.brass, 0.36, 0.12, 0.12, 0, dy + 0.06, 1.18);
+      const dy = 0.72 + i * 1.06;
+      this.pbox(g, m.walnut, 1.58, 0.94, 0.08, 0, dy, 1.12);
+      // Brass label pull: cup handle with card slot
+      this.pbox(g, m.brass, 0.42, 0.2, 0.05, 0, dy + 0.12, 1.18);
+      this.pbox(g, this.pm.card, 0.32, 0.1, 0.01, 0, dy + 0.14, 1.21);
+      this.pbox(g, m.brass, 0.3, 0.05, 0.08, 0, dy - 0.08, 1.19);
+    }
+    parent.add(g);
+  }
+
+  /** Small oak index-card cabinet: rows of little brass-pull drawers. */
+  private addIndexCardCabinet(parent: THREE.Object3D, x: number, y: number, z: number, rotY = 0): void {
+    const m = this.mats;
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    this.pbox(g, m.oakDesk, 2.2, 1.5, 1.5, 0, 0.75, 0);
+    this.pbox(g, m.darkWalnut, 2.3, 0.08, 1.58, 0, 1.52, 0);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        const dx = -0.8 + c * 0.53;
+        const dy = 0.28 + r * 0.46;
+        this.pbox(g, m.walnut, 0.47, 0.4, 0.05, dx, dy, 0.77);
+        this.pbox(g, m.brass, 0.16, 0.08, 0.04, dx, dy + 0.06, 0.81);
+        this.pbox(g, this.pm.card, 0.12, 0.05, 0.01, dx, dy - 0.08, 0.8);
+      }
     }
     parent.add(g);
   }
@@ -1038,15 +1239,29 @@ export class CourthouseInterior {
       hook.rotation.y = -a;
       g.add(hook);
     }
-    // Period felt hat perched on top hook
-    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 12), this.mats.ironDoor);
-    hatBrim.position.set(0.28, 5.65, 0);
-    hatBrim.rotation.z = -0.35;
-    g.add(hatBrim);
-    const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.34, 10), this.mats.ironDoor);
-    hatCrown.position.set(0.34, 5.82, 0);
-    hatCrown.rotation.z = -0.35;
-    g.add(hatCrown);
+    // 1925 felt fedora perched on a top hook, with a dark grosgrain band
+    const hat = new THREE.Group();
+    hat.position.set(0.3, 5.62, 0);
+    hat.rotation.z = -0.3;
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.04, 14), this.pm.felt);
+    hatBrim.scale.z = 0.86;
+    hat.add(hatBrim);
+    const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.34, 0.36, 12), this.pm.felt);
+    hatCrown.position.y = 0.19;
+    hatCrown.scale.z = 0.9;
+    hat.add(hatCrown);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.35, 0.08, 12), this.mats.ironDoor);
+    band.position.y = 0.06;
+    band.scale.z = 0.9;
+    hat.add(band);
+    g.add(hat);
+    // A wool overcoat hung from the opposite hook
+    const coat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.3, 0.32), this.pm.felt);
+    coat.position.set(-0.42, 4.2, 0);
+    g.add(coat);
+    const shoulders = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.36), this.pm.felt);
+    shoulders.position.set(-0.42, 5.2, 0);
+    g.add(shoulders);
     parent.add(g);
   }
 
@@ -1082,14 +1297,20 @@ export class CourthouseInterior {
     );
     dial.position.set(0, 0.22, 0.42);
     g.add(dial);
-    // Brass pendulum bob behind lower case
+    // Brass pendulum swinging once per second, in step with the tick-tock soundscape
+    const pivot = new THREE.Group();
+    pivot.position.set(0, -0.58, 0.39);
     const rod = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 0.04), this.mats.brass);
-    rod.position.set(0, -1.05, 0.39);
-    g.add(rod);
+    rod.position.set(0, -0.47, 0);
+    pivot.add(rod);
     const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 12), this.mats.brass);
     bob.rotation.x = Math.PI / 2;
-    bob.position.set(0, -1.48, 0.40);
-    g.add(bob);
+    bob.position.set(0, -0.9, 0.01);
+    pivot.add(bob);
+    g.add(pivot);
+    this.pendulums.push(pivot);
+    // Walnut hood top
+    this.addBox(g, this.mats.walnut, 1.8, 0.14, 0.44, 0, 1.02, 0.18);
     parent.add(g);
   }
 
@@ -1154,7 +1375,19 @@ export class CourthouseInterior {
   private addLawBookStack(parent: THREE.Object3D, x: number, y: number, z: number, count = 3): void {
     const mats = [this.mats.bookTan, this.mats.bookRed, this.mats.bookBlue];
     for (let i = 0; i < count; i++) {
-      this.addBox(parent, mats[i % mats.length], 0.96 - i * 0.04, 0.22, 0.72 - i * 0.03, x, y + 0.11 + i * 0.22, z);
+      const w = 0.96 - i * 0.04;
+      const d = 0.72 - i * 0.03;
+      const cy = y + 0.11 + i * 0.22;
+      const yaw = (i % 2 === 0 ? 1 : -1) * 0.06 * i;
+      const book = this.addBox(parent, mats[i % mats.length], w, 0.22, d, x, cy, z);
+      book.rotation.y = yaw;
+      // Two gold spine bands and a gilt title label on the spine (front edge, +z)
+      for (const by of [-0.06, 0.06]) {
+        const band = this.pbox(parent, this.pm.gold, w * 0.98, 0.025, 0.012, x, cy + by, z);
+        band.position.x = x + Math.sin(yaw) * (d / 2 + 0.006);
+        band.position.z = z + Math.cos(yaw) * (d / 2 + 0.006);
+        band.rotation.y = yaw;
+      }
     }
   }
 
@@ -1164,14 +1397,20 @@ export class CourthouseInterior {
     const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.05, 14), this.mats.brass);
     tray.position.y = 0.025;
     g.add(tray);
-    const pitcher = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.72, 10), this.mats.porcelain);
-    pitcher.position.set(-0.14, 0.41, 0);
-    g.add(pitcher);
-    for (const [gx, gz] of [[0.24, -0.18], [0.24, 0.22]]) {
-      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.08, 0.32, 8), this.mats.winDay);
-      glass.position.set(gx, 0.21, gz);
-      g.add(glass);
-    }
+    // Clear glass water carafe with a narrow neck, and a glass tumbler
+    const carafe = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.27, 0.56, 12), this.pm.glass);
+    carafe.position.set(-0.14, 0.33, 0);
+    g.add(carafe);
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.25, 0.36, 12), this.mats.winDay);
+    water.position.set(-0.14, 0.24, 0);
+    water.scale.setScalar(0.92);
+    g.add(water);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.22, 10), this.pm.glass);
+    neck.position.set(-0.14, 0.72, 0);
+    g.add(neck);
+    const tumbler = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.32, 10), this.pm.glass);
+    tumbler.position.set(0.26, 0.21, 0.02);
+    g.add(tumbler);
     parent.add(g);
   }
 
@@ -1490,6 +1729,9 @@ export class CourthouseInterior {
     this.addBankersLamp(g, -21.5, 2.66, -15.4);
     this.addFilingCabinet(g, -10.0, 0, -29.6, 0);
     this.addFilingCabinet(g, -12.0, 0, -29.6, 0);
+    // Oak index-card cabinet stacked on the filing cabinets, wire in/out trays on the counter
+    this.addIndexCardCabinet(g, -11.0, 4.68, -29.6, 0);
+    this.addWireTrays(g, -13.0, 3.69, -24.6, Math.PI / 2);
     this.addCoatRack(g, -8.2, 0, -13.4);
     // The decorative coat rack must not intercept clicks on the maps archive.
     g.children[g.children.length - 1].traverse((o) => { o.raycast = () => undefined; });
@@ -1508,6 +1750,8 @@ export class CourthouseInterior {
     this.addBankersLamp(g, 21.5, 2.66, -15.8);
     this.addFilingCabinet(g, 10.0, 0, -29.6, 0);
     this.addFilingCabinet(g, 12.0, 0, -29.6, 0);
+    this.addIndexCardCabinet(g, 11.0, 4.68, -29.6, 0);
+    this.addWireTrays(g, 13.0, 3.69, -24.8, -Math.PI / 2);
     this.addCoatRack(g, 9.2, 0, -12.2);
     this.addWastebasket(g, 22.2, 0, -21.5);
     this.addWallClock(g, 7.68, 8.6, -14.5, Math.PI / 2);
@@ -1984,9 +2228,9 @@ export class CourthouseInterior {
 
     // ---- 2nd Floor 1925 Period Courtroom & Wing Decor ----
     // Judge's Bench top (y = benchY + 3.55 = 19.15, bench front z = -20.5): gavel, sound block, blotter, lamp, law books
-    this.addGavelAndBlotter(g, -4.2, benchY + 3.55, -20.5);
-    this.addBankersLamp(g, -8.2, benchY + 3.55, -20.5);
-    this.addLawBookStack(g, -0.4, benchY + 3.55, -20.5, 4);
+    this.addGavelAndBlotter(g, -4.2, benchY + 4.04, -20.5);
+    this.addBankersLamp(g, -8.2, benchY + 4.04, -20.5);
+    this.addLawBookStack(g, -0.4, benchY + 4.04, -20.5, 4);
 
     // Framed Illinois State Seal & Abraham Lincoln portrait flanking the North Courtroom wall behind the Judge's Bench
     this.addFramedWallArt(g, sealPortraitTexture('seal'), 3.4, 4.2, -10.8, Y0 + 8.2, -30.92, 0);
@@ -2002,6 +2246,7 @@ export class CourthouseInterior {
     // Court Stenographer's small oak desk & typewriter near Witness Box
     this.addDesk(g, 11.8, Y0, -16.8, -Math.PI / 2);
     this.addTypewriter(g, 11.8, Y0 + 2.66, -16.8, -Math.PI / 2);
+    this.addBankersLamp(g, 11.8, Y0 + 2.66, -18.3);
     this.addChair(g, 13.8, Y0, -16.8, -Math.PI / 2);
 
     // North & West Jurors' Rooms: water pitcher & tumblers on deliberation tables + coat racks
