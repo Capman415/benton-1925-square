@@ -185,6 +185,116 @@ function pickCutoutForWindow(
  * storefront window pocket (~1.8–2.2 ft behind the front plate glass), resting
  * cleanly on the wooden display deck in front of the ~6 ft deep shop backdrop.
  */
+// Foreground furnishings for the Hudson Hotel lobby and dining room.
+const hotelMaterials = {
+  wood: new THREE.MeshStandardMaterial({ color: 0x4b2b18, roughness: 0.48 }),
+  leather: new THREE.MeshStandardMaterial({ color: 0x713d22, roughness: 0.62 }),
+  trunk: new THREE.MeshStandardMaterial({ color: 0x3f3025, roughness: 0.65 }),
+  brass: new THREE.MeshStandardMaterial({ color: 0xc69b4d, roughness: 0.32, metalness: 0.65 }),
+  cloth: new THREE.MeshStandardMaterial({ color: 0xf0e6cf, roughness: 0.9 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x365e2e, roughness: 0.8, side: THREE.DoubleSide }),
+  pot: new THREE.MeshStandardMaterial({ color: 0x8b4d30, roughness: 0.8 }),
+  shade: new THREE.MeshStandardMaterial({
+    color: 0xf3d6a0, emissive: new THREE.Color(0xffc77d), emissiveIntensity: 0.55, roughness: 0.7,
+  }),
+};
+
+function addHotelFurnishings(
+  parent: THREE.Group,
+  buildingId: string,
+  side: 'left' | 'right',
+  cx: number,
+  y: number,
+  z: number,
+  availW: number,
+  nightGlows: NightGlowEntry[],
+): void {
+  const m = hotelMaterials;
+  const g = new THREE.Group();
+  g.name = buildingId === 'e1206' ? 'hudson-hotel-lobby-furnishing' : 'hudson-hotel-dining-furnishing';
+  g.position.set(cx, y, z);
+  const scale = Math.min(1, Math.max(0.5, (availW - 0.25) / 2.5));
+  g.scale.setScalar(scale);
+
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, yy: number, zz: number): THREE.Mesh => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, yy, zz);
+    mesh.userData.buildingId = buildingId;
+    g.add(mesh);
+    return mesh;
+  };
+  const box = (w: number, h: number, d: number, mat: THREE.Material, x: number, yy: number, zz: number) =>
+    add(new THREE.BoxGeometry(w, h, d), mat, x, yy, zz);
+  const cyl = (rt: number, rb: number, h: number, mat: THREE.Material, x: number, yy: number, zz: number) =>
+    add(new THREE.CylinderGeometry(rt, rb, h, 16), mat, x, yy, zz);
+
+  const lamp = (x: number, base: number, zz: number): void => {
+    cyl(0.22, 0.28, 0.12, m.brass, x, base + 0.06, zz);
+    cyl(0.055, 0.08, 0.85, m.brass, x, base + 0.5, zz);
+    cyl(0.27, 0.48, 0.58, m.shade, x, base + 1.12, zz);
+  };
+
+  if (buildingId === 'e1206' && side === 'left') {
+    // Leather reading armchair and a small lamp table.
+    box(1.55, 0.35, 1.35, m.leather, -0.28, 0.85, 0.1);
+    box(1.48, 1.85, 0.32, m.leather, -0.28, 1.78, -0.48);
+    box(0.3, 0.85, 1.4, m.leather, -1.03, 1.18, 0.08);
+    box(0.3, 0.85, 1.4, m.leather, 0.47, 1.18, 0.08);
+    for (const x of [-0.9, 0.35]) {
+      for (const zz of [-0.43, 0.62]) box(0.13, 0.7, 0.13, m.wood, x, 0.35, zz);
+    }
+    cyl(0.43, 0.43, 0.1, m.wood, 0.82, 1.55, 0.55);
+    cyl(0.08, 0.12, 1.5, m.wood, 0.82, 0.77, 0.55);
+    lamp(0.82, 1.6, 0.55);
+  } else if (buildingId === 'e1206') {
+    // Traveler's steamer trunks beneath a potted lobby palm.
+    const trunk = (w: number, h: number, d: number, base: number, x: number): void => {
+      box(w, h, d, m.trunk, x, base + h / 2, 0.35);
+      for (const sx of [-0.32, 0.32]) box(0.1, h + 0.04, d + 0.04, m.brass, x + sx * w, base + h / 2, 0.35);
+      box(w + 0.03, 0.07, d + 0.05, m.wood, x, base + h * 0.68, 0.35);
+      box(0.38, 0.12, 0.1, m.brass, x, base + h * 0.52, 0.35 + d / 2 + 0.04);
+    };
+    trunk(2.1, 0.85, 1.2, 0, 0);
+    trunk(1.55, 0.62, 0.95, 0.85, -0.15);
+    cyl(0.43, 0.3, 0.75, m.pot, 0.65, 0.38, -0.85);
+    cyl(0.07, 0.12, 2.5, m.wood, 0.65, 1.85, -0.85);
+    for (let i = 0; i < 9; i++) {
+      const pivot = new THREE.Group();
+      pivot.position.set(0.65, 2.9 + (i % 3) * 0.13, -0.85);
+      pivot.rotation.y = (i / 9) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), m.leaf);
+      leaf.scale.set(0.23, 0.06, 0.85);
+      leaf.position.z = 0.65;
+      leaf.rotation.x = i % 2 === 0 ? -0.28 : 0.3;
+      leaf.userData.buildingId = buildingId;
+      pivot.add(leaf);
+      g.add(pivot);
+    }
+  } else {
+    // White-clothed hotel dining table, place settings and a shaded lamp.
+    cyl(1.08, 1.15, 0.09, m.cloth, 0, 2.35, 0);
+    cyl(1.08, 1.2, 1.05, m.cloth, 0, 1.82, 0);
+    cyl(0.13, 0.3, 1.4, m.wood, 0, 0.7, 0);
+    for (const x of [-0.58, 0.58]) {
+      cyl(0.34, 0.28, 0.045, m.cloth, x, 2.43, 0.42);
+      cyl(0.1, 0.12, 0.38, m.brass, x, 2.6, -0.05);
+    }
+    lamp(0, 2.4, -0.35);
+    // Dining chair beside the table.
+    const chairX = side === 'left' ? -0.85 : 0.85;
+    box(0.75, 0.1, 0.75, m.leather, chairX, 1.25, -0.95);
+    box(0.75, 1.25, 0.1, m.wood, chairX, 1.9, -1.3);
+    for (const x of [-0.3, 0.3]) {
+      for (const zz of [-0.3, 0.3]) box(0.08, 1.25, 0.08, m.wood, chairX + x, 0.625, -0.95 + zz);
+    }
+  }
+
+  if (!nightGlows.some((entry) => entry.mat === m.shade)) {
+    nightGlows.push({ mat: m.shade, dayIntensity: 0.55, nightIntensity: 1.1, nightColor: 0xffc77d });
+  }
+  parent.add(g);
+}
+
 export function addWindowMerchandise(
   parent: THREE.Group,
   category: string,
@@ -197,6 +307,11 @@ export function addWindowMerchandise(
   yCeiling: number,
   nightGlows: NightGlowEntry[],
 ): void {
+  if (buildingId === 'e1206' || buildingId === 'e1207') {
+    addHotelFurnishings(parent, buildingId, sideSlot, cx, yFloor, zCenter, availW, nightGlows);
+    return;
+  }
+
   const roomH = Math.max(2.0, yCeiling - yFloor);
   const h = hashId(buildingId);
   const isRight = sideSlot === 'right';

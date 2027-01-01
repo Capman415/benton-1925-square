@@ -796,7 +796,7 @@ export const BUILDINGS: BuildingSpec[] = [
     id: 'e1206', address: '1206 Public Square', title: 'Hudson Hotel', z0: -154.6, z1: -138.8,
     stories: 3, height: 40, material: 'brick', occupancy: 'S HUDSON HOTEL',
     business: 'Hudson Hotel Building', businessNote: 'Part of the 3-story Hudson Hotel block.',
-    evidence: 'B', sign: 'HUDSON HOTEL', awning: true, canopy: false, brick: 0x6e342c,
+    evidence: 'B', sign: 'HUDSON HOTEL', awning: false, canopy: false, brick: 0x6e342c,
     notes: '3 stories, 40 ft.',
     after1925: [
       "A three-building fire on March 10, 1950, destroyed the 72-room Hudson Hotel; firefighters battled it for nine hours, and two guests died (The Bend Bulletin, Mar. 10, 1950, p. 6).",

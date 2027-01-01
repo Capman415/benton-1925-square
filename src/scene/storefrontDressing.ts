@@ -234,17 +234,11 @@ export function getStorefrontConfig(spec: BuildingSpec): StorefrontDressingConfi
         theme: 'hotel',
         transomText: 'HUDSON HOTEL · LOBBY',
         fasciaPalette: ['#241b16', '#f5de9e'],
-        bladeSign: {
-          title: 'HOTEL',
-          bg: '#231a15',
-          fg: '#f6dc8a',
-          vertical: true,
-          alongFrac: -0.46,
-        },
       };
     case 'e1207':
       return {
         theme: 'hotel',
+        transomText: 'HUDSON HOTEL · DINING ROOM',
         fasciaPalette: ['#241b16', '#f5de9e'],
       };
     case 'e1106':

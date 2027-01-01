@@ -2309,89 +2309,16 @@ function clampCrowdLane(p: Pedestrian): void {
   if (p.y < 0.46) return;
   const { x, z } = p;
   if (z > 152 && Math.abs(x) < 148) {
-    p.z = THREE.MathUtils.clamp(z, 160.0, 162.7);          // South Side
+    p.z = THREE.MathUtils.clamp(z, 160.1, 164.1);          // South Side
   } else if (z < -140 && ((x > 27 && x < 150) || x < -27)) {
-    p.z = THREE.MathUtils.clamp(z, -148.7, -145.8);        // North Side
+    p.z = THREE.MathUtils.clamp(z, -149.9, -145.9);        // North Side
   } else if (x > 150 && z > -140 && z < 150) {
-    p.x = THREE.MathUtils.clamp(x, 153.1, 156.0);          // East Side
+    p.x = THREE.MathUtils.clamp(x, 153.0, 157.0);          // East Side
   } else if (x < -150 && z > -140 && z < 150) {
-    p.x = THREE.MathUtils.clamp(x, -156.0, -153.2);        // West Side
+    p.x = THREE.MathUtils.clamp(x, -157.4, -153.4);        // West Side
   }
 }
 
-
-const SEP_RADIUS = 3.3; // ft personal-space radius between non-paired people
-
-/**
- * Lightweight personal-space separation: gently push a walking pedestrian laterally
- * (across the sidewalk) away from anyone within ~3.3 ft, and stop them from stepping
- * closer to anyone already within ~2.7 ft. Zero allocations.
- */
-function separatePedestrian(
-  p: Pedestrian,
-  prevX: number,
-  prevZ: number,
-  agents: readonly AgentPos[],
-  dt: number,
-): void {
-  let pushX = 0;
-  let pushZ = 0;
-  for (let j = 0; j < agents.length; j++) {
-    const a = agents[j];
-    if (a.id === p.id) continue;
-    const dx = p.x - a.x;
-    const dz = p.z - a.z;
-    const d = Math.hypot(dx, dz);
-    if (d < 1e-4 || d >= SEP_RADIUS) continue;
-    const w = (SEP_RADIUS - d) / SEP_RADIUS;
-    pushX += (dx / d) * w;
-    pushZ += (dz / d) * w;
-  }
-  if (pushX !== 0 || pushZ !== 0) {
-    // Apply mostly across the sidewalk so walkers slide past rather than drift along the path.
-    const step = Math.min(1, dt * 3.0) * 1.6;
-    if (p.y >= 0.46 && p.z > 152 && Math.abs(p.x) < 148) p.z += Math.max(-1, Math.min(1, pushZ)) * step;
-    else if (p.y >= 0.46 && p.z < -140) p.z += Math.max(-1, Math.min(1, pushZ)) * step;
-    else if (p.y >= 0.46 && (p.x > 150 || p.x < -150)) p.x += Math.max(-1, Math.min(1, pushX)) * step;
-    else {
-      p.x += Math.max(-1, Math.min(1, pushX)) * step * 0.6;
-      p.z += Math.max(-1, Math.min(1, pushZ)) * step * 0.6;
-    }
-    clampCrowdLane(p);
-  }
-  // Hard guard: never end a step closer than ~2.7 ft to someone if that closes the gap.
-  for (let j = 0; j < agents.length; j++) {
-    const a = agents[j];
-    if (a.id === p.id) continue;
-    const after = Math.hypot(p.x - a.x, p.z - a.z);
-    if (after >= 2.7) continue;
-    const before = Math.hypot(prevX - a.x, prevZ - a.z);
-    if (after < before - 1e-4 || after < 2.2) {
-      // Try sliding sideways away from the other person first.
-      const ax = p.x - a.x;
-      const az = p.z - a.z;
-      const horiz = p.y >= 0.46 && (p.z > 152 || p.z < -140) && Math.abs(p.x) < 148;
-      let sx = p.x;
-      let sz = p.z;
-      if (horiz) sz += (az >= 0 ? 1 : -1) * 0.35;
-      else if (p.y >= 0.46 && (p.x > 150 || p.x < -150)) sx += (ax >= 0 ? 1 : -1) * 0.35;
-      const saveX = p.x;
-      const saveZ = p.z;
-      p.x = sx;
-      p.z = sz;
-      clampCrowdLane(p);
-      const slid = Math.hypot(p.x - a.x, p.z - a.z);
-      if (slid >= 2.7 || slid > after + 0.05) continue;
-      p.x = saveX;
-      p.z = saveZ;
-      // Otherwise hold position along the path (wait behind them).
-      if (horiz) p.x = prevX;
-      else if (p.y >= 0.46 && (p.x > 150 || p.x < -150)) p.z = prevZ;
-      else { p.x = prevX; p.z = prevZ; }
-      clampCrowdLane(p);
-    }
-  }
-}
 
 export function buildCrowd(): CrowdSystem {
   const group = new THREE.Group();
@@ -2779,6 +2706,14 @@ export function updateCrowd(
     // 2. Casual mid-walk pause (window-shopping, looking across Square, or chatting with nearby idle neighbor)
     if (p.pauseTimer > 0) {
       p.pauseTimer -= dt;
+      for (const a of agents) {
+        if (a.id === p.id) continue;
+        if (a.y !== undefined && Math.abs(a.y - p.y) > 1.5) continue;
+        if (Math.hypot(a.x - p.x, a.z - p.z) < 4.5) {
+          p.pauseTimer = 0;
+          break;
+        }
+      }
       p.curSpeed = Math.max(0, p.curSpeed - 6.5 * dt);
       p.vx = 0;
       p.vz = 0;
@@ -2871,26 +2806,31 @@ export function updateCrowd(
     const rightX = -dirZ;
     const rightZ = dirX;
 
-    // Passing pedestrians anticipate local dialogue NPCs and move toward the street side.
-    for (let j = 0; j < extraAgents.length; j++) {
-      const a = extraAgents[j];
-      if (!a.route) continue;
+    // Follow a person walking the same way at a comfortable distance.
+    // Oncoming walkers pass in opposite lanes using the final spacing pass.
+    let followSpeed = 1;
+    for (let j = 0; j < agents.length; j++) {
+      const a = agents[j];
+      if (a.id === p.id) continue;
+      if (a.y !== undefined && Math.abs(a.y - p.y) > 1.5) continue;
       const ox = a.x - p.x;
       const oz = a.z - p.z;
-      const dist = Math.hypot(ox, oz);
-      if (dist > 7.5) continue;
       const ahead = ox * dirX + oz * dirZ;
-      if (ahead < -2.2) continue;
-      const streetSide = (a.outX ?? 0) * rightX + (a.outZ ?? 0) * rightZ;
-      const side = Math.abs(streetSide) > 0.3
-        ? Math.sign(streetSide)
-        : (ox * rightX + oz * rightZ > 0 ? -1 : 1);
-      const targetLat = side * 1.4;
-      const weight = THREE.MathUtils.clamp((7.5 - dist) / 3.5, 0, 1);
-      const smoothTarget = p.lateralOffset + (targetLat - p.lateralOffset) * Math.min(1, dt * 4.5);
-      const blended = avoid.lateralOffset + (smoothTarget - avoid.lateralOffset) * weight;
-      if (side * blended > side * avoid.lateralOffset) avoid.lateralOffset = blended;
+      if (ahead <= 0 || ahead > 6.5) continue;
+      const lateral = Math.abs(ox * rightX + oz * rightZ);
+      const otherSpeed = Math.hypot(a.vx, a.vz);
+      const otherForward = a.vx * dirX + a.vz * dirZ;
+      if (otherSpeed > 0.5 && otherForward > 0.5 && lateral < 3.0) {
+        const gap = THREE.MathUtils.clamp((ahead - 4.5) / 2.0, 0, 1);
+        const matched = Math.min(1, (otherSpeed / Math.max(0.1, p.speed)));
+        followSpeed = Math.min(followSpeed, matched + (1 - matched) * gap);
+      }
     }
+
+    // Only the visitor causes the underlying route to sidestep here.
+    const playerAvoid = computeAvoidance(p.id, p.x, p.z, dirX, dirZ, p.lateralOffset, dt, [], px, pz);
+    avoid.lateralOffset = playerAvoid.lateralOffset;
+    avoid.speedMult = Math.min(playerAvoid.speedMult, Math.max(0.55, followSpeed));
 
     const prevLat = p.lateralOffset;
     p.lateralOffset = avoid.lateralOffset;
@@ -2919,10 +2859,9 @@ export function updateCrowd(
     p.x += moveX;
     p.z += moveZ;
     clampCrowdLane(p);
-    separatePedestrian(p, prevX, prevZ, agents, dt);
-    p.walkSincePause += Math.hypot(moveX, moveZ);
-    p.vx = dt > 0 ? moveX / dt : 0;
-    p.vz = dt > 0 ? moveZ / dt : 0;
+    p.walkSincePause += Math.hypot(p.x - prevX, p.z - prevZ);
+    p.vx = dt > 0 ? (p.x - prevX) / dt : 0;
+    p.vz = dt > 0 ? (p.z - prevZ) / dt : 0;
 
     p.rig.group.position.set(p.x, p.y, p.z);
     p.rig.group.rotation.y = p.yaw;

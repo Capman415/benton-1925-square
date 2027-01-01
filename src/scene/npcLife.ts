@@ -21,8 +21,8 @@ export const OUTDOOR_ROUTES: Readonly<Record<string, Route>> = {
   saddler: [[-84.5, 165.6], [-79.5, 165.6]],
   roy_c_martin: [[-2, 56], [2, 56]],
   usher: [[192, 165.6], [197, 165.6]],
-  miner: [[-159.2, -66], [-159.2, -62]],
-  newsboy: [[31.5, 165.6], [36, 165.6]],
+  miner: [[-159.2, -67], [-159.2, -63.5]],
+  newsboy: [[30.5, 165.6], [34.5, 165.6]],
   sodajerk: [[170, -169.6], [176, -169.6]],
   librarian: [[63.5, 165.6], [68.5, 165.6]],
   doctor: [[31.5, -151.6], [36.5, -151.6]],
@@ -305,6 +305,7 @@ export interface LifeState {
   sweepCycle: number;
   broom: BroomRig | null;
   pose: IdlePoseState;
+  blockedFor?: number;
 }
 
 interface BroomRig {
@@ -505,7 +506,8 @@ const COUPLE_PATH: ReadonlyArray<Point> = [
   [-146.5, -147.25],
   [-30.4, -147.25],
 ];
-const COUPLE_HALF_GAP = 1.22; // ft, so the pair walks ~2.44 ft apart
+const COUPLE_HALF_GAP = 1.25; // ft across the sidewalk
+const COUPLE_STAGGER = 0.65; // ft fore/aft; the pair walks ~2.82 ft apart in a staggered formation
 const COUPLE_SPEED = 2.55;
 
 interface CoupleState {
@@ -569,16 +571,46 @@ function coupleSample(s: number): { x: number; z: number; tx: number; tz: number
 function coupleTangent(s: number): Point {
   const a = coupleSample(s - 2.2);
   const b = coupleSample(s + 2.2);
-  let tx = a.tx + b.tx;
-  let tz = a.tz + b.tz;
+  const tx = a.tx + b.tx;
+  const tz = a.tz + b.tz;
   const l = Math.hypot(tx, tz);
   if (l < 1e-4) {
     const m = coupleSample(s);
-    tx = m.tx * couple.dir;
-    tz = m.tz * couple.dir;
-    return [tx, tz];
+    return [m.tx, m.tz];
   }
   return [tx / l, tz / l];
+}
+
+/**
+ * Formation orientation stays continuous through turn-back points, where the path itself
+ * reverses. August and Netta therefore keep their respective sides of the sidewalk.
+ */
+let formationTangent: [number, number] = [1, 0];
+
+function coupleOrientation(s: number): Point {
+  // Use separate adjacent samples and align each with the previously established orientation.
+  const a = coupleSample(s - 2.2);
+  const b = coupleSample(s + 2.2);
+  const m = coupleSample(s);
+  let tx = 0;
+  let tz = 0;
+  for (const [x, z, w] of [[a.tx, a.tz, 1], [b.tx, b.tz, 1], [m.tx, m.tz, 0.05]]) {
+    const dot = x * formationTangent[0] + z * formationTangent[1];
+    const sign = dot < -1e-6 ? -1 : 1;
+    tx += x * w * sign;
+    tz += z * w * sign;
+  }
+  const l = Math.hypot(tx, tz);
+  if (l < 1e-4) return formationTangent;
+  return [tx / l, tz / l];
+}
+
+function coupleMemberPosition(s: number, lat: number, side: number): Point {
+  const p = coupleSample(s);
+  const [tx, tz] = coupleOrientation(s);
+  const off = COUPLE_HALF_GAP * side + lat;
+  const stagger = COUPLE_STAGGER * side;
+  return [p.x - tz * off + tx * stagger, p.z + tx * off + tz * stagger];
 }
 
 function coupleWindowYaw(x: number, z: number, seed: number): number {
@@ -608,14 +640,9 @@ function coupleBand(x: number, z: number): { axis: 0 | 1; lo: number; hi: number
 
 /** True when both partners are at least clear ft from every non-paired agent and the player. */
 function coupleSpotClear(s: number, lat: number, agents: readonly AgentPos[], px: number, pz: number, clear: number): boolean {
-  const p = coupleSample(s);
-  const [tx, tz] = coupleTangent(s);
-  const nx = -tz;
-  const nz = tx;
   for (let m = -1; m <= 1; m += 2) {
-    const off = COUPLE_HALF_GAP * m + lat;
-    const mx = p.x + nx * off;
-    const mz = p.z + nz * off;
+    const mx = coupleMemberPosition(s, lat, m)[0];
+    const mz = coupleMemberPosition(s, lat, m)[1];
     if (Math.hypot(px - mx, pz - mz) < clear) return false;
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
@@ -624,27 +651,6 @@ function coupleSpotClear(s: number, lat: number, agents: readonly AgentPos[], px
     }
   }
   return true;
-}
-
-/** Minimum distance from either partner (at arc s, lateral lat) to any non-paired agent. */
-function coupleNearestAgent(s: number, lat: number, agents: readonly AgentPos[]): number {
-  const p = coupleSample(s);
-  const [tx, tz] = coupleTangent(s);
-  const nx = -tz;
-  const nz = tx;
-  let best = 999;
-  for (let m = -1; m <= 1; m += 2) {
-    const off = COUPLE_HALF_GAP * m + lat;
-    const mx = p.x + nx * off;
-    const mz = p.z + nz * off;
-    for (let i = 0; i < agents.length; i++) {
-      const a = agents[i];
-      if (a.id === 'npc:august_cavalli' || a.id === 'npc:netta_cavalli') continue;
-      const d = Math.hypot(a.x - mx, a.z - mz);
-      if (d < best) best = d;
-    }
-  }
-  return best;
 }
 
 const COUPLE_PERSONAL = 3.8; // ft personal-space radius around each partner
@@ -665,7 +671,7 @@ function coupleStreetLatSign(nx: number, nz: number, x: number, z: number): numb
 /** Desired lateral offset (along left normal) so the pair steers around nearby people as one unit. */
 function coupleDesiredLat(agents: readonly AgentPos[], px: number, pz: number): number {
   const p = coupleSample(couple.s);
-  const [tx, tz] = coupleTangent(couple.s);
+  const [tx, tz] = coupleOrientation(couple.s);
   const nx = -tz;
   const nz = tx;
   let push = 0;
@@ -716,17 +722,11 @@ function isCouple(id: string): boolean {
 }
 
 function placeCoupleMember(npc: BuiltNpc, side: 1 | -1): void {
-  const p = coupleSample(couple.s);
-  const [tx, tz] = coupleTangent(couple.s);
-  // Left normal of the path tangent; offsets are tied to the path, not travel direction,
-  // so the pair keeps the same sides when they turn back.
-  const nx = -tz;
-  const nz = tx;
-  const off = COUPLE_HALF_GAP * side + couple.lat;
-  npc.x = p.x + nx * off;
-  npc.z = p.z + nz * off;
-  npc.group.position.x = npc.x;
-  npc.group.position.z = npc.z;
+  const [x, z] = coupleMemberPosition(couple.s, couple.lat, side);
+  npc.x = x;
+  npc.z = z;
+  npc.group.position.x = x;
+  npc.group.position.z = z;
 }
 
 function enableCouple(npc: BuiltNpc): void {
@@ -800,28 +800,29 @@ function updateCouple(
     couple.hardBlocked = false;
     const ns = couple.s + step;
     const probe = coupleSample(ns);
-    const probeNear = coupleNearestAgent(ns, couple.lat, agents);
-    const nowNear = coupleNearestAgent(couple.s, couple.lat, agents);
+    let crowdedAhead = false;
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       if (a.id === 'npc:august_cavalli' || a.id === 'npc:netta_cavalli') continue;
-      // Yield when someone is ahead of the pair and close to either partner.
       const dA = Math.hypot(a.x - probe.x, a.z - probe.z);
-      if (dA < 6.0) {
+      if (dA < 5.0) {
         const ahead = (a.x - probe.x) * probe.tx * couple.dir + (a.z - probe.z) * probe.tz * couple.dir;
-        const nearMember = Math.min(
-          Math.hypot(a.x - (probe.x - probe.tz * (COUPLE_HALF_GAP + couple.lat)), a.z - (probe.z + probe.tx * (COUPLE_HALF_GAP + couple.lat))),
-          Math.hypot(a.x - (probe.x + probe.tz * (COUPLE_HALF_GAP - couple.lat)), a.z - (probe.z - probe.tx * (COUPLE_HALF_GAP - couple.lat))),
-        );
-        if (ahead > -0.6 && nearMember < 2.9) blocked = true;
+        if (ahead > -0.6) crowdedAhead = true;
       }
     }
-    // Never step closer to anyone once within ~2.6 ft (no walking through people).
-    if (probeNear < 2.6 && probeNear < nowNear - 1e-4) {
-      blocked = true;
-      couple.hardBlocked = true;
+    // Ease off briefly near other people, then continue while the spacing pass separates
+    // everyone. Stopping indefinitely here used to deadlock against oncoming walkers.
+    if (crowdedAhead && !held) {
+      couple.blockedFor += dt;
+    } else {
+      couple.blockedFor = Math.max(0, couple.blockedFor - dt * 2);
     }
-    if (Math.hypot(px - probe.x, pz - probe.z) < 2.2) {
+    if (crowdedAhead && !held) {
+      const factor = couple.blockedFor < 0.7 ? 0.65 : 0.9;
+      step *= factor;
+    }
+    const playerAhead = (px - probe.x) * probe.tx * couple.dir + (pz - probe.z) * probe.tz * couple.dir;
+    if (Math.hypot(px - probe.x, pz - probe.z) < 2.2 && playerAhead > 0) {
       blocked = true;
       couple.hardBlocked = true;
     }
@@ -860,6 +861,10 @@ function updateCouple(
     }
   }
 
+  if (isAugust) {
+    const [ox, oz] = coupleOrientation(couple.s);
+    formationTangent = [ox, oz];
+  }
   const side: 1 | -1 = isAugust ? 1 : -1;
   const prevX = npc.x;
   const prevZ = npc.z;
@@ -870,8 +875,11 @@ function updateCouple(
   life.speed = moved / Math.max(dt, 1e-4);
   life.pause = couple.pause;
 
+  const currentPath = coupleSample(couple.s);
   const [tx, tz] = coupleTangent(couple.s);
-  const travelYaw = Math.atan2(tx * couple.dir, tz * couple.dir);
+  const travelYaw = Math.hypot(tx, tz) > 0 && (tx * currentPath.tx + tz * currentPath.tz) > 0.5
+    ? Math.atan2(tx * couple.dir, tz * couple.dir)
+    : Math.atan2(currentPath.tx * couple.dir, currentPath.tz * couple.dir);
   let desiredYaw = travelYaw;
   if (isTalking) {
     if (Math.hypot(px - npc.x, pz - npc.z) > 0.01) desiredYaw = Math.atan2(px - npc.x, pz - npc.z);
@@ -1423,7 +1431,7 @@ export function updateOutdoorLife(
       const ahead = ox * dirX + oz * dirZ;
       const lateral = Math.abs(ox * -dirZ + oz * dirX);
       if (ahead > 0 && lateral < 1.65) {
-        yieldFactor = Math.min(yieldFactor, THREE.MathUtils.clamp((dist - 1.9) / 1.7, 0, 1));
+        yieldFactor = Math.min(yieldFactor, THREE.MathUtils.clamp((dist - 1.9) / 1.7, 0.55, 1));
       }
     }
     const pdx = px - npc.x;
@@ -1463,9 +1471,8 @@ export function updateOutdoorLife(
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       if (a.id === 'npc:' + npc.spec.id) continue;
-      const before = Math.hypot(a.x - npc.x, a.z - npc.z);
-      const after = Math.hypot(a.x - nx, a.z - nz);
-      if (after < 1.55 && after < before) allowed = false;
+      // Displayed characters are separated by the shared spacing pass; underlying
+      // proprietor routes remain free to move instead of waiting indefinitely.
     }
     const pb = Math.hypot(px - npc.x, pz - npc.z);
     const pa = Math.hypot(px - nx, pz - nz);
@@ -1485,6 +1492,22 @@ export function updateOutdoorLife(
   } else {
     npc.vx = 0;
     npc.vz = 0;
+  }
+
+  // If the visitor blocks a proprietor for too long, choose the other end of the route.
+  if (!isTalking && life.pause <= 0 && desired < 0.08 && d >= 0.08) {
+    life.blockedFor = (life.blockedFor ?? 0) + dt;
+  } else {
+    life.blockedFor = 0;
+  }
+  if (!isTalking && (life.blockedFor ?? 0) > 1.8) {
+    life.blockedFor = 0;
+    const rx = bx - ax;
+    const rz = bz - az;
+    const len2 = rx * rx + rz * rz;
+    const t = len2 > 0 ? THREE.MathUtils.clamp(((npc.x - ax) * rx + (npc.z - az) * rz) / len2, 0, 1) : 0;
+    life.targetT = t > 0.5 ? 0 : 1;
+    life.speed = 0;
   }
 
   // Reached irregular repositioning point -> enter long organic dwell (8–20 s)

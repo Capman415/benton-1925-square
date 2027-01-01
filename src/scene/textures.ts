@@ -673,7 +673,31 @@ export function signTexture(
   text: string,
   bg = '#241c15',
   fg = '#f0dfa8',
+  aspect?: number,
 ): THREE.CanvasTexture {
+  if (aspect) {
+    const h = 128;
+    const w = Math.round(h * aspect);
+    const [c, ctx] = canvas(w, h);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, w - 12, h - 12);
+    ctx.strokeStyle = 'rgba(240,223,168,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(13, 13, w - 26, h - 26);
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 76px Georgia, "Times New Roman", serif';
+    ctx.fillText(text, w / 2, h / 2 + 3, w - 100);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }
   const [c, ctx] = canvas(512, 96);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 96);

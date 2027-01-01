@@ -198,7 +198,6 @@ let pointerHeld = false;
 let lastHoverCheck = 0;
 let hoverBuildingId: string | null = null;
 let hoverOverNpc = false;
-let focusedPerson: { name: string; role: string; group: THREE.Object3D } | null = null;
 
 /** Context-sensitive 1920s cursor shown over interactive targets (null = default arrow). */
 type CursorKind = 'door' | 'talk' | 'inspect' | null;
@@ -289,7 +288,6 @@ function openMapsArchive(): void {
 }
 
 function clearHover(): void {
-  focusedPerson = null;
   setMapsArchiveHighlight(false);
   hoverBuildingId = null;
   hoverOverNpc = false;
@@ -311,7 +309,6 @@ function updateHover(now: number): void {
       hoverRaycaster.setFromCamera(pointer, camera);
       const hits = hoverRaycaster.intersectObjects(interior.pickables, true);
       let interiorKind: CursorKind = null;
-      let interiorNpcId: string | null = null;
       let interiorStation: ArchivalStationId | 'maps' | null = null;
       for (const hit of hits) {
         if (!isEffectivelyVisible(hit.object)) continue;
@@ -336,7 +333,6 @@ function updateHover(now: number): void {
           }
           if (obj.userData.npcId) {
             interiorKind = 'talk';
-            interiorNpcId = String(obj.userData.npcId);
             found = true;
             break;
           }
@@ -348,10 +344,6 @@ function updateHover(now: number): void {
       setCursorKind(interiorKind);
       setMapsArchiveHighlight(interiorStation === 'maps');
       const coarseInterior = window.matchMedia('(pointer: coarse)').matches;
-      const interiorBuiltNpc = interiorNpcId ? interior.npcs.find((n) => n.spec.id === interiorNpcId) : undefined;
-      focusedPerson = interiorKind === 'talk' && interiorBuiltNpc
-        ? { name: interiorBuiltNpc.spec.name, role: interiorBuiltNpc.spec.role, group: interiorBuiltNpc.group }
-        : null;
       hud.setHoverPill(
         interiorStation === 'maps'
           ? (coarseInterior ? 'Courthouse Maps Archive — Tap to browse Historical Maps' : 'Courthouse Maps Archive — Click or press E to browse Historical Maps')
@@ -383,7 +375,6 @@ function updateHover(now: number): void {
   }
   hoverRaycaster.setFromCamera(pointer, camera);
   const target = pickHoverTarget();
-  focusedPerson = null;
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   if (target?.kind === 'building') {
     const spec = buildingById(target.id);
@@ -405,13 +396,6 @@ function updateHover(now: number): void {
     hud.setHoverPill(`Enter Franklin County Courthouse — ${verb} the doors`, locked);
     setCursorKind(locked ? null : 'door');
   } else if (target?.kind === 'npc' || target?.kind === 'pedestrian') {
-    if (target.kind === 'npc') {
-      const n = world.npcs.find((npc) => npc.spec.id === target.id);
-      focusedPerson = n ? { name: n.spec.name, role: n.spec.role, group: n.group } : null;
-    } else {
-      const p = world.crowd.pedestrians.find((ped) => ped.id === target.id);
-      focusedPerson = p ? { name: p.displayName, role: p.role, group: p.rig.group } : null;
-    }
     hoverBuildingId = null;
     hoverOverNpc = true;
     highlight.setHover(null);
@@ -904,27 +888,19 @@ function frame(): void {
   trackSoundMotion();
   hud.setLockLabel(player.locked);
 
-  const isTouchPrompt = window.matchMedia('(pointer: coarse)').matches;
+    const isTouchPrompt = window.matchMedia('(pointer: coarse)').matches;
   suppressNpcSpeechIcons(hud.dialogueOpen);
-  const talkVerb = isTouchPrompt ? 'Tap to speak with' : 'Press E or click to speak with';
-  const focused = focusedPerson && isEffectivelyVisible(focusedPerson.group) ? focusedPerson : null;
-  const focusVerb = isTouchPrompt ? 'Tap to speak with' : 'Click to speak with';
+  // Names appear in the dialogue card only after the visitor selects a person.
   if (inInterior) {
     interior.update(dt, player.x, player.y, player.z, world.activeDialogueNpcId);
-    const nearIntNpc = findNearestInteriorNpc(14);
     if (nearInteriorExit()) {
       hud.setPrompt(isTouchPrompt ? 'Tap doors to exit to Public Square' : 'Press E or click doors to exit to Public Square');
-    } else if (focused) {
-      const isNearest = nearIntNpc && nearIntNpc.group === focused.group;
-      hud.setNpcPrompt(isNearest ? talkVerb : focusVerb, focused.name, focused.role);
     } else if (nearMapsArchive()) {
       hud.setPrompt(
         isTouchPrompt
           ? 'Tap to browse Courthouse Maps Archive'
           : 'Press E or click to browse Courthouse Maps Archive',
       );
-    } else if (nearIntNpc) {
-      hud.setNpcPrompt(talkVerb, nearIntNpc.spec.name, nearIntNpc.spec.role);
     } else {
       hud.setPrompt(null);
     }
@@ -936,17 +912,8 @@ function frame(): void {
       player.mode === 'walk' ? player.z : camera.position.z,
       minimapHeading(),
     );
-    const nearNpc = findNearestNpc(16);
-    const nearPed = nearNpc ? null : findNearestPedestrian(14);
     if (player.mode === 'walk' && nearCourthouseEntrance()) {
       hud.setPrompt(isTouchPrompt ? 'Tap doors to enter Franklin County Courthouse' : 'Press E or click doors to enter Franklin County Courthouse');
-    } else if (focused) {
-      const isNearest = (nearNpc && nearNpc.group === focused.group) || (nearPed && nearPed.rig.group === focused.group);
-      hud.setNpcPrompt(isNearest && player.mode === 'walk' ? talkVerb : focusVerb, focused.name, focused.role);
-    } else if (player.mode === 'walk' && nearNpc) {
-      hud.setNpcPrompt(talkVerb, nearNpc.spec.name, nearNpc.spec.role);
-    } else if (player.mode === 'walk' && nearPed) {
-      hud.setNpcPrompt(talkVerb, nearPed.displayName, nearPed.role);
     } else {
       hud.setPrompt(null);
     }

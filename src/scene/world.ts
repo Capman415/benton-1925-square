@@ -58,6 +58,7 @@ import {
 } from './people';
 import { buildSkyAndHorizon, type SkyHorizon } from './skyAndHorizon';
 import { enableOutdoorLife, npcStreetDirection } from './npcLife';
+import { applyNpcSpacing, restoreNpcSpacing } from './npcSpacing';
 import {
   applyEnvironment,
   applyTimeOfDay,
@@ -168,6 +169,7 @@ export class World {
 
     this.crowd = buildCrowd();
     this.scene.add(this.crowd.group);
+    applyNpcSpacing(this.npcs, this.crowd, 0, this.activeDialogueNpcId, this.activeDialoguePedestrianId);
     this.pickables.push(this.crowd.group);
 
     applyTimeOfDay(this.atmosphere, this.tod, renderer);
@@ -332,6 +334,7 @@ export class World {
     updateSidewalkProps(this.sidewalkProps, dt);
     updateVehicles(this.vehicles, dt, t, px, pz);
 
+    if (dt > 0) restoreNpcSpacing(this.npcs, this.crowd);
     const npcAgents: AgentPos[] = this.npcs
       .filter((n) => n.group.visible)
       .map((n) => ({
@@ -381,6 +384,9 @@ export class World {
       updateNpc(npc, dt, t, px, pz, this.activeDialogueNpcId === npc.spec.id, allAgents);
       const d = Math.hypot(npc.x - px, npc.z - pz);
       setNpcSpeechIconVisible(npc, d < 45);
+    }
+    if (dt > 0) {
+      applyNpcSpacing(this.npcs, this.crowd, dt, this.activeDialogueNpcId, this.activeDialoguePedestrianId);
     }
   }
 }

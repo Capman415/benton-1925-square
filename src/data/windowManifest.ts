@@ -173,9 +173,9 @@ export const STOREFRONT_WINDOWS: Record<string, StorefrontWindowEntry> = {
   "e1206": {
     "id": "e1206",
     "image": "windows/e1206.jpg",
-    "glassTopLine": "HUDSON BARBER & CIGARS",
-    "glassBottomLine": "TONSORIAL PARLOR • PIPES • TOBACCO",
-    "category": "barber"
+    "glassTopLine": "HUDSON HOTEL",
+    "glassBottomLine": "LOBBY • ROOMS • REGISTRATION",
+    "category": "hotel"
   },
   "e1205": {
     "id": "e1205",

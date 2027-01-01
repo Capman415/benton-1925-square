@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { BuildingSpec } from '../data/layout';
+import { BUILDINGS } from '../data/buildings';
 import { signTexture, type StoreTheme, type TextureBank } from './textures';
 import {
   addGhostSigns,
@@ -529,7 +530,7 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
     spec.id !== 'capitol' &&
     spec.id !== 'cap-west' &&
     h >= 12 &&
-    width >= 14;
+    (width >= 14 || spec.id === 'e1207');
   const cavityDepth = 6.4;
 
   // Never carve an unenclosed shallow cavity (it created hollow garage-like voids on cap-shops/cap-west).
@@ -717,23 +718,30 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
   }
 
   // 4) Crisp 1925 Framed Painted Fascia Signboard (tucked cleanly on storefront entablature below 2nd-floor sills!)
-  // Hudson Hotel Building: a single HUDSON HOTEL fascia on the e1206 lobby bay (e1207 carried a duplicate).
+  // Hudson Hotel: one centered fascia spanning the e1207 dining bay and e1206 lobby; Pope's remains separate.
   const hudsonDuplicateSign = spec.id === 'e1207';
   if (spec.sign && spec.id !== 'capitol' && spec.id !== 's902' && !isWofford && !hudsonDuplicateSign) {
-    const signW = dressing.isWoolworth ? Math.min(width - 1.2, 32) : Math.min(width - 2.4, 28);
+    const hotelDining = spec.id === 'e1206' ? BUILDINGS.find((b) => b.id === 'e1207') : undefined;
+    const hotelWidth = hotelDining ? spec.z1 - hotelDining.z0 : width;
+    const signW = hotelDining ? hotelWidth - 2.0 : dressing.isWoolworth ? Math.min(width - 1.2, 32) : Math.min(width - 2.4, 28);
+    // East-side facade local +X points south (+Z).
+    const signX = hotelDining ? (hotelDining.z0 + spec.z1) / 2 - cz : 0;
     const signH = dressing.isWoolworth ? 2.15 : 1.75;
     const signY = storeH + (dressing.isWoolworth ? 1.85 : 1.65);
 
     const frameMat = dressing.isWoolworth
       ? new THREE.MeshStandardMaterial({ color: 0xc89a38, roughness: 0.38, metalness: 0.55 })
-      : woodMat;
+      : hotelDining
+        ? new THREE.MeshStandardMaterial({ color: 0xcfc4ae, roughness: 0.58, metalness: 0.06 })
+        : woodMat;
     const signFrame = new THREE.Mesh(new THREE.BoxGeometry(signW + 0.5, signH + 0.42, 0.34), frameMat);
     signFrame.userData.signboard = true;
     // Nolen: the projecting storefront lintel sits in front of the fascia and, from street level,
     // slices across the bottom of "NOLEN BLDG.". Raise the panel above the lintel and bring it forward.
     const nolenClear = spec.id === 'w501';
     const fasciaY = signY + (nolenClear ? 0.42 : 0);
-    signFrame.position.set(0, fasciaY, nolenClear ? 0.82 : 0.17);
+    const forwardSign = nolenClear || Boolean(hotelDining);
+    signFrame.position.set(signX, fasciaY, forwardSign ? 0.82 : 0.17);
     facade.add(signFrame);
 
     let signMat: THREE.MeshStandardMaterial;
@@ -758,14 +766,14 @@ export function buildCommercial(spec: BuildingSpec, bank: TextureBank): BuiltBui
       ];
       const [bg, fg] = dressing.fasciaPalette ?? signPalettes[hash % signPalettes.length];
       signMat = new THREE.MeshStandardMaterial({
-        map: signTexture(dressing.fasciaText ?? spec.sign, bg, fg),
+        map: signTexture(dressing.fasciaText ?? spec.sign, bg, fg, hotelDining ? signW / signH : undefined),
         roughness: 0.48,
       });
     }
 
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
     sign.userData.signboard = true;
-    sign.position.set(0, fasciaY, nolenClear ? 1.06 : 0.46);
+    sign.position.set(signX, fasciaY, forwardSign ? 1.06 : 0.46);
     facade.add(sign);
   }
 

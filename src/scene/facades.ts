@@ -899,14 +899,26 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
     nightGlows,
   } = p;
 
-  const sfTrimMat = getTrimMat(arch.trimColor);
-  const sfInnerMat = getPanelInnerMat(arch.trimColor);
-  const doorWoodMat = getTrimMat(arch.trimColor === 0xd8d2c6 || arch.trimColor === 0xd5cfc2 ? 0x3b261a : arch.trimColor);
+  // Ground-floor finish only: the upper Hudson block and Pope's Shoes keep their own architecture.
+  const isHotel = spec.id === 'e1206' || spec.id === 'e1207';
+  const frameColor = isHotel ? 0xcfc4ae : arch.trimColor;
+  const vestibule = isHotel ? 'angled' : arch.vestibule;
+  const sfTrimMat = getTrimMat(frameColor);
+  const sfInnerMat = getPanelInnerMat(frameColor);
+  const doorWoodMat = getTrimMat(isHotel ? 0x3b261a : arch.trimColor === 0xd8d2c6 || arch.trimColor === 0xd5cfc2 ? 0x3b261a : arch.trimColor);
 
   const edgePierW = 1.65;
+  const pierWidthFor = (side: -1 | 1): number => {
+    if (!isHotel) return edgePierW;
+    const shared = (spec.id === 'e1207' && side > 0) || (spec.id === 'e1206' && side < 0);
+    return shared ? 0.4 : 1.1;
+  };
+  const leftPierW = pierWidthFor(-1);
+  const rightPierW = pierWidthFor(1);
   for (const side of [-1, 1] as const) {
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(edgePierW, storeH, cavityDepth), wallMat);
-    pier.position.set(side * (width / 2 - edgePierW / 2), storeH / 2, -cavityDepth / 2);
+    const pw = pierWidthFor(side);
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(pw, storeH, cavityDepth), isHotel ? sfTrimMat : wallMat);
+    pier.position.set(side * (width / 2 - pw / 2), storeH / 2, -cavityDepth / 2);
     pier.castShadow = true;
     pier.receiveShadow = true;
     pier.userData.buildingId = spec.id;
@@ -918,9 +930,9 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
   lintelBeam.castShadow = true;
   facade.add(lintelBeam);
 
-  let leftStart = -width / 2 + edgePierW;
-  const rightEnd = width / 2 - edgePierW;
-  if (arch.vestibule === 'asymmetric' && spec.stories >= 2 && width >= 21) {
+  let leftStart = -width / 2 + leftPierW;
+  const rightEnd = width / 2 - rightPierW;
+  if (vestibule === 'asymmetric' && spec.stories >= 2 && width >= 21) {
     const stairW = 3.0;
     const stairRecess = 1.35;
     const sx = leftStart + stairW / 2;
@@ -953,6 +965,14 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
   const transomBotY = storeH - 2.32;
   const transomTopY = storeH - 0.12;
 
+  if (isHotel) {
+    // Continuous rails tie the two hotel bays into one entablature beneath the fascia.
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, 0.36, 0.58), sfTrimMat);
+    rail.position.set(0, transomBotY, 0.04);
+    rail.castShadow = true;
+    facade.add(rail);
+  }
+
   for (let b = 0; b < bayCount; b++) {
     const bx = leftStart + b * (bayW + midPierW) + bayW / 2;
     const bLeft = bx - bayW / 2;
@@ -983,10 +1003,10 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
     const isBank = spec.id === 'e1106' || spec.id === 'e1103';
     const bulkH = isBank ? 3.85 : 2.35;
 
-    if (arch.vestibule === 'angled') {
+    if (vestibule === 'angled') {
       const recessD = Math.min(4.0, cavityDepth - 2.2);
-      const doorW = Math.min(5.6, Math.max(3.6, bayW * 0.27));
-      const frontOpenW = Math.min(bayW * 0.48, doorW + 3.2);
+      const doorW = isHotel ? 3.6 : Math.min(5.6, Math.max(3.6, bayW * 0.27));
+      const frontOpenW = isHotel ? 4.8 : Math.min(bayW * 0.48, doorW + 3.2);
       const frontZ = -0.2;
 
       const floor = new THREE.Mesh(new THREE.BoxGeometry(bayW, 0.08, recessD + 0.35), getVestibuleTileMat());
@@ -1025,7 +1045,7 @@ export function buildRecessedStorefront(p: RecessedStorefrontParams): void {
 
       addRecessedShopDoor(facade, bx, -recessD, doorW, transomBotY - 0.1, sfTrimMat, doorWoodMat, nightGlows, doorW >= 4.5);
       addVestibulePorchLight(facade, bx, transomBotY - 0.18, -recessD * 0.52, nightGlows);
-    } else if (arch.vestibule === 'straight') {
+    } else if (vestibule === 'straight') {
       const recessD = Math.min(3.8, cavityDepth - 2.4);
       const alcoveW = Math.min(5.8, Math.max(3.8, bayW * 0.3));
       const frontZ = -0.18;
