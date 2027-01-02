@@ -23,8 +23,8 @@ export interface SoundscapeFrame {
   tod: TimeOfDay;
   /** True while the player is actually walking (WASD / touch). */
   moving: boolean;
-  /** Cruising Model T positions (feet). */
-  cars: ReadonlyArray<{ x: number; z: number }>;
+  /** Cruising Model T state (feet, ft/s). Velocity/speed drive Doppler and engine load. */
+  cars: ReadonlyArray<{ x: number; z: number; vx?: number; vz?: number; speed?: number; cruise?: number }>;
   /** Orbit/overview mode: listener is high above the square. */
   overview: boolean;
 }
@@ -43,6 +43,21 @@ interface Emitter {
   airNear: number;
   airFar: number;
 }
+
+interface CarVoice {
+  e: Emitter;
+  oscs: Array<{ o: OscillatorNode; base: number }>;
+  fire: OscillatorNode;
+  fireBase: number;
+  tireG: GainNode;
+  body: BiquadFilterNode;
+  diag: { x: number; z: number; dist: number; gain: number; pan: number; pitch: number; speed: number; fireHz: number };
+}
+
+const CAR_VOICE_COUNT = 3;
+const CAR_MAX_GAIN = 0.42;
+const CAR_AUDIBLE_RANGE = 110; // feet
+const SOUND_SPEED_FT = 1125;
 
 const VICTROLA_POS = { x: 157.5, y: 6, z: 123.2 }; // Stegmeyer-Woolard Drug (Victrola Shop) doorway, East Side
 const CAPITOL_POS = { x: 196, y: 8, z: 172 }; // Capitol Theatre entrance, north front of block 10
@@ -151,7 +166,12 @@ export class Soundscape {
   private dayBed: GainNode | null = null;
   private eveningBed: GainNode | null = null;
   private emitters: Emitter[] = [];
-  private carEmitter: Emitter | null = null;
+  /** One spatial drive-by voice per cruising Model T (fixed pool, built once). */
+  private carVoices: CarVoice[] = [];
+  private lastListenerX = Number.NaN;
+  private lastListenerZ = Number.NaN;
+  private listenerVX = 0;
+  private listenerVZ = 0;
   private horseEmitter: Emitter | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private noisePink: AudioBuffer | null = null;
@@ -211,6 +231,8 @@ export class Soundscape {
       inside: this.lastInside,
       courthouseIndoorLevel: this.courthouseIndoor?.level ?? 0,
       exteriorGain: this.exterior?.gain.value ?? 1,
+      exteriorLPHz: this.exteriorLP?.frequency.value ?? 18000,
+      cars: this.carVoices.map((c) => ({ ...c.diag })),
     };
   }
 
@@ -508,49 +530,168 @@ export class Soundscape {
   private capitolEmitter: Emitter | null = null;
   private victrolaEmitter: Emitter | null = null;
 
+  /**
+   * Spatial drive-by voices for the cruising 1925 Model Ts. Each voice is a warm
+   * 4-cylinder chug (low harmonics pulsed at the firing rate) plus a soft tire-on-brick
+   * roll, routed through its own distance gain, stereo panner and distance low-pass into
+   * the exterior bus, so courthouse muffling, dialogue ducking and mute all apply.
+   */
   private buildCar(): void {
     const ctx = this.ctx!;
-    const e = this.makeEmitter({ x: 0, y: 3, z: 0 }, 16, 1.4, 0.32, { near: 2500, far: 700 });
-    this.carEmitter = e;
-    // Gentle 1920s 4-cylinder chug: low harmonics pulsed at the firing rate
-    const mix = ctx.createGain();
-    mix.gain.value = 0.5;
-    const body = ctx.createBiquadFilter();
-    body.type = 'lowpass';
-    body.frequency.value = 260;
-    const chug = ctx.createGain();
-    chug.gain.value = 0.45;
-    for (const [f, type, g] of [
-      [42, 'sine', 0.9],
-      [84, 'triangle', 0.35],
-      [126, 'sine', 0.12],
-    ] as Array<[number, OscillatorType, number]>) {
-      const o = ctx.createOscillator();
-      o.type = type;
-      o.frequency.value = f;
-      const og = ctx.createGain();
-      og.gain.value = g;
-      o.connect(og).connect(mix);
-      o.start();
+    this.carVoices = [];
+    for (let i = 0; i < CAR_VOICE_COUNT; i++) {
+      const e = this.makeEmitter({ x: 0, y: 2.5, z: 0 }, 16, 1.4, 0.32, { near: 3200, far: 650 });
+      // Each car gets a slightly different idle character so the three never sound cloned.
+      const detune = 1 + (i - 1) * 0.035;
+
+      const chug = ctx.createGain();
+      chug.gain.value = 0.5;
+      const body = ctx.createBiquadFilter();
+      body.type = 'lowpass';
+      body.frequency.value = 300;
+      body.Q.value = 0.8;
+
+      const oscs: Array<{ o: OscillatorNode; base: number }> = [];
+      const mix = ctx.createGain();
+      mix.gain.value = 0.55;
+      for (const [f, type, g] of [
+        [40, 'sine', 0.95],
+        [80, 'triangle', 0.34],
+        [120, 'sine', 0.14],
+        [160, 'triangle', 0.05],
+      ] as Array<[number, OscillatorType, number]>) {
+        const o = ctx.createOscillator();
+        o.type = type;
+        o.frequency.value = f * detune;
+        const og = ctx.createGain();
+        og.gain.value = g;
+        o.connect(og).connect(mix);
+        o.start();
+        oscs.push({ o, base: f * detune });
+      }
+
+      // Soft exhaust puff, pulsed with the firing rate
+      const puff = this.loopNoise(this.noisePink!);
+      const puffLP = ctx.createBiquadFilter();
+      puffLP.type = 'lowpass';
+      puffLP.frequency.value = 220;
+      const puffG = ctx.createGain();
+      puffG.gain.value = 0.55;
+      puff.connect(puffLP).connect(puffG).connect(mix);
+
+      const fire = ctx.createOscillator();
+      fire.type = 'sine';
+      fire.frequency.value = 11.5 * detune;
+      const fireDepth = ctx.createGain();
+      fireDepth.gain.value = 0.34;
+      fire.connect(fireDepth).connect(chug.gain);
+      fire.start();
+      mix.connect(body).connect(chug).connect(e.gain);
+
+      // Tire roll on the brick street: band-limited noise that rises with road speed
+      const tire = this.loopNoise(this.noiseWhite!);
+      const tireBP = ctx.createBiquadFilter();
+      tireBP.type = 'bandpass';
+      tireBP.frequency.value = 900;
+      tireBP.Q.value = 0.6;
+      const tireG = ctx.createGain();
+      tireG.gain.value = 0.0;
+      tire.connect(tireBP).connect(tireG).connect(e.gain);
+
+      this.carVoices.push({
+        e,
+        oscs,
+        fire,
+        fireBase: 11.5 * detune,
+        tireG,
+        body,
+        diag: { x: 0, z: 0, dist: Infinity, gain: 0, pan: 0, pitch: 1, speed: 0, fireHz: 0 },
+      });
     }
-    // Soft mechanical puff
-    const puff = this.loopNoise(this.noisePink!);
-    const puffLP = ctx.createBiquadFilter();
-    puffLP.type = 'lowpass';
-    puffLP.frequency.value = 180;
-    const puffG = ctx.createGain();
-    puffG.gain.value = 0.5;
-    puff.connect(puffLP).connect(puffG).connect(mix);
+  }
 
-    const fire = ctx.createOscillator();
-    fire.type = 'sine';
-    fire.frequency.value = 11.5;
-    const fireDepth = ctx.createGain();
-    fireDepth.gain.value = 0.35;
-    fire.connect(fireDepth).connect(chug.gain);
-    fire.start();
+  /** Update every cruising car's drive-by voice from its live position, velocity and speed. */
+  private updateCarVoices(dt: number, f: SoundscapeFrame, rx: number, rz: number, ly: number): void {
+    if (!this.carVoices.length || !this.ctx) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const smooth = 0.08;
 
-    mix.connect(body).connect(chug).connect(e.gain);
+    // Listener velocity (for Doppler), ignoring teleports / jumps.
+    if (Number.isFinite(this.lastListenerX) && dt > 1e-4) {
+      const vx = (f.x - this.lastListenerX) / dt;
+      const vz = (f.z - this.lastListenerZ) / dt;
+      if (Math.hypot(vx, vz) < 40) {
+        this.listenerVX += (vx - this.listenerVX) * Math.min(1, dt * 6);
+        this.listenerVZ += (vz - this.listenerVZ) * Math.min(1, dt * 6);
+      }
+    }
+    this.lastListenerX = f.x;
+    this.lastListenerZ = f.z;
+    const lvx = this.listenerVX;
+    const lvz = this.listenerVZ;
+
+    for (let i = 0; i < this.carVoices.length; i++) {
+      const v = this.carVoices[i];
+      const c = f.cars[i];
+      const e = v.e;
+      if (!c) {
+        e.gain.gain.setTargetAtTime(0, now, 0.2);
+        v.diag.gain = 0;
+        continue;
+      }
+      e.x = c.x;
+      e.z = c.z;
+      const dx = c.x - f.x;
+      const dz = c.z - f.z;
+      const dy = e.y - ly;
+      const horiz = Math.hypot(dx, dz);
+      const dist = Math.hypot(horiz, dy);
+
+      const speed = Math.max(0, c.speed ?? 12);
+      const cruise = Math.max(1, c.cruise ?? 12.5);
+      const load = clamp01(speed / cruise); // 0 = stopped/yielding, 1 = cruising
+
+      // Distance: full within ~14 ft, strong at a 10-25 ft pass, fading to silence by ~110 ft.
+      const near = 14 / (14 + 0.55 * Math.max(0, dist - 14));
+      const fade = 1 - smoothstep01(70, CAR_AUDIBLE_RANGE, dist);
+      let gain = CAR_MAX_GAIN * near * fade;
+      // A car waiting for a pedestrian drops to a softer idle put-put.
+      gain *= 0.55 + 0.45 * load;
+
+      // Stereo pan from the listener's right vector; relax to center when the car is right on top.
+      const side = horiz > 0.01 ? (dx * rx + dz * rz) / horiz : 0;
+      const panAmt = Math.min(1, horiz / 5);
+      const pan = Math.max(-1, Math.min(1, side * 0.95 * panAmt));
+
+      // Doppler: radial velocity of the car relative to the listener (positive = receding).
+      let doppler = 1;
+      if (horiz > 0.5) {
+        const cvx = c.vx ?? 0;
+        const cvz = c.vz ?? 0;
+        const radial = ((cvx - lvx) * dx + (cvz - lvz) * dz) / horiz;
+        doppler = SOUND_SPEED_FT / (SOUND_SPEED_FT + radial);
+        // Gentle exaggeration (about 2x) so the pass is noticeable without sounding cartoonish.
+        doppler = 1 + (doppler - 1) * 2.0;
+        doppler = Math.max(0.94, Math.min(1.06, doppler));
+      }
+      // Engine note also follows road speed: lower, slower put-put when yielding.
+      const pitch = doppler * (0.86 + 0.14 * load);
+
+      e.gain.gain.setTargetAtTime(gain, now, smooth);
+      e.pan?.pan.setTargetAtTime(pan, now, smooth);
+      if (e.air) {
+        const k = Math.min(1, dist / 160);
+        e.air.frequency.setTargetAtTime(e.airNear + (e.airFar - e.airNear) * k, now, 0.15);
+      }
+      for (const o of v.oscs) o.o.frequency.setTargetAtTime(o.base * pitch, now, 0.1);
+      const fireHz = v.fireBase * (0.48 + 0.52 * load) * doppler;
+      v.fire.frequency.setTargetAtTime(fireHz, now, 0.12);
+      v.body.frequency.setTargetAtTime(220 + 160 * load, now, 0.2);
+      v.tireG.gain.setTargetAtTime(0.16 * load * load, now, 0.15);
+
+      v.diag = { x: c.x, z: c.z, dist, gain: e.gain.gain.value, pan: e.pan ? e.pan.pan.value : 0, pitch, speed, fireHz };
+    }
   }
 
   private async loadTracks(): Promise<void> {
@@ -1206,6 +1347,7 @@ export class Soundscape {
     ];
 
     for (const e of this.emitters) {
+      if (this.carVoices.some((cv) => cv.e === e)) continue; // driven by updateCarVoices
       const dx = e.x - f.x;
       const dy = e.y - ly;
       const dz = e.z - f.z;
@@ -1248,24 +1390,8 @@ export class Soundscape {
       }
     }
 
-    // Nearest cruising Model T
-    if (this.carEmitter) {
-      let best = Infinity;
-      let bx = 0;
-      let bz = 0;
-      for (const c of f.cars) {
-        const d = Math.hypot(c.x - f.x, c.z - f.z);
-        if (d < best) {
-          best = d;
-          bx = c.x;
-          bz = c.z;
-        }
-      }
-      if (best < Infinity) {
-        this.carEmitter.x = bx;
-        this.carEmitter.z = bz;
-      }
-    }
+    // Spatial drive-by voices, one per cruising Model T
+    this.updateCarVoices(_dt, f, rx, rz, ly);
 
   }
 }

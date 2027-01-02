@@ -54,6 +54,9 @@ export interface CruisingCar {
   s: number; // distance along loop in feet
   speed: number; // target speed in ft/s
   currentSpeed: number;
+  /** Live world velocity in ft/s (for spatial drive-by audio: Doppler + speed). */
+  vx: number;
+  vz: number;
 }
 
 export interface HorseCart {
@@ -1176,6 +1179,8 @@ export function buildVehicles(): VehicleSystem {
       s: startS,
       speed: c.speed,
       currentSpeed: c.speed,
+      vx: 0,
+      vz: 0,
     });
   }
 
@@ -1268,6 +1273,11 @@ export function updateVehicles(
 
     const pose = sampleLoop(sys.loop, sys.loopLength, car.s);
     car.vehicle.group.position.set(pose.x, 0, pose.z);
+    {
+      const hy = car.vehicle.group.rotation.y;
+      car.vx = Math.cos(hy) * car.currentSpeed;
+      car.vz = -Math.sin(hy) * car.currentSpeed;
+    }
 
     // Smooth yaw wrap
     let diff = pose.yaw - car.vehicle.group.rotation.y;

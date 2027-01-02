@@ -933,12 +933,16 @@ function frame(): void {
     inside: inInterior,
     tod: world.tod,
     moving: soundMoving,
-    cars: inInterior
-      ? []
-      : world.vehicles.cruising.map((c) => ({
-          x: c.vehicle.group.position.x,
-          z: c.vehicle.group.position.z,
-        })),
+    // Always pass the live cruising cars (also while inside the Courthouse, where the
+    // exterior bus muffles them) so each car's drive-by voice keeps tracking its car.
+    cars: world.vehicles.cruising.map((c) => ({
+      x: c.vehicle.group.position.x,
+      z: c.vehicle.group.position.z,
+      vx: c.vx,
+      vz: c.vz,
+      speed: c.currentSpeed,
+      cruise: c.speed,
+    })),
     overview: !inInterior && player.mode === 'orbit',
   });
   soundMoving = false;
