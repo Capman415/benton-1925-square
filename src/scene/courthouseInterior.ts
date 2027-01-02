@@ -8,6 +8,7 @@ import { buildFamilyLineageChart } from './familyLineageChart';
 import { ARCHIVAL_STATIONS, buildArchivalStation } from './archivalStations';
 import { attachMapsArchive, MAPS_ARCHIVE_POSITION } from './courthouseMapsArchive';
 import { buildCourthouseWashrooms } from './courthouseWashrooms';
+import { buildShelfContents, buildFlatLedger, shelfSteelTexture, sheriffNoticeBoardTexture } from './courthouseRecords';
 
 export type InteriorViewId = 'hallway' | 'offices' | 'staircase' | 'courtroom';
 
@@ -233,37 +234,6 @@ function flag48Texture(): THREE.CanvasTexture {
 
 function plaqueTexture(text: string): THREE.CanvasTexture {
   return signTexture(text, '#2e1d12', '#ebd49b');
-}
-
-function wantedBoardTexture(): THREE.CanvasTexture {
-  const [c, ctx] = makeCanvas(512, 320);
-  ctx.fillStyle = '#705236';
-  ctx.fillRect(0, 0, 512, 320);
-  ctx.strokeStyle = '#3b2414';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(7, 7, 498, 306);
-  const papers = [
-    { x: 28, y: 30, w: 125, h: 120, title: 'SHERIFF NOTICE' },
-    { x: 175, y: 36, w: 145, h: 130, title: 'FRANKLIN CO.' },
-    { x: 345, y: 28, w: 130, h: 118, title: 'WARRANT LIST' },
-    { x: 42, y: 175, w: 140, h: 110, title: 'COURT TERM' },
-    { x: 210, y: 185, w: 135, h: 105, title: 'REWARD $250' },
-    { x: 365, y: 168, w: 115, h: 115, title: '1925 DOCKET' },
-  ];
-  for (const p of papers) {
-    ctx.fillStyle = '#efe5cc';
-    ctx.fillRect(p.x, p.y, p.w, p.h);
-    ctx.fillStyle = '#3a2c20';
-    ctx.font = 'bold 12px serif';
-    ctx.fillText(p.title, p.x + 8, p.y + 22);
-    ctx.fillStyle = '#6c5c4b';
-    for (let l = 0; l < 5; l++) {
-      ctx.fillRect(p.x + 10, p.y + 36 + l * 14, p.w - 22, 3);
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }
 
 interface Mats {
@@ -504,7 +474,7 @@ export class CourthouseInterior {
       }),
       darkWalnut: new THREE.MeshStandardMaterial({ color: 0x321c10, roughness: 0.42 }),
       oakDesk: new THREE.MeshStandardMaterial({ color: 0x8b5b30, roughness: 0.48 }),
-      vaultSteel: new THREE.MeshStandardMaterial({ color: 0x455342, roughness: 0.58, metalness: 0.32 }),
+      vaultSteel: new THREE.MeshStandardMaterial({ map: shelfSteelTexture(), color: 0xffffff, roughness: 0.56, metalness: 0.3 }),
       ironDoor: new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.46, metalness: 0.62 }),
       brass: new THREE.MeshStandardMaterial({ color: 0xcfa34a, roughness: 0.28, metalness: 0.82 }),
       globe: new THREE.MeshStandardMaterial({
@@ -895,8 +865,12 @@ export class CourthouseInterior {
     this.addBox(g, m.walnut, 1.3, 2.45, 2.5, 1.85, 1.22, 0);
     this.addBox(g, m.walnut, 2.5, 2.0, 0.16, 0, 1.5, -1.15);
     this.addBox(g, m.blotter, 2.2, 0.04, 1.5, 0, 2.68, 0.1);
-    this.addBox(g, m.bookRed, 1.1, 0.26, 0.85, -1.6, 2.79, -0.35);
-    this.addBox(g, m.bookTan, 0.95, 0.22, 0.75, 1.55, 2.77, -0.4);
+    const deskLedgerA = buildFlatLedger(1.1, 0.26, 0.85, 'red', 'LEDGER');
+    deskLedgerA.position.set(-1.6, 2.79, -0.35);
+    g.add(deskLedgerA);
+    const deskLedgerB = buildFlatLedger(0.95, 0.22, 0.75, 'tan', 'INDEX');
+    deskLedgerB.position.set(1.55, 2.77, -0.4);
+    g.add(deskLedgerB);
     parent.add(g);
   }
 
@@ -925,18 +899,13 @@ export class CourthouseInterior {
     this.addBox(g, m.vaultSteel, w, h, 0.14, 0, h / 2, -d / 2);
     this.addBox(g, m.vaultSteel, 0.16, h, d, -w / 2, h / 2, 0);
     this.addBox(g, m.vaultSteel, 0.16, h, d, w / 2, h / 2, 0);
-    const bookMats = [m.bookRed, m.bookTan, m.bookBlue];
     for (let s = 0; s < 5; s++) {
       const sy = 1.1 + s * 1.55;
       this.addBox(g, m.vaultSteel, w, 0.12, d, 0, sy, 0);
-      // Bound ledger volume blocks along each shelf
-      const chunks = Math.max(2, Math.floor(w / 2.2));
-      const cw = (w - 0.5) / chunks;
-      for (let c = 0; c < chunks; c++) {
-        const bx = -w / 2 + 0.25 + cw * (c + 0.5);
-        this.addBox(g, bookMats[(s + c) % 3], cw - 0.14, 1.1, 1.05, bx, sy + 0.6, 0.08);
-      }
     }
+    // Bound county record books, archival boxes and steel record tins (one merged mesh per shelf)
+    const seed = Math.round(Math.abs(x) * 13 + Math.abs(z) * 7 + w * 3 + (y > 1 ? 500 : 0));
+    g.add(buildShelfContents(w, seed, y > 1 ? 'law' : 'records'));
     parent.add(g);
   }
 
@@ -1373,21 +1342,17 @@ export class CourthouseInterior {
   }
 
   private addLawBookStack(parent: THREE.Object3D, x: number, y: number, z: number, count = 3): void {
-    const mats = [this.mats.bookTan, this.mats.bookRed, this.mats.bookBlue];
+    const colors = ['tan', 'red', 'blue', 'black'] as const;
+    const titles = ['ILL. REPORTS', 'STATUTES', 'DIGEST', 'CHANCERY'];
     for (let i = 0; i < count; i++) {
       const w = 0.96 - i * 0.04;
       const d = 0.72 - i * 0.03;
       const cy = y + 0.11 + i * 0.22;
       const yaw = (i % 2 === 0 ? 1 : -1) * 0.06 * i;
-      const book = this.addBox(parent, mats[i % mats.length], w, 0.22, d, x, cy, z);
+      const book = buildFlatLedger(w, 0.22, d, colors[i % colors.length], titles[i % titles.length]);
+      book.position.set(x, cy, z);
       book.rotation.y = yaw;
-      // Two gold spine bands and a gilt title label on the spine (front edge, +z)
-      for (const by of [-0.06, 0.06]) {
-        const band = this.pbox(parent, this.pm.gold, w * 0.98, 0.025, 0.012, x, cy + by, z);
-        band.position.x = x + Math.sin(yaw) * (d / 2 + 0.006);
-        band.position.z = z + Math.cos(yaw) * (d / 2 + 0.006);
-        band.rotation.y = yaw;
-      }
+      parent.add(book);
     }
   }
 
@@ -1632,8 +1597,14 @@ export class CourthouseInterior {
     // County Clerk's Office: public counter + desks + steel shelf
     this.addBox(g, m.walnut, 1.8, 3.5, 11.0, -13.0, 1.75, -21.0);
     this.addBox(g, m.oakDesk, 2.2, 0.22, 11.4, -13.0, 3.58, -21.0);
-    this.addBox(g, m.bookRed, 1.3, 0.25, 1.8, -13.0, 3.8, -19.0);
-    this.addBox(g, m.bookTan, 1.2, 0.25, 1.6, -13.0, 3.8, -22.5);
+    const ccLedgerA = buildFlatLedger(1.3, 0.25, 1.8, 'red', 'DEED RECORD');
+    ccLedgerA.position.set(-13.0, 3.8, -19.0);
+    ccLedgerA.rotation.y = Math.PI / 2;
+    g.add(ccLedgerA);
+    const ccLedgerB = buildFlatLedger(1.2, 0.25, 1.6, 'tan', 'TAX ROLL');
+    ccLedgerB.position.set(-13.0, 3.8, -22.5);
+    ccLedgerB.rotation.y = Math.PI / 2;
+    g.add(ccLedgerB);
     this.addDesk(g, -21.5, 0, -24.5, Math.PI / 2);
     this.addChair(g, -23.4, 0, -24.5, Math.PI / 2);
     this.addDesk(g, -21.5, 0, -17.0, Math.PI / 2);
@@ -1642,7 +1613,10 @@ export class CourthouseInterior {
     // Circuit Clerk's Office: Court Docket counter + desks
     this.addBox(g, m.walnut, 1.8, 3.5, 11.0, 13.0, 1.75, -21.0);
     this.addBox(g, m.oakDesk, 2.2, 0.22, 11.4, 13.0, 3.58, -21.0);
-    this.addBox(g, m.bookBlue, 1.3, 0.28, 1.8, 13.0, 3.8, -20.0);
+    const cirLedger = buildFlatLedger(1.3, 0.28, 1.8, 'blue', 'COURT DOCKET');
+    cirLedger.position.set(13.0, 3.8, -20.0);
+    cirLedger.rotation.y = Math.PI / 2;
+    g.add(cirLedger);
     this.addDesk(g, 21.5, 0, -24.5, -Math.PI / 2);
     this.addChair(g, 23.4, 0, -24.5, -Math.PI / 2);
     this.addDesk(g, 21.5, 0, -17.0, -Math.PI / 2);
@@ -1692,7 +1666,7 @@ export class CourthouseInterior {
     this.addChair(g, 15.6, 0, 18.0, Math.PI / 2);
     const board = new THREE.Mesh(
       new THREE.PlaneGeometry(5.6, 3.4),
-      new THREE.MeshStandardMaterial({ map: wantedBoardTexture(), roughness: 0.72 }),
+      new THREE.MeshStandardMaterial({ map: sheriffNoticeBoardTexture(), roughness: 0.78 }),
     );
     board.position.set(17.5, 6.2, 11.2);
     g.add(board);
@@ -2087,8 +2061,12 @@ export class CourthouseInterior {
     // Judge's paneled mahogany/walnut bench
     this.addBox(g, m.walnut, 10.6, 3.8, 2.6, -4.2, benchY + 1.9, -20.8);
     this.addBox(g, m.darkWalnut, 11.2, 0.28, 3.1, -4.2, benchY + 3.9, -20.8);
-    this.addBox(g, m.bookRed, 1.2, 0.3, 0.9, -6.8, benchY + 4.2, -20.8);
-    this.addBox(g, m.bookTan, 1.1, 0.26, 0.85, -1.6, benchY + 4.18, -20.8);
+    const benchLedgerA = buildFlatLedger(1.2, 0.3, 0.9, 'red', 'STATUTES');
+    benchLedgerA.position.set(-6.8, benchY + 4.2, -20.8);
+    g.add(benchLedgerA);
+    const benchLedgerB = buildFlatLedger(1.1, 0.26, 0.85, 'tan', 'DOCKET');
+    benchLedgerB.position.set(-1.6, benchY + 4.18, -20.8);
+    g.add(benchLedgerB);
     // High-backed leather Judge's chair
     this.addBox(g, m.leather, 2.4, 0.4, 2.2, -4.2, benchY + 1.7, -24.2);
     this.addBox(g, m.leather, 2.3, 3.2, 0.38, -4.2, benchY + 3.3, -25.1);
